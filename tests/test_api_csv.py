@@ -304,10 +304,11 @@ class TestCSVGeometryColumns:
         try:
             result = handle_csv._extract_bbox_from_geometry_column(temp_path)
             assert result is not None
-            assert "bbox" in result
-            bbox = result["bbox"]
+            # Internal helper returns canonical GeospatialExtent.
+            assert "envelope" in result
+            envelope = result["envelope"]
             # Should extract bbox from valid geometries only
-            assert bbox == [
+            assert envelope == [
                 10.0,
                 20.0,
                 15.0,
@@ -381,18 +382,24 @@ class TestCSVGdalColumnNames:
         assert_bbox_result(result, get_expected_bbox("csv", "cities_nl"))
 
     def test_gdal_direct_function(self):
-        """Test the _extract_bbox_via_gdal function directly"""
+        """Test the _extract_bbox_via_gdal function directly.
+
+        The internal helper returns a canonical
+        :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`. The legacy
+        ``bbox``/``crs`` shape is only assembled at handler boundaries
+        (``get_bounding_box`` / ``get_convex_hull``).
+        """
         import geoextent.lib.handle_csv as handle_csv
 
         result = handle_csv._extract_bbox_via_gdal(get_test_file("csv", "cities_nl_xy"))
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "crs" in result
-        bbox = result["bbox"]
-        assert pytest.approx(bbox[0], tolerance) == 4.3175  # minlon
-        assert pytest.approx(bbox[1], tolerance) == 51.434444  # minlat
-        assert pytest.approx(bbox[2], tolerance) == 6.574722  # maxlon
-        assert pytest.approx(bbox[3], tolerance) == 53.217222  # maxlat
+        envelope = result["envelope"]
+        assert pytest.approx(envelope[0], tolerance) == 4.3175  # minlon
+        assert pytest.approx(envelope[1], tolerance) == 51.434444  # minlat
+        assert pytest.approx(envelope[2], tolerance) == 6.574722  # maxlon
+        assert pytest.approx(envelope[3], tolerance) == 53.217222  # maxlat
 
     def test_gdal_returns_none_for_unrecognized_columns(self):
         """Test that GDAL path returns None for CSV with unrecognized column names"""
@@ -500,7 +507,8 @@ class TestGeoCSV:
             get_test_file("csv", "geocsv_semicolon")
         )
         assert result is not None, "GDAL should detect CoordX/CoordY columns"
-        assert "bbox" in result
+        # Internal helper returns canonical GeospatialExtent.
+        assert "envelope" in result
         assert "crs" in result
 
     def test_geocsv_prj_sidecar(self):

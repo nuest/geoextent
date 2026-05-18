@@ -1191,12 +1191,16 @@ def main():
             # peer sources and merged into a single envelope / convex hull.
             # Use ``--details`` to also inspect per-source results.
             if args["bounding_box"]:
+                from geoextent.lib.geospatial_extent import to_legacy
+
                 if args["convex_hull"]:
-                    bbox_merge = hf.convex_hull_merge(
-                        output["details"], "multiple_files"
+                    bbox_merge = to_legacy(
+                        hf.convex_hull_merge(output["details"], "multiple_files")
                     )
                 else:
-                    bbox_merge = hf.bbox_merge(output["details"], "multiple_files")
+                    bbox_merge = to_legacy(
+                        hf.bbox_merge(output["details"], "multiple_files")
+                    )
 
                 if bbox_merge is not None and len(bbox_merge) != 0:
                     output["crs"] = bbox_merge["crs"]

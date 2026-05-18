@@ -9,7 +9,15 @@ Unreleased
 
   - Fix ``geoextent --version`` (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.
   - Fix ``--placename`` returning no placename for remote sources, and the missing ``placename`` property in the resulting ``--geojsonio`` URL. Also fix an ``AttributeError`` crash when ``--geojsonio`` is combined with ``from_remote``.
-  - Fix ``--placename`` combined with ``--convex-hull`` on merged geometries (every ``from_remote`` call, multi-file directories, multi-layer vectors).
+  - Fix ``--placename`` combined with ``--convex-hull`` on merged geometries (every ``from_remote`` call, multi-file directories, multi-layer vectors). ``convex_hull_merge`` emits the merged hull as a GeoJSON Polygon dict, but the placename block in ``from_file`` / ``from_directory`` / ``from_remote`` only knew the 4-tuple and list-of-pairs shapes, so the dict fell through to the bbox path and produced "Invalid bounding box format for placename extraction".
+
+- **Internal refactor — canonical GeospatialExtent type (in progress)**
+
+  - Introduce ``geoextent.lib.geospatial_extent.GeospatialExtent`` — a single TypedDict (``envelope`` + ``geometry`` + ``convex_hull`` + ``tbox``, with internal-only ``crs`` / ``crs_wkt`` fields for the handler boundary) replacing the four ad-hoc bbox shapes that flowed through the pipeline (4-tuple list, list-of-pairs ring, GeoJSON Polygon dict, 4-tuple + parallel ``convex_hull_coords``) **and** the previously-detached top-level ``tbox`` field. The type carries both the spatial and the temporal extent of a dataset; all fields are optional so spatial-only, temporal-only, and combined extracts are all valid shapes.
+  - Conversion helpers ``to_canonical``, ``to_legacy``, ``to_legacy_handler`` bridge canonical and legacy callers during the migration.
+  - ``bbox_merge`` and ``convex_hull_merge`` now produce canonical ``GeospatialExtent`` and accept legacy or canonical entries on input. All call sites wrap the result with ``to_legacy(...)`` so existing callers see the historical merge shape unchanged.
+  - ``handle_csv`` builds the canonical type internally; its public ``get_bounding_box`` / ``get_convex_hull`` convert to the legacy handler shape via ``to_legacy_handler``.
+  - **Planned breaking change (next release).** The public output of ``from_file`` / ``from_directory`` / ``from_remote`` will switch from ``{"bbox": ..., "crs": "4326", ...}`` to canonical ``{"geometry": <GeoJSON Polygon>, "envelope": [minx, miny, maxx, maxy], "convex_hull": bool}``. The ``crs`` field disappears (geoextent always emits EPSG:4326, which is what RFC 7946 mandates for GeoJSON anyway). v0.x permits this break per the API stability note in ``CLAUDE.md``. Downstream code reading ``result["bbox"]`` will need to update. Along with the flip, the pilot's internal compatibility shims — ``to_legacy``, ``to_legacy_handler``, ``_adapt_entry_for_merge``, and the four-shape branches in ``to_canonical`` — will be deleted: every handler and provider produces ``GeospatialExtent`` directly, with no legacy back-conversion anywhere in the pipeline.
 
 0.13.0
 ^^^^^^

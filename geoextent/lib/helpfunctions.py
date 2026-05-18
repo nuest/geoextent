@@ -589,6 +589,34 @@ def extract_archive(filepath) -> Path:
     return folder_to_extract
 
 
+def _adapt_entry_for_merge(entry):
+    """Adapter: expose ``bbox`` and ``crs`` on an entry that may be canonical.
+
+    During the migration from the legacy bbox/crs dict shape to the
+    canonical ``GeospatialExtent`` (see ``geoextent.lib.geospatial_extent``),
+    merge inputs can be a mix of both shapes. Both merge functions iterate
+    over ``metadata.items()`` and reach into ``y["bbox"]``/``y["crs"]``;
+    canonical entries (with ``envelope``/``geometry``, no ``crs``) would
+    crash those reads. This adapter returns a view that always exposes the
+    legacy fields, leaving other entry keys (``tbox``, ``details``, ...)
+    intact.
+    """
+    if not isinstance(entry, dict):
+        return entry
+    if "envelope" not in entry and "geometry" not in entry:
+        return entry  # already legacy
+
+    from .geospatial_extent import to_canonical, to_legacy
+
+    canonical = to_canonical(entry)
+    if canonical is None:
+        return entry
+    legacy = to_legacy(canonical)
+    view = dict(entry)
+    view.update(legacy)
+    return view
+
+
 def bbox_merge(metadata, origin):
     """
     Function purpose: merge bounding boxes
@@ -600,15 +628,19 @@ def bbox_merge(metadata, origin):
         origin: folder path or filepath (str)
 
     Returns:
-        Merged bbox dict with "bbox" (list) and "crs" (str) fields, or None if no valid extents
+        Canonical ``GeospatialExtent`` (``envelope`` + ``geometry`` +
+        ``convex_hull=False``) in EPSG:4326 lon/lat, or ``None`` when no
+        entry has an identifiable geographic extent. Callers that still
+        need the legacy ``{bbox, crs}`` shape should wrap the result with
+        ``geoextent.lib.geospatial_extent.to_legacy``.
 
     Note: All coordinates are expected to be in [longitude, latitude] order (GeoJSON standard)
     """
     logger.debug("metadata {}".format(metadata))
     boxes_extent = []
-    metadata_merge = {}
     num_files = len(metadata.items())
-    for x, y in metadata.items():
+    for x, raw_y in metadata.items():
+        y = _adapt_entry_for_merge(raw_y)
         if isinstance(y, dict):
             try:
                 # Check if we have EPSG code or WKT definition
@@ -700,17 +732,18 @@ def bbox_merge(metadata, origin):
                 )
             )
             env = multipolygon.GetEnvelope()
-            metadata_merge["bbox"] = [env[0], env[2], env[1], env[3]]
-            metadata_merge["crs"] = str(WGS84_EPSG_ID)
-        else:
-            logger.debug(
-                " {} does not have geometries with identifiable geographical extent (CRS+bbox)".format(
-                    origin
-                )
-            )
-            metadata_merge = None
+            from .geospatial_extent import make_extent
 
-    return metadata_merge
+            return make_extent(
+                envelope=[env[0], env[2], env[1], env[3]],
+                convex_hull=False,
+            )
+        logger.debug(
+            " {} does not have geometries with identifiable geographical extent (CRS+bbox)".format(
+                origin
+            )
+        )
+    return None
 
 
 def convex_hull_merge(metadata, origin):
@@ -726,17 +759,22 @@ def convex_hull_merge(metadata, origin):
         origin: folder path or filepath (str)
 
     Returns:
-        Merged convex hull as GeoJSON polygon dict with "bbox", "crs", and "convex_hull" fields
-        Returns None if convex hull calculation fails (will trigger fallback to bbox_merge)
+        Canonical ``GeospatialExtent`` (``envelope`` + ``geometry`` Polygon +
+        ``convex_hull=True``) in EPSG:4326 lon/lat. Falls back to
+        ``bbox_merge`` (still returning canonical, with
+        ``convex_hull=False``) when the convex hull cannot be calculated.
+        ``None`` when no entry has an identifiable geographic extent.
+        Callers that need the legacy ``{bbox, crs}`` shape should wrap the
+        result with ``geoextent.lib.geospatial_extent.to_legacy``.
 
     Note: All coordinates are expected to be in [longitude, latitude] order (GeoJSON standard)
     """
     logger.debug("convex hull metadata {}".format(metadata))
     geometries = []
-    metadata_merge = {}
     num_files = len(metadata.items())
 
-    for x, y in metadata.items():
+    for x, raw_y in metadata.items():
+        y = _adapt_entry_for_merge(raw_y)
         if isinstance(y, dict):
             try:
                 if "convex_hull" in y and "bbox" in y and "crs" in y:
@@ -988,18 +1026,19 @@ def convex_hull_merge(metadata, origin):
                             x, y, z = ring.GetPoint(i)
                             convex_hull_coords.append([x, y])
 
-            # Store as GeoJSON polygon format
-            metadata_merge["bbox"] = {
-                "type": "Polygon",
-                "coordinates": [convex_hull_coords],
-            }
-            metadata_merge["crs"] = str(WGS84_EPSG_ID)
-            metadata_merge["convex_hull"] = True
+            from .geospatial_extent import _close_ring, make_extent
 
             logger.debug(
                 "{} contains {} geometries with convex hull merged".format(
                     origin, len(geometries)
                 )
+            )
+            return make_extent(
+                geometry={
+                    "type": "Polygon",
+                    "coordinates": [_close_ring(convex_hull_coords)],
+                },
+                convex_hull=True,
             )
 
         except Exception as e:
@@ -1011,7 +1050,7 @@ def convex_hull_merge(metadata, origin):
             # Fall back to regular bounding box merge
             return bbox_merge(metadata, origin)
 
-    return metadata_merge
+    return None
 
 
 def tbox_merge(metadata, path, time_format=None):

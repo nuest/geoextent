@@ -243,7 +243,9 @@ def get_bounding_box(filepath, **_kwargs):
 
     datasource = None
 
-    bbox_merge = hf.bbox_merge(geo_dict, filepath)
+    from .geospatial_extent import to_legacy
+
+    bbox_merge = to_legacy(hf.bbox_merge(geo_dict, filepath))
 
     spatial_extent = None
 
@@ -259,6 +261,8 @@ def get_convex_hull(filepath, **_kwargs):
     input "filepath": type string, file path to vector \n
     returns convex hull as a bounding box: type dict with keys 'bbox' and 'crs'
     """
+    from .geospatial_extent import to_legacy
+
     datasource = ogr.Open(filepath)
     geo_dict = {}
 
@@ -397,7 +401,7 @@ def get_convex_hull(filepath, **_kwargs):
             if "crs" in layer_data and layer_data["crs"] != "4326":
                 # Has EPSG code, use bbox_merge to transform
                 temp_dict = {layer_name: layer_data}
-                merged = hf.bbox_merge(temp_dict, filepath)
+                merged = to_legacy(hf.bbox_merge(temp_dict, filepath))
                 if merged:
                     bbox = merged["bbox"]
                     # Also transform convex hull coords
@@ -418,7 +422,7 @@ def get_convex_hull(filepath, **_kwargs):
             elif "crs_wkt" in layer_data:
                 # Has WKT, use bbox_merge to transform
                 temp_dict = {layer_name: layer_data}
-                merged = hf.bbox_merge(temp_dict, filepath)
+                merged = to_legacy(hf.bbox_merge(temp_dict, filepath))
                 if merged:
                     bbox = merged["bbox"]
                     # Also transform convex hull coords
@@ -447,7 +451,7 @@ def get_convex_hull(filepath, **_kwargs):
             return spatial_extent
     else:
         # Multiple layers - need to merge using convex hull merge logic
-        bbox_merge = hf.convex_hull_merge(geo_dict, filepath)
+        bbox_merge = to_legacy(hf.convex_hull_merge(geo_dict, filepath))
         spatial_extent = None
         if bbox_merge is not None:
             if len(bbox_merge) != 0:

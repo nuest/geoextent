@@ -5,6 +5,7 @@ import re
 import tempfile
 from osgeo import gdal, ogr, osr
 from . import helpfunctions as hf
+from .geospatial_extent import make_extent, to_legacy_handler
 
 logger = logging.getLogger("geoextent")
 
@@ -307,16 +308,15 @@ def _extract_bbox_via_gdal(filepath):
 
         ds = None
 
-        result = {"bbox": bbox}
         if crs_wkt:
-            result["crs_wkt"] = crs_wkt
+            result = make_extent(envelope=bbox, crs_wkt=crs_wkt)
             logger.debug(
                 "GDAL CSV driver extracted bbox {} with WKT CRS from {}".format(
                     bbox, filepath
                 )
             )
         else:
-            result["crs"] = crs
+            result = make_extent(envelope=bbox, crs=crs)
             logger.debug(
                 "GDAL CSV driver extracted bbox {} with CRS {} from {}".format(
                     bbox, crs, filepath
@@ -491,7 +491,10 @@ def _extract_bbox_from_geometry_column(file_path, chunk_size=50000):
         if min_x != float("inf") and min_y != float("inf"):
             bbox = [min_x, min_y, max_x, max_y]
             logger.debug("Extracted Bounding box from geometry column: {}".format(bbox))
-            return {"bbox": bbox, "crs": "4326"}  # Assume WGS84 for WKT data
+            # Internally a canonical GeospatialExtent; converted to legacy at
+            # the public function boundary. WKT data is assumed WGS84 so no
+            # ``crs`` field is set on the canonical (its absence implies 4326).
+            return make_extent(envelope=bbox)
         else:
             return None
 
@@ -501,13 +504,19 @@ def get_bounding_box(file_path, chunk_size=50000, **_kwargs):
     Function purpose: extracts the spatial extent (bounding box) from a csv-file \n
     input "filepath": type string, file path to csv file \n
     returns spatialExtent: type list, length = 4 , type = float, schema = [min(longs), min(lats), max(longs), max(lats)]
+
+    Internally the implementation builds a canonical
+    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`; the return value
+    is rendered to legacy ``{bbox, crs, ...}`` shape via ``to_legacy`` so
+    upstream consumers (``compute_bbox_wgs84``, merge functions, tests)
+    keep working until the public boundary is flipped to canonical.
     """
 
     # Strip EarthScope GeoCSV #-header lines
     _original_path = file_path
     file_path, _meta = _strip_geocsv_headers(file_path)
     try:
-        return _get_bounding_box_impl(file_path, chunk_size)
+        return to_legacy_handler(_get_bounding_box_impl(file_path, chunk_size))
     finally:
         if file_path != _original_path:
             os.unlink(file_path)
@@ -592,9 +601,9 @@ def _get_bounding_box_impl(file_path, chunk_size=50000):
         logger.debug("Extracted Bounding box (without projection): {}".format(bbox))
         crs = get_crs(file_path, chunk_size)
         logger.debug("Extracted CRS: {}".format(crs))
-        spatialExtent = {"bbox": bbox, "crs": crs}
         if not bbox or not crs:
             raise Exception("Bounding box could not be extracted")
+        spatialExtent = make_extent(envelope=bbox, crs=crs)
 
     return spatialExtent
 
@@ -720,12 +729,16 @@ def _extract_convex_hull_from_geometry_column(file_path):
                 len(convex_hull_coords)
             )
         )
-        return {
-            "bbox": bbox,
-            "crs": "4326",
-            "convex_hull_coords": convex_hull_coords,
-            "convex_hull": True,
-        }
+        from .geospatial_extent import _close_ring
+
+        return make_extent(
+            envelope=bbox,
+            geometry={
+                "type": "Polygon",
+                "coordinates": [_close_ring(convex_hull_coords)],
+            },
+            convex_hull=True,
+        )
 
 
 def get_convex_hull(filepath, **_kwargs):
@@ -733,12 +746,16 @@ def get_convex_hull(filepath, **_kwargs):
 
     Returns dict with 'bbox', 'crs', 'convex_hull_coords', 'convex_hull' keys,
     or None if convex hull cannot be computed.
+
+    Internally constructs canonical
+    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`; converted to
+    legacy at the boundary via ``to_legacy``.
     """
     # Strip EarthScope GeoCSV #-header lines
     _original_path = filepath
     filepath, _meta = _strip_geocsv_headers(filepath)
     try:
-        return _get_convex_hull_impl(filepath)
+        return to_legacy_handler(_get_convex_hull_impl(filepath))
     finally:
         if filepath != _original_path:
             os.unlink(filepath)
@@ -832,15 +849,18 @@ def _get_convex_hull_impl(filepath):
                     len(convex_hull_coords), filepath
                 )
             )
-            result = {
-                "bbox": bbox,
-                "convex_hull_coords": convex_hull_coords,
-                "convex_hull": True,
-            }
-            if crs_wkt:
-                result["crs_wkt"] = crs_wkt
-            else:
-                result["crs"] = crs
+            from .geospatial_extent import _close_ring
+
+            result = make_extent(
+                envelope=bbox,
+                geometry={
+                    "type": "Polygon",
+                    "coordinates": [_close_ring(convex_hull_coords)],
+                },
+                convex_hull=True,
+                crs=None if crs_wkt else crs,
+                crs_wkt=crs_wkt,
+            )
             return result
         except Exception as e:
             logger.debug(

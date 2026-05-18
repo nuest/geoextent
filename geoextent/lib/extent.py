@@ -917,8 +917,10 @@ def from_directory(
     metadata["format"] = file_format
 
     if bbox:
+        from .geospatial_extent import to_legacy
+
         if convex_hull:
-            bbox_ext = hf.convex_hull_merge(metadata_directory, path)
+            bbox_ext = to_legacy(hf.convex_hull_merge(metadata_directory, path))
             # If convex hull fails, fall back to regular bounding box
             if bbox_ext is None:
                 logger.warning(
@@ -956,7 +958,7 @@ def from_directory(
 
                         fallback_metadata[filename] = fallback_file_metadata
 
-                bbox_ext = hf.bbox_merge(fallback_metadata, path)
+                bbox_ext = to_legacy(hf.bbox_merge(fallback_metadata, path))
                 # If fallback succeeds, we still have a valid spatial extent, just not convex hull
                 if bbox_ext is not None:
                     logger.info(
@@ -965,7 +967,7 @@ def from_directory(
                         )
                     )
         else:
-            bbox_ext = hf.bbox_merge(metadata_directory, path)
+            bbox_ext = to_legacy(hf.bbox_merge(metadata_directory, path))
 
         if bbox_ext is not None:
             if len(bbox_ext) != 0:
@@ -1649,10 +1651,12 @@ def from_remote(
 
     # Merge spatial extents if bbox is requested
     if bbox:
+        from .geospatial_extent import to_legacy
+
         if convex_hull:
-            merged_extent = hf.convex_hull_merge(output["details"], "remote")
+            merged_extent = to_legacy(hf.convex_hull_merge(output["details"], "remote"))
         else:
-            merged_extent = hf.bbox_merge(output["details"], "remote")
+            merged_extent = to_legacy(hf.bbox_merge(output["details"], "remote"))
 
         if merged_extent:
             output["bbox"] = merged_extent.get("bbox")

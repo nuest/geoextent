@@ -112,11 +112,46 @@ geoextent uses two coordinate order modes:
 
 ### Internal Function Contracts
 
-- `bbox_merge()`: Expects `[minx, miny, maxx, maxy]` format (internal lon/lat order)
-- `convex_hull_merge()`: Can handle both bbox format and coordinate arrays (internal lon/lat order)
+- `bbox_merge()` and `convex_hull_merge()`: return canonical `GeospatialExtent` (see below). Accept legacy or canonical entries on input.
 - All coordinate transformations use `[longitude, latitude]` order internally
-- Handler modules should return standardized bbox format in `[minlon, minlat, maxlon, maxlat]` order
+- Handler modules historically return `{bbox: [minlon, minlat, maxlon, maxlat], crs}`; migrated handlers (currently `handle_csv`) build canonical `GeospatialExtent` internally and convert to the legacy handler shape at their public boundary via `to_legacy_handler`.
 - `bbox_to_wkb()` / `convex_hull_coords_to_wkb()`: Always use `ogr.wkbNDR` (little-endian)
+
+### Canonical GeospatialExtent (in progress)
+
+Migration target: replace the four ad-hoc bbox shapes (4-tuple list, list-of-pairs ring, GeoJSON Polygon dict, 4-tuple + parallel `convex_hull_coords`) **and** the previously-detached `tbox` field with a single `GeospatialExtent` TypedDict defined in `geoextent/lib/geospatial_extent.py`. The type carries both the spatial and the temporal extent; all fields are optional so spatial-only, temporal-only, and combined extracts are all valid:
+
+```python
+class GeospatialExtent(TypedDict, total=False):
+    envelope: list[float]   # [minx, miny, maxx, maxy] in EPSG:4326 lon/lat
+    geometry: dict          # GeoJSON Polygon (rectangle when convex_hull=False)
+    convex_hull: bool       # True iff geometry came from a computed hull, not the envelope
+    tbox: list[str]         # [start, end] ISO date / signed-year strings (same format as tbox_merge)
+    crs: str                # internal-only — handler→compute_bbox_wgs84 boundary; stripped after transform
+    crs_wkt: str            # internal-only — same lifecycle as crs
+```
+
+**CRS in output**: the public output never contains a `crs` field. geoextent transforms every input to EPSG:4326 internally, which RFC 7946 already mandates for GeoJSON output.
+
+**Conversion helpers** (in `geoextent.lib.geospatial_extent`):
+
+- `to_canonical(legacy_dict)` — normalises any of the four legacy bbox shapes into `GeospatialExtent`. Preserves `crs`/`crs_wkt` for the handler boundary.
+- `to_legacy(extent)` — emits the *merge shape* (`bbox` is the GeoJSON Polygon dict when `convex_hull=True`).
+- `to_legacy_handler(extent)` — emits the *handler shape* (4-tuple `bbox` envelope + separate `convex_hull_coords` ring).
+
+The two legacy shapes (handler vs merge) are a historical quirk that the canonical removes; both `to_legacy*` helpers exist to keep the pipeline working during the incremental migration.
+
+**Pilot status (this session)**: the type exists, both merge functions produce canonical and are wrapped with `to_legacy(...)` at all call sites. `handle_csv` produces canonical internally and converts to the legacy handler shape at its public boundary. Other handlers and providers, the `from_*` public output, and the rest of the test suite still use the legacy shape. Public-API flip and remaining handler/provider migrations are scheduled as follow-up sessions.
+
+**Next-step contract: rip out the legacy shapes.** The pilot's compatibility shims (`to_legacy`, `to_legacy_handler`, `_adapt_entry_for_merge`, and the four-shape branch in `to_canonical`) exist only to keep the test suite green during the staged migration. The follow-up session that flips the public API MUST also:
+
+- delete `to_legacy` and `to_legacy_handler` and unwrap every callsite that wraps a merge result;
+- delete `_adapt_entry_for_merge` and have merges read canonical entries directly;
+- simplify `to_canonical` to a single canonical-passthrough (the legacy-shape detection branches go away because no caller produces legacy anymore);
+- migrate every remaining handler and provider to produce `GeospatialExtent` directly — no handler-internal "build canonical then convert to legacy" pattern survives;
+- update every test that reads `result["bbox"]` / `result["crs"]` to read `result["envelope"]` / `result["geometry"]`.
+
+Internal breaking changes are explicitly permitted; the goal is a single shape with no shims.
 
 ## Development Commands
 

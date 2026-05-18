@@ -137,6 +137,8 @@ result = geoextent.fromRemote(identifiers, bbox=True)
 print(result['bbox'])  # Merged bounding box covering all resources
 ```
 
+> **⚠ Upcoming breaking change.** The `result` dict will switch in the next release from `{"bbox": ..., "crs": "4326", ...}` to a canonical `{"geometry": <GeoJSON Polygon>, "envelope": [minx, miny, maxx, maxy], "convex_hull": bool}` (no `crs` field — geoextent always emits EPSG:4326). Update consumers that read `result["bbox"]` to use `result["envelope"]` (4-tuple) or `result["geometry"]` (GeoJSON Polygon) accordingly. See the [changelog](docs/source/changelog.rst) for the rationale.
+
 See the [API documentation](https://nuest.github.io/geoextent/howto/api.html) and [examples](https://nuest.github.io/geoextent/examples.html).
 
 ## What Can I Do With geoextent?
