@@ -379,6 +379,48 @@ and subclass ``JournalProvider``. Override ``_is_my_platform`` (and, for
 DOI-prefix shortcuts, ``validate_provider``). Reuse the shared meta-tag /
 JSON-LD machinery rather than duplicating HTML parsing.
 
+### Changelog Entry Style
+
+``docs/source/changelog.rst`` is a release-notes artifact for end users, not
+a design log. Keep entries short and intelligible to someone who has never
+read the code.
+
+**Aim for one sentence** announcing the change. Add a second only when the
+user needs a workaround, a migration step, or a non-obvious "why".
+
+**Do not include:**
+
+- Internal symbols: private helpers (``signed_iso_format``,
+  ``setuptools_scm.get_version``), private flags (``_internal=True``),
+  module-internal function names (``handle_text.get_convex_hull``),
+  call-graph mechanics ("propagated down to per-resource extractions").
+- Implementation mechanics that will rot with the next refactor: byte
+  sizes ("~325 KB → ~2.5 KB"), thresholds copied from upstream libraries
+  ("150 KB MAX_URL_LEN"), third-party-library internals (``curl_cffi`` TLS
+  impersonation, ``appimagetool`` zstd compression).
+- Research notes, commentary, or rationale that belongs in commit messages
+  or design docs ("research shows ``en_core_web_sm`` labels ``Holocene``
+  as ``ORG``…").
+- Multi-paragraph contracts. Link to the relevant how-to or reference
+  page under ``docs/source/`` instead (assume docs are kept in step with
+  the code on each release). **Never link the changelog to CLAUDE.md** —
+  CLAUDE.md is internal contributor guidance and is not part of the
+  user-facing documentation surface.
+
+**Do include:**
+
+- The user-visible behaviour change in plain language.
+- New CLI flags, public API parameters, and their defaults.
+- Migration steps for breaking changes.
+- A short "why" only when the user would otherwise be surprised (e.g.
+  default service swap because the old default required an env var).
+- ``:issue:`N``` / ``:pr:`N``` cross-references.
+
+If a bug fix only makes sense by exposing internals, either rewrite it
+from the user's perspective ("Fix crash when ``--convex-hull`` is combined
+with text-only inputs") or drop the entry — purely-internal bugs that no
+user could have observed belong in the git log, not the changelog.
+
 ### Test Exception Handling
 
 - **Never use broad `except Exception: pytest.skip(...)`** in tests — this silently hides real bugs.

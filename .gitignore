@@ -134,3 +134,5 @@ Y/
 # AppImage build artifacts
 build/appimage/
 *.AppImage
+
+.claude/
