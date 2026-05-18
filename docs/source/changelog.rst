@@ -8,6 +8,8 @@ Unreleased
 - **Bug fixes**
 
   - Fix ``geoextent --version`` (and the version recorded in exported output / extraction metadata) to report the installed package version. Previously called ``setuptools_scm.get_version()`` at runtime, which inspected the current working directory for SCM metadata and reported a version derived from whichever unrelated git repo the user happened to be in.
+  - Fix ``--placename`` returning no placename for remote sources. ``from_remote`` propagated the gazetteer setting down to per-resource extractions but never ran the gazetteer on its own merged bounding box; per-resource calls suppress it (``_internal=True``) because the top-level caller is expected to do the lookup, and ``from_remote`` was missing that step. As a side effect the ``placename`` property was also absent from the ``--geojsonio`` URL. Also fix a latent ``AttributeError`` in the ``from_remote(include_geojsonio=True, ...)`` code path (typo'd ``hf.create_geojsonio_url`` instead of ``hf.generate_geojsonio_url``).
+  - Fix ``--placename`` combined with ``--convex-hull`` on merged geometries (every ``from_remote`` call, multi-file directories, multi-layer vectors).
 
 0.13.0
 ^^^^^^

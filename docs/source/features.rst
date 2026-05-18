@@ -550,6 +550,38 @@ Example Output with Placename
 
 The placename appears in the GeoJSON output's feature properties, providing geographical context for the extracted extent.
 
+The same lookup also works for remote sources — the placename is computed on
+the merged extent across all per-resource extractions. For example::
+
+   python -m geoextent -b -t --placename https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f
+
+returns the LTER bird-survey area in NE Germany with reverse-geocoded context::
+
+   {
+     "type": "FeatureCollection",
+     "features": [
+       {
+         "type": "Feature",
+         "geometry": {
+           "type": "Polygon",
+           "coordinates": [[[13.454732, 53.286329], [13.882981, 53.286329],
+                            [13.882981, 53.439363], [13.454732, 53.439363],
+                            [13.454732, 53.286329]]]
+         },
+         "properties": {
+           "placename": "Brandenburg, Deutschland, Uckermark",
+           "tbox": ["1999-02-28", "1999-02-28"]
+         }
+       }
+     ],
+     "geoextent_extraction": {
+       "inputs": ["https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f"],
+       "format": "remote",
+       "crs": "4326",
+       "extent_type": "bounding_box"
+     }
+   }
+
 Unicode Character Handling
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 

@@ -92,6 +92,80 @@ class TestFromRemoteWrapper(unittest.TestCase):
         self.assertIsInstance(result["tbox"], list)
         self.assertEqual(len(result["tbox"]), 2)
 
+    @patch("geoextent.lib.gazetteer.get_placename_for_geometry")
+    @patch("geoextent.lib.extent._extract_from_remote")
+    def test_from_remote_unwraps_geojson_polygon_dict_for_placename(
+        self, mock_extract, mock_gazetteer
+    ):
+        """Regression: convex_hull_merge emits ``bbox`` as a GeoJSON Polygon
+        dict, not a list. The placename lookup must unwrap it to the outer
+        ring before calling the gazetteer; previously the dict went straight
+        to ``extract_placename_from_bbox`` which complained "Invalid bounding
+        box format" because ``len(<dict>) != 4``. Hits every
+        ``--convex-hull --placename`` use on remote sources.
+        """
+        ring = [
+            [8.818816, 54.260189],
+            [8.818816, 54.268402],
+            [8.860301, 54.268402],
+            [8.860301, 54.260189],
+            [8.818816, 54.260189],
+        ]
+        mock_extract.return_value = {
+            "bbox": {"type": "Polygon", "coordinates": [ring]},
+            "crs": "4326",
+            "convex_hull": True,
+        }
+        mock_gazetteer.return_value = "Schleswig-Holstein, Deutschland"
+
+        result = extent.from_remote(
+            "https://doi.org/10.48437/02.2023.K.0601.0001",
+            bbox=True,
+            convex_hull=True,
+            placename="nominatim",
+        )
+
+        mock_gazetteer.assert_called_once()
+        gaz_kwargs = mock_gazetteer.call_args.kwargs
+        self.assertIsNone(gaz_kwargs["bbox"])
+        self.assertEqual(gaz_kwargs["convex_hull_coords"], ring)
+        self.assertEqual(result["placename"], "Schleswig-Holstein, Deutschland")
+
+    @patch("geoextent.lib.gazetteer.get_placename_for_geometry")
+    @patch("geoextent.lib.extent._extract_from_remote")
+    def test_from_remote_runs_placename_on_merged_extent(
+        self, mock_extract, mock_gazetteer
+    ):
+        """Regression: from_remote must run the gazetteer on its merged bbox.
+
+        Per-resource extractions inside from_remote run with _internal=True,
+        which suppresses the per-call gazetteer lookup. The top-level
+        from_remote must do the lookup itself; previously it skipped this
+        step, so --placename produced no ``placename`` field and the
+        ``geojsonio_url`` had no placename property either.
+        """
+        mock_extract.return_value = {
+            "bbox": [13.45, 53.29, 13.88, 53.44],
+            "crs": "4326",
+        }
+        mock_gazetteer.return_value = "Deutschland, Uckermark, Brandenburg"
+
+        result = extent.from_remote(
+            "https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f",
+            bbox=True,
+            placename="nominatim",
+            include_geojsonio=True,
+        )
+
+        mock_gazetteer.assert_called_once()
+        gaz_kwargs = mock_gazetteer.call_args.kwargs
+        self.assertEqual(gaz_kwargs["bbox"], [13.45, 53.29, 13.88, 53.44])
+        self.assertEqual(gaz_kwargs["service_name"], "nominatim")
+
+        self.assertEqual(result["placename"], "Deutschland, Uckermark, Brandenburg")
+        self.assertIn("geojsonio_url", result)
+        self.assertIn("placename", result["geojsonio_url"])
+
 
 if __name__ == "__main__":
     unittest.main()

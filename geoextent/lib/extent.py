@@ -441,6 +441,80 @@ _AUXILIARY_EXTENSIONS = {
 }
 
 
+def _apply_placename(extent_dict, service_name, escape_unicode, context):
+    """Look up a placename for ``extent_dict``'s spatial extent and assign it.
+
+    Normalises the four shapes the spatial extent can have at this point:
+
+    * 4-tuple bbox ``[minx, miny, maxx, maxy]`` — bbox reverse-geocode
+    * list of ``[lon, lat]`` pairs with ``convex_hull=True`` — convex-hull path
+    * GeoJSON Polygon dict ``{"type": "Polygon", "coordinates": [[[lon, lat], ...]]}``
+      produced by ``convex_hull_merge`` — unwrapped to its outer ring and
+      sent through the convex-hull path
+    * separate ``convex_hull_coords`` field (emitted by ``handle_vector`` for
+      single-layer hulls) — preferred over ``bbox`` when present
+
+    ``context`` is a short human-readable phrase used in the "no placename
+    found" warning (e.g. ``"extracted geometry"`` or ``"merged remote extent"``).
+    """
+    from .gazetteer import get_placename_for_geometry
+
+    bbox_value = extent_dict.get("bbox")
+    if not bbox_value:
+        return
+
+    convex_hull_coords = extent_dict.get("convex_hull_coords")
+    bbox_for_gazetteer = None
+
+    if not convex_hull_coords and isinstance(bbox_value, dict):
+        if (
+            bbox_value.get("type") == "Polygon"
+            and isinstance(bbox_value.get("coordinates"), list)
+            and bbox_value["coordinates"]
+        ):
+            convex_hull_coords = bbox_value["coordinates"][0]
+
+    if not convex_hull_coords and isinstance(bbox_value, list):
+        if (
+            extent_dict.get("convex_hull")
+            and bbox_value
+            and isinstance(bbox_value[0], list)
+        ):
+            convex_hull_coords = bbox_value
+        elif len(bbox_value) == 4:
+            bbox_for_gazetteer = bbox_value
+
+    if not bbox_for_gazetteer and not convex_hull_coords:
+        logger.warning(
+            "Could not derive a usable geometry for placename lookup from %s "
+            "(unexpected bbox shape: %r)",
+            context,
+            type(bbox_value).__name__,
+        )
+        return
+
+    try:
+        placename_result = get_placename_for_geometry(
+            bbox=bbox_for_gazetteer,
+            convex_hull_coords=convex_hull_coords,
+            service_name=service_name,
+            escape_unicode=escape_unicode,
+        )
+    except Exception as e:
+        logger.warning(
+            "Failed to extract placename via %s reverse-geocoding: %s",
+            service_name,
+            e,
+        )
+        return
+
+    if placename_result:
+        extent_dict["placename"] = placename_result
+        logger.info(f"Found placename: {placename_result}")
+    else:
+        logger.warning("No placename found via %s for the %s", service_name, context)
+
+
 def _is_auxiliary_file(filename: str) -> bool:
     """Check if a file is a GDAL/geospatial auxiliary file that should be skipped.
 
@@ -928,46 +1002,7 @@ def from_directory(
     # placenames would be redundant and often wrong — the top-level caller
     # runs placename once on the merged bbox/convex hull.
     if placename and metadata.get("bbox") and not _internal:
-        try:
-            from .gazetteer import get_placename_for_geometry
-
-            # Determine if we have convex hull coordinates
-            convex_hull_coords = None
-            bbox_coords = metadata.get("bbox")
-            is_convex_hull = metadata.get("convex_hull", False)
-
-            if (
-                is_convex_hull
-                and isinstance(bbox_coords, list)
-                and len(bbox_coords) > 0
-                and isinstance(bbox_coords[0], list)
-            ):
-                convex_hull_coords = bbox_coords
-                bbox_coords = None
-
-            placename_result = get_placename_for_geometry(
-                bbox=bbox_coords if not is_convex_hull else None,
-                convex_hull_coords=convex_hull_coords,
-                service_name=placename,
-                escape_unicode=placename_escape,
-            )
-
-            if placename_result:
-                metadata["placename"] = placename_result
-                logger.info(f"Found placename: {placename_result}")
-            else:
-                logger.warning(
-                    "No placename found via %s for the extracted geometry "
-                    "(reverse geocoding returned no shared parent area)",
-                    placename,
-                )
-
-        except Exception as e:
-            logger.warning(
-                "Failed to extract placename via %s reverse-geocoding: %s",
-                placename,
-                e,
-            )
+        _apply_placename(metadata, placename, placename_escape, "extracted geometry")
 
     # Calculate total size for directory (sum of all processed files in details)
     if details and "details" in metadata:
@@ -1274,46 +1309,7 @@ def from_file(
     # Skip when this is a child call (_internal=True): the parent
     # from_directory runs placename once on the merged extent.
     if placename and metadata.get("bbox") and not _internal:
-        try:
-            from .gazetteer import get_placename_for_geometry
-
-            # Determine if we have convex hull coordinates
-            convex_hull_coords = None
-            bbox_coords = metadata.get("bbox")
-            is_convex_hull = metadata.get("convex_hull", False)
-
-            if (
-                is_convex_hull
-                and isinstance(bbox_coords, list)
-                and len(bbox_coords) > 0
-                and isinstance(bbox_coords[0], list)
-            ):
-                convex_hull_coords = bbox_coords
-                bbox_coords = None
-
-            placename_result = get_placename_for_geometry(
-                bbox=bbox_coords if not is_convex_hull else None,
-                convex_hull_coords=convex_hull_coords,
-                service_name=placename,
-                escape_unicode=placename_escape,
-            )
-
-            if placename_result:
-                metadata["placename"] = placename_result
-                logger.info(f"Found placename: {placename_result}")
-            else:
-                logger.warning(
-                    "No placename found via %s for the extracted geometry "
-                    "(reverse geocoding returned no shared parent area)",
-                    placename,
-                )
-
-        except Exception as e:
-            logger.warning(
-                "Failed to extract placename via %s reverse-geocoding: %s",
-                placename,
-                e,
-            )
+        _apply_placename(metadata, placename, placename_escape, "extracted geometry")
 
     # Add geojson.io URL if requested and spatial extent is available
     if include_geojsonio and metadata.get("bbox"):
@@ -1670,9 +1666,18 @@ def from_remote(
         if merged_tbox:
             output["tbox"] = merged_tbox
 
+    # Run placename lookup on the merged spatial extent. The per-resource
+    # extractions are invoked with _internal=True (via from_directory /
+    # from_file inside _process_remote_download), which suppresses the
+    # gazetteer call — from_remote is the real top-level caller and must
+    # run it here so the result reaches the single-resource return and the
+    # geojson.io URL builder (which reads output["placename"]).
+    if placename and output.get("bbox"):
+        _apply_placename(output, placename, placename_escape, "merged remote extent")
+
     # Add geojson.io URL if requested
     if include_geojsonio and bbox:
-        geojsonio_url = hf.create_geojsonio_url(output)
+        geojsonio_url = hf.generate_geojsonio_url(output)
         if geojsonio_url:
             output["geojsonio_url"] = geojsonio_url
 
@@ -1719,6 +1724,8 @@ def from_remote(
                 result["crs"] = output["crs"]
             if "tbox" in output:
                 result["tbox"] = output["tbox"]
+            if "placename" in output:
+                result["placename"] = output["placename"]
             if "geojsonio_url" in output:
                 result["geojsonio_url"] = output["geojsonio_url"]
 
