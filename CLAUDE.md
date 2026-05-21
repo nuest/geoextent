@@ -504,6 +504,23 @@ print(2 + 2)
 These are skipped by default in CI; run them locally with
 `--include-network`.
 
+**Masking environment-dependent values** — the literal token `<...>`
+inside an expected-output block matches any non-empty run of non-quote,
+non-newline characters. Use it to keep the rest of the diff sharp when a
+field is non-deterministic across environments: `geoextent_extraction.version`
+(setuptools-scm derives a dev-tag in CI), `statistics.total_size` (locale-
+dependent formatting), absolute file paths, etc. Example:
+
+```
+.. code-block:: text
+   :class: smoke-check-output
+
+   {"version": "<...>", "envelope": [51.94, 7.60, 51.97, 7.65]}
+```
+
+Use sparingly — every wildcard is a piece of the output the check no
+longer guards.
+
 **When to tag (default: tag everything)**:
 
 - Any new `.. code-block:: python`, `.. code-block:: bash`, `.. code-block:: shell`,
@@ -512,6 +529,15 @@ These are skipped by default in CI; run them locally with
 - Exception: blocks that intentionally show wrong-way usage, fragments
   with placeholder identifiers (`<dataset_id>`), or pseudocode — leave
   those untagged. Add a comment if it's not obvious why.
+
+**Relationship to `jupyter-execute`**: the `cli.rst`, `api.rst`, and
+`supportedformats/index_supportedformats.rst` howtos use
+`.. jupyter-execute::` directives, which run the code at doc-build time
+and embed the actual output. That gives stronger drift protection than
+the smoke-check (Sphinx fails the build on any error or output change).
+Prefer `jupyter-execute` for Python-API examples; use `smoke-check` for
+shell/CLI invocations and for examples in files that are not part of the
+Sphinx doc build (README.md).
 
 **Workflow**:
 

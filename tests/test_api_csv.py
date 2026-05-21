@@ -13,9 +13,8 @@ from help_functions_test import (
 )
 from test_data_config import (
     get_test_file,
-    get_expected_bbox,
+    get_expected_envelope,
     get_expected_tbox,
-    get_expected_crs,
 )
 
 # Test data constants
@@ -29,13 +28,13 @@ class TestCSVBboxExtraction:
     def test_extract_bbox_lat_long_columns(self):
         """Test bbox extraction from CSV with lat/long columns"""
         result = extract_bbox_only(get_test_file("csv", "cities_nl_lat_long"))
-        assert_bbox_result(result, get_expected_bbox("csv", "cities_nl"))
+        assert_bbox_result(result, get_expected_envelope("csv", "cities_nl"))
         assert_no_tbox(result)
 
     def test_extract_bbox_standard_format(self):
         """Test bbox extraction from standard CSV format"""
         result = extract_bbox_only(get_test_file("csv", "cities_nl"))
-        assert_bbox_result(result, get_expected_bbox("csv", "cities_nl"))
+        assert_bbox_result(result, get_expected_envelope("csv", "cities_nl"))
 
 
 class TestCSVTboxExtraction:
@@ -56,7 +55,7 @@ class TestCSVCombinedExtraction:
         result = extract_bbox_and_tbox(get_test_file("csv", "cities_nl"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "cities_nl"),
+            get_expected_envelope("csv", "cities_nl"),
             get_expected_tbox("csv", "cities_nl"),
         )
 
@@ -69,7 +68,7 @@ class TestCSVDelimiters:
         result = extract_bbox_and_tbox(get_test_file("csv", "semicolon_delimiter"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "cities_nl"),
+            get_expected_envelope("csv", "cities_nl"),
             get_expected_tbox("csv", "cities_nl"),
         )
 
@@ -78,7 +77,7 @@ class TestCSVDelimiters:
         result = extract_bbox_and_tbox(get_test_file("csv", "comma_delimiter"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "cities_nl"),
+            get_expected_envelope("csv", "cities_nl"),
             get_expected_tbox("csv", "cities_nl"),
         )
 
@@ -379,7 +378,7 @@ class TestCSVGdalColumnNames:
     def test_existing_columns_still_work_via_gdal(self):
         """Test that standard Latitude/Longitude columns are now handled by GDAL path"""
         result = extract_bbox_only(get_test_file("csv", "cities_nl"))
-        assert_bbox_result(result, get_expected_bbox("csv", "cities_nl"))
+        assert_bbox_result(result, get_expected_envelope("csv", "cities_nl"))
 
     def test_gdal_direct_function(self):
         """Test the _extract_bbox_via_gdal function directly.
@@ -498,7 +497,7 @@ class TestGeoCSV:
         result = extract_bbox_and_tbox(get_test_file("csv", "geocsv_semicolon"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_semicolon"),
+            get_expected_envelope("csv", "geocsv_semicolon"),
             get_expected_tbox("csv", "geocsv_semicolon"),
         )
 
@@ -518,7 +517,7 @@ class TestGeoCSV:
         result = extract_bbox_and_tbox(get_test_file("csv", "geocsv_prj"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_prj"),
+            get_expected_envelope("csv", "geocsv_prj"),
             get_expected_tbox("csv", "geocsv_prj"),
         )
 
@@ -535,7 +534,7 @@ class TestGeoCSV:
         result = extract_bbox_and_tbox(get_test_file("csv", "geocsv_earthscope"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_earthscope"),
+            get_expected_envelope("csv", "geocsv_earthscope"),
             get_expected_tbox("csv", "geocsv_earthscope"),
         )
 
@@ -572,7 +571,7 @@ class TestGeoCSV:
         result = extract_bbox_only(get_test_file("csv", "geocsv_wkt_polygons"))
         assert_bbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_wkt_polygons"),
+            get_expected_envelope("csv", "geocsv_wkt_polygons"),
         )
 
     def test_geocsv_wkt_polygons_tbox(self):
@@ -580,7 +579,7 @@ class TestGeoCSV:
         result = extract_bbox_and_tbox(get_test_file("csv", "geocsv_wkt_polygons"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_wkt_polygons"),
+            get_expected_envelope("csv", "geocsv_wkt_polygons"),
             get_expected_tbox("csv", "geocsv_wkt_polygons"),
         )
 
@@ -608,7 +607,7 @@ class TestGeoCSV:
         result = extract_bbox_only(get_test_file("csv", "geocsv_earthscope_wkt"))
         assert_bbox_result(
             result,
-            get_expected_bbox("csv", "geocsv_earthscope_wkt"),
+            get_expected_envelope("csv", "geocsv_earthscope_wkt"),
         )
 
     def test_earthscope_real_world_data(self):
@@ -621,7 +620,7 @@ class TestGeoCSV:
         result = extract_bbox_only(get_test_file("csv", "earthscope_stations"))
         assert_bbox_result(
             result,
-            get_expected_bbox("csv", "earthscope_stations"),
+            get_expected_envelope("csv", "earthscope_stations"),
         )
 
     def test_earthscope_pipe_delimiter_detected(self):
@@ -659,7 +658,7 @@ class TestGeoCSV:
         result = extract_bbox_and_tbox(get_test_file("csv", "rd_new_prj"))
         assert_bbox_and_tbox_result(
             result,
-            get_expected_bbox("csv", "rd_new_prj"),
+            get_expected_envelope("csv", "rd_new_prj"),
             get_expected_tbox("csv", "rd_new_prj"),
         )
 

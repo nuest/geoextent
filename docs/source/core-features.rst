@@ -297,17 +297,31 @@ geoextent supports multiple output formats for spatial extents to facilitate int
 Supported Formats
 ^^^^^^^^^^^^^^^^^
 
-::
+**GeoJSON** (default — see :doc:`quickstart` for the full structure).
 
-   # Default GeoJSON format (geographic coordinates as polygon)
-   python -m geoextent -b tests/testdata/geojson/muenster_ring_zeit.geojson
-   python -m geoextent -b --format geojson tests/testdata/geojson/muenster_ring_zeit.geojson
+**WKT** — Well-Known Text POLYGON. The CLI prints the WKT string by itself:
 
-   # Well-Known Text (WKT) format
-   python -m geoextent -b --format wkt tests/testdata/geojson/muenster_ring_zeit.geojson
+.. code-block:: bash
+   :class: smoke-check
 
-   # Well-Known Binary (WKB) format as hex string
-   python -m geoextent -b --format wkb tests/testdata/geojson/muenster_ring_zeit.geojson
+   python -m geoextent -b --format wkt --quiet tests/testdata/geojson/muenster_ring_zeit.geojson
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   POLYGON((51.94881477206191 7.6016807556152335,51.974624029877454 7.6016807556152335,51.974624029877454 7.647256851196289,51.94881477206191 7.647256851196289,51.94881477206191 7.6016807556152335))
+
+**WKB** — Well-Known Binary, hex-encoded, little-endian:
+
+.. code-block:: bash
+   :class: smoke-check
+
+   python -m geoextent -b --format wkb --quiet tests/testdata/geojson/muenster_ring_zeit.geojson
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   01030000000100000005000000DAFB2FC372F94940FFFFFFFF1E681E40151CEF7AC0FC4940FFFFFFFF1E681E40151CEF7AC0FC494000000080CA961E40DAFB2FC372F9494000000080CA961E40DAFB2FC372F94940FFFFFFFF1E681E40
 
 Format Details
 ^^^^^^^^^^^^^^
@@ -777,13 +791,20 @@ By default, geoextent extracts a rectangular bounding box. For vector data, you 
 Basic Usage
 ^^^^^^^^^^^
 
-::
+Compare a bounding-box and a convex-hull extraction of the same file
+(WKT format keeps the diff short — the hull traces the actual polygon
+ring instead of a 5-vertex rectangle):
 
-   # Default bounding box extraction
-   python -m geoextent -b tests/testdata/geojson/muenster_ring.geojson
+.. code-block:: bash
+   :class: smoke-check
 
-   # Convex hull extraction (more precise for vector data)
-   python -m geoextent -b --convex-hull tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --format wkt --quiet \
+       tests/testdata/geojson/muenster_ring_zeit.geojson
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   POLYGON((51.94881477206191 7.608118057250977,51.953258408047034 7.602796554565429,51.96537036973145 7.6016807556152335,51.97361943924433 7.606401443481445,51.974624029877454 7.62125015258789,51.97240332571046 7.636871337890624,51.96817310852836 7.645368576049805,51.96780294552556 7.645540237426757,51.96330786509095 7.6471710205078125,51.95807185013927 7.647256851196289,51.953258408047034 7.643308639526367,51.94881477206191 7.608118057250977))
 
 When to Use Convex Hull
 ^^^^^^^^^^^^^^^^^^^^^^^^

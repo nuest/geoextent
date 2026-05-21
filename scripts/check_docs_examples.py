@@ -27,6 +27,16 @@ The RST author opts a block in by adding ``:class: smoke-check`` to a
 
        [51.94881477206191, 7.6016807556152335, 51.974624029877454, 7.647256851196289]
 
+Use the wildcard ``<...>`` inside an expected-output block to mask a
+value that's environment-dependent (geoextent's setuptools-scm-derived
+version, ``total_size`` strings, absolute paths). The wildcard matches
+any non-empty run of non-quote, non-newline characters::
+
+    .. code-block:: text
+       :class: smoke-check-output
+
+       {"version": "<...>", "envelope": [51.94, 7.60, 51.97, 7.65]}
+
 ``smoke-check-network`` opts an example out of the default run (used for
 remote-provider examples that need internet)::
 
@@ -352,6 +362,37 @@ def _run_block(block: CodeBlock) -> tuple[int, str]:
     return proc.returncode, proc.stdout.rstrip("\n")
 
 
+# Wildcard token used in expected-output blocks. ``<...>`` matches any
+# non-empty substring that does not contain ``"`` so a value inside a JSON
+# string can be masked without losing the surrounding structure. Useful for
+# fields that are environment-dependent (geoextent version, total_size,
+# absolute paths, etc.). Escape with a literal backslash-less placeholder if
+# you ever need the four-character sequence ``<...>`` verbatim — the script
+# doesn't support that case yet, raise an issue if you hit it.
+_WILDCARD = "<...>"
+
+
+def _expected_to_regex(expected: str) -> re.Pattern[str]:
+    """Convert an expected-output block to a regex with ``<...>`` wildcards."""
+    parts = expected.split(_WILDCARD)
+    pattern = '[^"\\n]+?'.join(re.escape(p) for p in parts)
+    return re.compile("^" + pattern + "$", re.DOTALL)
+
+
+def _matches_expected(expected: str, actual: str) -> bool:
+    """Return True when ``actual`` matches ``expected``.
+
+    If the expected text contains the wildcard ``<...>``, it is treated as
+    a non-greedy match for any non-quote, non-newline characters. Otherwise
+    the comparison is exact (trailing newlines stripped on both sides).
+    """
+    expected = expected.rstrip()
+    actual = actual.rstrip()
+    if _WILDCARD not in expected:
+        return expected == actual
+    return _expected_to_regex(expected).match(actual) is not None
+
+
 def _format_diff(expected: str, actual: str) -> str:
     return "\n".join(
         difflib.unified_diff(
@@ -413,7 +454,7 @@ def check(
             print(f"OK   {location} (no output block to diff)")
             continue
         expected = output_block.body
-        if expected.rstrip() == actual.rstrip():
+        if _matches_expected(expected, actual):
             print(f"OK   {location}")
             continue
         if regenerate:

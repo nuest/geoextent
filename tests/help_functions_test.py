@@ -314,21 +314,21 @@ def test_generate_geojsonio_url_small_payload_no_gist_hint():
 
 
 # Enhanced assertion helpers to reduce repetition
-def assert_bbox_result(result, expected_bbox, expected_crs="4326"):
+def assert_bbox_result(result, expected_envelope):
     """Assert that a result contains a valid spatial extent (canonical shape).
 
-    ``expected_bbox`` is matched against ``result["envelope"]`` — the 4-tuple
-    ``[minlat, minlon, maxlat, maxlon]`` (default native EPSG:4326 order)
-    or ``[minlon, minlat, maxlon, maxlat]`` (under ``--legacy``). The
-    ``expected_crs`` parameter is preserved for source-compat with tests
-    that pass it; the canonical output never carries a ``crs`` field
-    (geoextent always emits EPSG:4326), so it is ignored.
+    ``expected_envelope`` is matched against ``result["envelope"]`` — the
+    4-tuple ``[minlat, minlon, maxlat, maxlon]`` (default native EPSG:4326
+    order) or ``[minlon, minlat, maxlon, maxlat]`` (under ``--legacy``).
+    The historical name is kept for the many callers; the helper asserts on
+    ``envelope`` and never on a ``crs`` field (geoextent always emits
+    EPSG:4326, so no ``crs`` is surfaced).
     """
     assert result is not None, "Result should not be None"
     assert "envelope" in result, "Result should contain envelope"
     assert result["envelope"] == pytest.approx(
-        expected_bbox, abs=tolerance
-    ), f"Expected envelope {expected_bbox}, got {result['envelope']}"
+        expected_envelope, abs=tolerance
+    ), f"Expected envelope {expected_envelope}, got {result['envelope']}"
 
 
 def assert_tbox_result(result, expected_tbox):
@@ -353,11 +353,9 @@ def assert_no_tbox(result):
         assert "tbox" not in result, "Result should not contain tbox"
 
 
-def assert_bbox_and_tbox_result(
-    result, expected_bbox, expected_tbox, expected_crs="4326"
-):
-    """Assert that a result contains both valid bbox and tbox data"""
-    assert_bbox_result(result, expected_bbox, expected_crs)
+def assert_bbox_and_tbox_result(result, expected_envelope, expected_tbox):
+    """Assert that a result contains both valid envelope and tbox data."""
+    assert_bbox_result(result, expected_envelope)
     assert_tbox_result(result, expected_tbox)
 
 

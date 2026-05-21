@@ -92,19 +92,16 @@ EXPECTED_RESULTS = {
     # NetCDF expected results
     "netcdf": {
         "zeroes": {
-            "bbox": [-52.63157, 19.86842, 52.63157, 25.13157],
-            "crs": "4326",
+            "envelope": [-52.63157, 19.86842, 52.63157, 25.13157],
         },
         "nc_gpkg": {
-            "bbox": [33.882102, -84.323835, 36.589757, -75.456585],
-            "crs": "4326",
+            "envelope": [33.882102, -84.323835, 36.589757, -75.456585],
         },
     },
     # KML expected results
     "kml": {
         "aasee": {
-            "bbox": [51.942465, 7.594213, 51.957278, 7.618246],
-            "crs": "4326",
+            "envelope": [51.942465, 7.594213, 51.957278, 7.618246],
         },
         "timestamp_example": {
             "tbox": ["2007-01-14", "2007-01-14"],
@@ -113,40 +110,34 @@ EXPECTED_RESULTS = {
     # GPX expected results
     "gpx": {
         "with_all_fields": {
-            "bbox": [10.0, -20.2, 14.0, 46.7],
-            "crs": "4326",
+            "envelope": [10.0, -20.2, 14.0, 46.7],
             "tbox": ["2013-01-01", "2013-01-01"],
         },
     },
     # GML expected results
     "gml": {
         "clc_portugal": {
-            "bbox": [32.39669, -17.54207, 39.30114, -6.95939],
-            "crs": "4326",
+            "envelope": [32.39669, -17.54207, 39.30114, -6.95939],
         },
     },
     # GeoJSON expected results
     "geojson": {
         "muenster_ring": {
-            "bbox": [51.948814, 7.601680, 51.974624, 7.647256],
-            "crs": "4326",
+            "envelope": [51.948814, 7.601680, 51.974624, 7.647256],
             "tbox": ["2018-11-14", "2018-11-14"],
         },
         "one_point": {
-            "bbox": [50.521503, 6.220493, 50.521503, 6.220493],
-            "crs": "4326",
+            "envelope": [50.521503, 6.220493, 50.521503, 6.220493],
         },
     },
     # CSV expected results
     "csv": {
         "cities_nl": {
-            "bbox": [51.434444, 4.3175, 53.217222, 6.574722],
-            "crs": "4326",
+            "envelope": [51.434444, 4.3175, 53.217222, 6.574722],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         "cities_nl_time_date": {
-            "bbox": [51.434444, 4.3175, 53.217222, 6.574722],
-            "crs": "4326",
+            "envelope": [51.434444, 4.3175, 53.217222, 6.574722],
             "tbox": ["2010-09-01", "2019-09-30"],
         },
         "time_iso8601": {
@@ -163,49 +154,41 @@ EXPECTED_RESULTS = {
         },
         # GeoCSV variants (issue #52) — same cities_NL point data
         "geocsv_semicolon": {
-            "bbox": [51.434444, 4.3175, 53.217222, 6.574722],
-            "crs": "4326",
+            "envelope": [51.434444, 4.3175, 53.217222, 6.574722],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         "geocsv_prj": {
-            "bbox": [51.434444, 4.3175, 53.217222, 6.574722],
-            "crs": "4326",
+            "envelope": [51.434444, 4.3175, 53.217222, 6.574722],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         "geocsv_earthscope": {
-            "bbox": [51.434444, 4.3175, 53.217222, 6.574722],
-            "crs": "4326",
+            "envelope": [51.434444, 4.3175, 53.217222, 6.574722],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         # WKT polygon data — bounding box of polygons
         "geocsv_wkt_polygons": {
-            "bbox": [51.42, 4.31, 53.23, 6.58],
-            "crs": "4326",
+            "envelope": [51.42, 4.31, 53.23, 6.58],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         "geocsv_earthscope_wkt": {
-            "bbox": [51.42, 4.31, 53.23, 6.58],
-            "crs": "4326",
+            "envelope": [51.42, 4.31, 53.23, 6.58],
         },
         # PRJ sidecar with projected CRS (EPSG:28992 RD New, issue #52 step 6)
         # Coordinates are transformed from RD New, so they differ slightly from
         # the original WGS84 cities_NL values due to double transformation
         "rd_new_prj": {
-            "bbox": [51.4297, 4.3329, 53.2172, 6.5747],
-            "crs": "4326",
+            "envelope": [51.4297, 4.3329, 53.2172, 6.5747],
             "tbox": ["2017-08-01", "2019-09-30"],
         },
         # Real EarthScope FDSNWS station data (3 stations: ADK, AFI, ANMO)
         "earthscope_stations": {
-            "bbox": [-13.90853, -176.6842, 51.8823, -106.4572],
-            "crs": "4326",
+            "envelope": [-13.90853, -176.6842, 51.8823, -106.4572],
         },
     },
     # Folder expected results
     "folders": {
         "one_file": {
-            "bbox": [51.948814, 7.601680, 51.974624, 7.647256],
-            "crs": "4326",
+            "envelope": [51.948814, 7.601680, 51.974624, 7.647256],
             "tbox": ["2018-11-14", "2018-11-14"],
         },
     },
@@ -223,21 +206,11 @@ def get_expected_result(format_name, file_key):
     return EXPECTED_RESULTS[format_name][file_key]
 
 
-def get_expected_bbox(format_name, file_key):
-    """Get the expected bbox for a test file"""
-    result = EXPECTED_RESULTS[format_name][file_key]
-    # Fixture keys still use the historical name ``bbox``; the result
-    # contract these are compared against uses ``envelope``.
-    return result.get("bbox")
+def get_expected_envelope(format_name, file_key):
+    """Get the expected envelope for a test file."""
+    return EXPECTED_RESULTS[format_name][file_key].get("envelope")
 
 
 def get_expected_tbox(format_name, file_key):
-    """Get the expected tbox for a test file"""
-    result = EXPECTED_RESULTS[format_name][file_key]
-    return result.get("tbox")
-
-
-def get_expected_crs(format_name, file_key):
-    """Get the expected CRS for a test file"""
-    result = EXPECTED_RESULTS[format_name][file_key]
-    return result.get("crs", "4326")  # Default to WGS84
+    """Get the expected tbox for a test file."""
+    return EXPECTED_RESULTS[format_name][file_key].get("tbox")
