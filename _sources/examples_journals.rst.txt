@@ -112,7 +112,6 @@ Output:
      "geoextent_extraction": {
        "inputs": ["https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40"],
        "format": "remote",
-       "crs": "4326",
        "extent_type": "bounding_box"
      }
    }
@@ -148,7 +147,7 @@ Output (geometry shortened):
          "properties": {}
        }
      ],
-     "geoextent_extraction": {"extent_type": "point", "format": "remote", "crs": "4326"}
+     "geoextent_extraction": {"extent_type": "point", "format": "remote"}
    }
 
 Edge case: platform detected, no spatial metadata
@@ -286,7 +285,7 @@ Output (Laos polygon, geometry abbreviated):
          "properties": {}
        }
      ],
-     "geoextent_extraction": {"extent_type": "bounding_box", "format": "remote", "crs": "4326"}
+     "geoextent_extraction": {"extent_type": "bounding_box", "format": "remote"}
    }
 
 (The Janeway demo article 251 emits an empty ``temporal_periods`` list and
@@ -304,8 +303,9 @@ Notes and Limitations
   additional GET; failures fall through to the next priority rule silently
   (debug-logged). Set ``--debug`` to see the fetch attempt.
 - Coordinate order at the public API boundary is EPSG:4326 native
-  ``[lat, lon]``. GeoJSON output remains ``[lon, lat]`` per RFC 7946. Use
-  ``--legacy`` to switch the bbox output to ``[lon, lat]``.
+  ``[lat, lon]`` (the ``envelope`` is ``[minlat, minlon, maxlat, maxlon]``).
+  GeoJSON output remains ``[lon, lat]`` per RFC 7946. Use ``--legacy`` to
+  switch the envelope to traditional GIS ``[lon, lat]`` order.
 - See :doc:`features` for a list of every meta tag and JSON-LD shape the
   ``journals/`` provider recognises, and :issue:`76` for the implementation
   history.

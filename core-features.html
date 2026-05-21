@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Core Features &#8212; geoextent 0.13.1.dev7+gc9d6bd9e1 documentation</title>
+    <title>Core Features &#8212; geoextent 0.13.1.dev12+g6d775438d documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=5e713c40"></script>
+    <script src="_static/documentation_options.js?v=62b4205d"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -20,6 +20,8 @@
     <link rel="icon" href="_static/favicon.ico"/>
     <link rel="index" title="Index" href="genindex.html" />
     <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Examples" href="examples.html" />
+    <link rel="prev" title="Quick Start Guide" href="quickstart.html" />
 
    
   <link rel="stylesheet" href="_static/custom.css" type="text/css" />
@@ -229,9 +231,10 @@ profile commonly used on the web.</p>
     <span class="n">download_skip_nogeo</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
 
-<span class="c1"># Access merged bounding box (covers all resources)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;bbox&#39;</span><span class="p">])</span>  <span class="c1"># [minx, miny, maxx, maxy]</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;crs&#39;</span><span class="p">])</span>   <span class="c1"># &#39;4326&#39;</span>
+<span class="c1"># Access merged extent (covers all resources)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;envelope&#39;</span><span class="p">])</span>  <span class="c1"># [minlat, minlon, maxlat, maxlon] in EPSG:4326</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;geometry&#39;</span><span class="p">])</span>  <span class="c1"># GeoJSON Polygon dict</span>
+<span class="c1"># Output is always EPSG:4326 — no separate `crs` field.</span>
 
 <span class="c1"># Check extraction statistics</span>
 <span class="n">metadata</span> <span class="o">=</span> <span class="n">result</span><span class="p">[</span><span class="s1">&#39;extraction_metadata&#39;</span><span class="p">]</span>
@@ -288,18 +291,20 @@ profile commonly used on the web.</p>
 <p>For multiple identifiers (list input), the function returns a <strong>merged geometry</strong> covering all resources:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;remote_bulk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;bbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">minx</span><span class="p">,</span> <span class="n">miny</span><span class="p">,</span> <span class="n">maxx</span><span class="p">,</span> <span class="n">maxy</span><span class="p">],</span>  <span class="c1"># Merged bounding box (all resources)</span>
-    <span class="s2">&quot;crs&quot;</span><span class="p">:</span> <span class="s2">&quot;4326&quot;</span><span class="p">,</span>                      <span class="c1"># Coordinate reference system</span>
-    <span class="s2">&quot;tbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span> <span class="s2">&quot;2023-12-31&quot;</span><span class="p">],</span>  <span class="c1"># Merged temporal extent (all resources)</span>
+    <span class="s2">&quot;envelope&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">minlat</span><span class="p">,</span> <span class="n">minlon</span><span class="p">,</span> <span class="n">maxlat</span><span class="p">,</span> <span class="n">maxlon</span><span class="p">],</span>  <span class="c1"># Merged envelope (EPSG:4326)</span>
+    <span class="s2">&quot;geometry&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;Polygon&quot;</span><span class="p">,</span> <span class="s2">&quot;coordinates&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]},</span>  <span class="c1"># GeoJSON Polygon</span>
+    <span class="s2">&quot;convex_hull&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>                           <span class="c1"># True if --convex-hull was used</span>
+    <span class="s2">&quot;tbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span> <span class="s2">&quot;2023-12-31&quot;</span><span class="p">],</span>           <span class="c1"># Merged temporal extent</span>
     <span class="s2">&quot;details&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;10.5281/zenodo.4593540&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;bbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>              <span class="c1"># Individual resource bbox (for diagnostics)</span>
+            <span class="s2">&quot;envelope&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>          <span class="c1"># Individual resource extent (for diagnostics)</span>
+            <span class="s2">&quot;geometry&quot;</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span>
             <span class="s2">&quot;tbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>
             <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;remote&quot;</span><span class="p">,</span>
             <span class="o">...</span>
         <span class="p">},</span>
         <span class="s2">&quot;10.25532/OPARA-581&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;bbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>              <span class="c1"># Individual resource bbox (for diagnostics)</span>
+            <span class="s2">&quot;envelope&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>          <span class="c1"># Individual resource extent (for diagnostics)</span>
             <span class="o">...</span>
         <span class="p">}</span>
     <span class="p">},</span>
@@ -311,12 +316,13 @@ profile commonly used on the web.</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The primary result is the merged <code class="docutils literal notranslate"><span class="pre">bbox</span></code> at the top level, which combines all successfully extracted resources into a single bounding box (or convex hull if <code class="docutils literal notranslate"><span class="pre">convex_hull=True</span></code>). Individual bounding boxes in <code class="docutils literal notranslate"><span class="pre">details</span></code> are retained for diagnostic purposes only.</p>
+<p>The primary result is the merged <code class="docutils literal notranslate"><span class="pre">envelope</span></code> / <code class="docutils literal notranslate"><span class="pre">geometry</span></code> at the top level, which combines all successfully extracted resources into a single extent (or convex hull if <code class="docutils literal notranslate"><span class="pre">convex_hull=True</span></code>). Individual entries in <code class="docutils literal notranslate"><span class="pre">details</span></code> are retained for diagnostic purposes only. geoextent always emits EPSG:4326, so there is no <code class="docutils literal notranslate"><span class="pre">crs</span></code> field.</p>
 <p>For single identifier (string input):</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;remote&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;bbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">minx</span><span class="p">,</span> <span class="n">miny</span><span class="p">,</span> <span class="n">maxx</span><span class="p">,</span> <span class="n">maxy</span><span class="p">],</span>
-    <span class="s2">&quot;crs&quot;</span><span class="p">:</span> <span class="s2">&quot;4326&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;envelope&quot;</span><span class="p">:</span> <span class="p">[</span><span class="n">minlat</span><span class="p">,</span> <span class="n">minlon</span><span class="p">,</span> <span class="n">maxlat</span><span class="p">,</span> <span class="n">maxlon</span><span class="p">],</span>
+    <span class="s2">&quot;geometry&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;Polygon&quot;</span><span class="p">,</span> <span class="s2">&quot;coordinates&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]},</span>
+    <span class="s2">&quot;convex_hull&quot;</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
     <span class="s2">&quot;tbox&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;2020-01-01&quot;</span><span class="p">,</span> <span class="s2">&quot;2023-12-31&quot;</span><span class="p">],</span>
     <span class="o">...</span>
 <span class="p">}</span>
@@ -876,7 +882,6 @@ echo &quot;Bounding box: $BBOX&quot;
 <ul class="simple">
 <li><p><a class="reference internal" href="quickstart.html"><span class="doc">Quick Start Guide</span></a> - Quick introduction to basic usage</p></li>
 <li><p><a class="reference internal" href="examples.html"><span class="doc">Examples</span></a> - Detailed examples for common tasks</p></li>
-<li><p><span class="xref std std-doc">advanced-features</span> - Specialized options and performance tuning</p></li>
 <li><p><a class="reference internal" href="providers.html"><span class="doc">Content Providers</span></a> - Repository provider details</p></li>
 <li><p><a class="reference internal" href="howto/cli.html"><span class="doc">Command-Line Interface (CLI)</span></a> - Complete CLI reference</p></li>
 <li><p><a class="reference internal" href="howto/api.html"><span class="doc">API Docs</span></a> - Python API documentation</p></li>
@@ -913,10 +918,28 @@ echo &quot;Bounding box: $BBOX&quot;
     </div>
 </search>
 <script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
-<ul>
+<ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="install.html">Installing geoextent</a></li>
+<li class="toctree-l1"><a class="reference internal" href="quickstart.html">Quick Start Guide</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Core Features</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#raster-temporal-extent-extraction">Raster Temporal Extent Extraction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#temporal-extent-output-format">Temporal Extent Output Format</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#multiple-remote-resource-extraction">Multiple Remote Resource Extraction</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#output-formats">Output Formats</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#interactive-visualization">Interactive Visualization</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#map-preview">Map Preview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#remote-raster-cog-support">Remote Raster / COG Support</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#file-export">File Export</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#joining-export-files">Joining Export Files</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#quiet-mode">Quiet Mode</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#convex-hull-vs-bounding-box">Convex Hull vs Bounding Box</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#see-also">See Also</a></li>
+</ul>
+</li>
 <li class="toctree-l1"><a class="reference internal" href="examples.html">Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="examples_journals.html">Journal Landing Page Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="examples_senckenberg.html">Senckenberg Data Portal Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="providers.html">Content Providers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="features.html">Advanced Features</a></li>
 <li class="toctree-l1"><a class="reference internal" href="external-metadata.html">External Metadata Retrieval</a></li>
 <li class="toctree-l1"><a class="reference internal" href="howto/index_howto.html">How-to Guides</a></li>
@@ -929,6 +952,8 @@ echo &quot;Bounding box: $BBOX&quot;
 <h3>Related Topics</h3>
 <ul>
   <li><a href="index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="quickstart.html" title="previous chapter">Quick Start Guide</a></li>
+      <li>Next: <a href="examples.html" title="next chapter">Examples</a></li>
   </ul></li>
 </ul>
 </div>

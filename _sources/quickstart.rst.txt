@@ -20,24 +20,20 @@ Basic Usage
 Extract from a Local File
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Extract spatial extent from a GeoJSON file::
+Extract spatial extent from a GeoJSON file:
 
-   python -m geoextent -b tests/testdata/geojson/muenster_ring.geojson
+.. code-block:: bash
+   :class: smoke-check
 
-Output:
+   python -m geoextent -b --quiet tests/testdata/geojson/muenster_ring_zeit.geojson
 
-.. code-block:: json
+The CLI always emits a GeoJSON ``FeatureCollection`` with ``[lon, lat]``
+coordinates per RFC 7946:
 
-   {
-     "type": "FeatureCollection",
-     "features": [{
-       "type": "Feature",
-       "geometry": {
-         "type": "Polygon",
-         "coordinates": [[...]]
-       }
-     }]
-   }
+.. code-block:: text
+   :class: smoke-check-output
+
+   {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}], "geoextent_extraction": {"version": "0.13.0", "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"], "statistics": {"files_processed": 1, "files_with_extent": 1, "total_size": "1.66 KiB"}, "format": "geojson", "geoextent_handler": "handle_vector", "extent_type": "bounding_box"}}
 
 Extract from a Directory
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -87,12 +83,27 @@ Single File Extraction
 ^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
+   :class: smoke-check
 
    import geoextent.lib.extent as geoextent
 
-   result = geoextent.from_file('data.geojson', bbox=True, tbox=True)
-   print(result['bbox'])  # [minx, miny, maxx, maxy]
-   print(result['tbox'])  # ['2020-01-01', '2020-12-31']
+   result = geoextent.from_file(
+       'tests/testdata/geojson/muenster_ring_zeit.geojson',
+       bbox=True, tbox=True, show_progress=False,
+   )
+   print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] (native EPSG:4326)
+   print(result['tbox'])
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   [51.94881477206191, 7.6016807556152335, 51.974624029877454, 7.647256851196289]
+   ['2018-11-14', '2018-11-14']
+
+The result dict uses canonical keys: ``envelope`` (4-tuple), ``geometry`` (GeoJSON
+Polygon), ``convex_hull`` (bool), and ``tbox`` (date strings). Output is always in
+EPSG:4326 so there is no ``crs`` field. Pass ``legacy=True`` to receive the
+envelope in traditional GIS order ``[minlon, minlat, maxlon, maxlat]``.
 
 Directory Extraction
 ^^^^^^^^^^^^^^^^^^^^
@@ -100,7 +111,7 @@ Directory Extraction
 .. code-block:: python
 
    result = geoextent.from_directory('data/', bbox=True, tbox=True)
-   print(result['bbox'])  # Merged bounding box of all files
+   print(result['envelope'])  # Merged envelope covering all files
 
 Remote Repository Extraction
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -113,7 +124,7 @@ Remote Repository Extraction
    # Multiple repositories
    identifiers = ['10.5281/zenodo.4593540', '10.25532/OPARA-581']
    result = geoextent.from_remote(identifiers, bbox=True, tbox=True)
-   print(result['bbox'])  # Merged bounding box covering all resources
+   print(result['envelope'])  # Merged envelope covering all resources
 
 Common Options
 --------------
@@ -165,5 +176,4 @@ Next Steps
 - :doc:`howto/cli` - Complete CLI reference with all options
 - :doc:`howto/api` - Python API function signatures
 - :doc:`core-features` - Essential features for everyday use
-- :doc:`advanced-features` - Specialized options and performance tuning
 - :doc:`providers` - Research repository provider details

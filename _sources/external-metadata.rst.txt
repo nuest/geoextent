@@ -159,7 +159,7 @@ When using the default GeoJSON output format, the external metadata is included 
          "type": "Feature",
          "geometry": {
            "type": "Polygon",
-           "coordinates": [[...]]
+           "coordinates": [[[-80, 40], [-75, 40], [-75, 42], [-80, 42], [-80, 40]]]
          },
          "properties": {
            "external_metadata": [
@@ -180,7 +180,7 @@ When using the default GeoJSON output format, the external metadata is included 
          }
        }
      ],
-     "geoextent_extraction": {...}
+     "geoextent_extraction": {"version": "0.13.0", "format": "geojson"}
    }
 
 Empty Results

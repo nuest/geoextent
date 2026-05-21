@@ -184,9 +184,10 @@ Python API
        download_skip_nogeo=True
    )
 
-   # Access merged bounding box (covers all resources)
-   print(result['bbox'])  # [minx, miny, maxx, maxy]
-   print(result['crs'])   # '4326'
+   # Access merged extent (covers all resources)
+   print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] in EPSG:4326
+   print(result['geometry'])  # GeoJSON Polygon dict
+   # Output is always EPSG:4326 — no separate `crs` field.
 
    # Check extraction statistics
    metadata = result['extraction_metadata']
@@ -247,18 +248,20 @@ For multiple identifiers (list input), the function returns a **merged geometry*
 
    {
        "format": "remote_bulk",
-       "bbox": [minx, miny, maxx, maxy],  # Merged bounding box (all resources)
-       "crs": "4326",                      # Coordinate reference system
-       "tbox": ["2020-01-01", "2023-12-31"],  # Merged temporal extent (all resources)
+       "envelope": [minlat, minlon, maxlat, maxlon],  # Merged envelope (EPSG:4326)
+       "geometry": {"type": "Polygon", "coordinates": [...]},  # GeoJSON Polygon
+       "convex_hull": False,                           # True if --convex-hull was used
+       "tbox": ["2020-01-01", "2023-12-31"],           # Merged temporal extent
        "details": {
            "10.5281/zenodo.4593540": {
-               "bbox": [...],              # Individual resource bbox (for diagnostics)
+               "envelope": [...],          # Individual resource extent (for diagnostics)
+               "geometry": {...},
                "tbox": [...],
                "format": "remote",
                ...
            },
            "10.25532/OPARA-581": {
-               "bbox": [...],              # Individual resource bbox (for diagnostics)
+               "envelope": [...],          # Individual resource extent (for diagnostics)
                ...
            }
        },
@@ -269,7 +272,7 @@ For multiple identifiers (list input), the function returns a **merged geometry*
        }
    }
 
-The primary result is the merged ``bbox`` at the top level, which combines all successfully extracted resources into a single bounding box (or convex hull if ``convex_hull=True``). Individual bounding boxes in ``details`` are retained for diagnostic purposes only.
+The primary result is the merged ``envelope`` / ``geometry`` at the top level, which combines all successfully extracted resources into a single extent (or convex hull if ``convex_hull=True``). Individual entries in ``details`` are retained for diagnostic purposes only. geoextent always emits EPSG:4326, so there is no ``crs`` field.
 
 For single identifier (string input):
 
@@ -277,8 +280,9 @@ For single identifier (string input):
 
    {
        "format": "remote",
-       "bbox": [minx, miny, maxx, maxy],
-       "crs": "4326",
+       "envelope": [minlat, minlon, maxlat, maxlon],
+       "geometry": {"type": "Polygon", "coordinates": [...]},
+       "convex_hull": False,
        "tbox": ["2020-01-01", "2023-12-31"],
        ...
    }
@@ -535,7 +539,7 @@ Python API::
    COG-style header-only access.
 
 File Export
-----------
+-----------
 
 Export extraction results to a file using ``--output``. The format is auto-detected from the
 file extension.
@@ -817,7 +821,6 @@ See Also
 
 - :doc:`quickstart` - Quick introduction to basic usage
 - :doc:`examples` - Detailed examples for common tasks
-- :doc:`advanced-features` - Specialized options and performance tuning
 - :doc:`providers` - Repository provider details
 - :doc:`howto/cli` - Complete CLI reference
 - :doc:`howto/api` - Python API documentation

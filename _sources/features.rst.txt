@@ -237,9 +237,10 @@ Python API
        download_skip_nogeo=True
    )
 
-   # Access merged bounding box (covers all resources)
-   print(result['bbox'])  # [minx, miny, maxx, maxy]
-   print(result['crs'])   # '4326'
+   # Access merged envelope (covers all resources, native EPSG:4326 [minlat, minlon, maxlat, maxlon])
+   print(result['envelope'])
+   # Or the GeoJSON Polygon (RFC 7946 [lon, lat])
+   print(result['geometry'])
 
    # Check extraction statistics
    metadata = result['extraction_metadata']
@@ -300,18 +301,20 @@ For multiple identifiers (list input), the function returns a **merged geometry*
 
    {
        "format": "remote_bulk",
-       "bbox": [minx, miny, maxx, maxy],  # Merged bounding box (all resources)
-       "crs": "4326",                      # Coordinate reference system
+       "envelope": [minlat, minlon, maxlat, maxlon],  # Merged envelope, native EPSG:4326
+       "geometry": {"type": "Polygon", "coordinates": [[...]]},  # GeoJSON, RFC 7946 [lon, lat]
+       "convex_hull": False,
        "tbox": ["2020-01-01", "2023-12-31"],  # Merged temporal extent (all resources)
        "details": {
            "10.5281/zenodo.4593540": {
-               "bbox": [...],              # Individual resource bbox (for diagnostics)
+               "envelope": [...],          # Individual resource envelope (for diagnostics)
+               "geometry": {...},
                "tbox": [...],
                "format": "remote",
                ...
            },
            "10.25532/OPARA-581": {
-               "bbox": [...],              # Individual resource bbox (for diagnostics)
+               "envelope": [...],
                ...
            }
        },
@@ -322,7 +325,7 @@ For multiple identifiers (list input), the function returns a **merged geometry*
        }
    }
 
-The primary result is the merged ``bbox`` at the top level, which combines all successfully extracted resources into a single bounding box (or convex hull if ``convex_hull=True``). Individual bounding boxes in ``details`` are retained for diagnostic purposes only.
+The primary result is the merged ``envelope`` / ``geometry`` at the top level, combining all successfully extracted resources into a single bounding box (or convex hull if ``convex_hull=True``). Individual entries in ``details`` are retained for diagnostic purposes only.
 
 For single identifier (string input):
 
@@ -330,8 +333,9 @@ For single identifier (string input):
 
    {
        "format": "remote",
-       "bbox": [minx, miny, maxx, maxy],
-       "crs": "4326",
+       "envelope": [minlat, minlon, maxlat, maxlon],
+       "geometry": {"type": "Polygon", "coordinates": [[...]]},
+       "convex_hull": False,
        "tbox": ["2020-01-01", "2023-12-31"],
        ...
    }
@@ -392,7 +396,6 @@ Single file extraction::
        },
        "format": "geojson",
        "geoextent_handler": "handleVector",
-       "crs": "4326",
        "extent_type": "bounding_box"
      }
    }
@@ -420,7 +423,6 @@ Multiple files extraction::
          "total_size": "2.2 KiB"
        },
        "format": "multiple_files",
-       "crs": "4326",
        "extent_type": "bounding_box"
      }
    }
@@ -445,7 +447,6 @@ Directory extraction::
          "total_size": "45.1 KiB"
        },
        "format": "folder",
-       "crs": "4326",
        "extent_type": "bounding_box"
      }
    }
@@ -541,7 +542,6 @@ Example Output with Placename
          "properties": {
            "extent_type": "bounding_box",
            "format": "vector",
-           "crs": "4326",
            "placename": "Münster, North Rhine-Westphalia, Germany"
          }
        }
@@ -549,6 +549,37 @@ Example Output with Placename
    }
 
 The placename appears in the GeoJSON output's feature properties, providing geographical context for the extracted extent.
+
+The same lookup also works for remote sources — the placename is computed on
+the merged extent across all per-resource extractions. For example::
+
+   python -m geoextent -b -t --placename https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f
+
+returns the LTER bird-survey area in NE Germany with reverse-geocoded context::
+
+   {
+     "type": "FeatureCollection",
+     "features": [
+       {
+         "type": "Feature",
+         "geometry": {
+           "type": "Polygon",
+           "coordinates": [[[13.454732, 53.286329], [13.882981, 53.286329],
+                            [13.882981, 53.439363], [13.454732, 53.439363],
+                            [13.454732, 53.286329]]]
+         },
+         "properties": {
+           "placename": "Brandenburg, Deutschland, Uckermark",
+           "tbox": ["1999-02-28", "1999-02-28"]
+         }
+       }
+     ],
+     "geoextent_extraction": {
+       "inputs": ["https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f"],
+       "format": "remote",
+       "extent_type": "bounding_box"
+     }
+   }
 
 Unicode Character Handling
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^

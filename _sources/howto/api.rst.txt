@@ -18,7 +18,11 @@ The main function is:
    - ``bbox``: a boolean value to extract spatial extent (bounding box)
    - ``time``: a boolean value to extract temporal extent ( at "day" precision '%Y-%m-%d')
 
-The output of this function is the bbox and/or the tbox for individual files (see: :doc:`../supportedformats/index_supportedformats`). The resulting coordinate reference system  ``CRS`` of the bounding box is the one resulting from the extraction (i.e no transformation to other coordinate reference system).
+The output is a dict with canonical keys ``envelope`` (4-tuple
+``[minlat, minlon, maxlat, maxlon]`` in EPSG:4326), ``geometry`` (GeoJSON Polygon),
+``convex_hull`` (bool), and/or ``tbox`` (date strings). Output is always
+transformed to EPSG:4326, so there is no ``crs`` field. Pass ``legacy=True`` to
+swap the envelope to traditional GIS order ``[minlon, minlat, maxlon, maxlat]``.
 
 Examples
 --------
@@ -101,7 +105,7 @@ Folders or ZIP file(s)
    - ``details``: a boolean value to return details (geoextent) of individual files (default **False**)
    - ``workers``: number of parallel workers for file extraction (default **1** = sequential, **0** = auto-detect CPU count). Parallel extraction uses threads and helps most with directories containing many files (tens or more), where per-file I/O latency adds up.
 
-The output of this function is the combined bbox or tbox resulting from merging all results of individual files (see: :doc:`../supportedformats/index_supportedformats`) inside the folder or zipfile. The resulting coordinate reference system  ``CRS`` of the combined bbox is always in the `EPSG: 4326 <https://epsg.io/4326>`_ system.
+The output of this function is the combined envelope/geometry and/or tbox resulting from merging all results of individual files (see: :doc:`../supportedformats/index_supportedformats`) inside the folder or zipfile. All output is in `EPSG: 4326 <https://epsg.io/4326>`_; no ``crs`` field is emitted.
 
 Extracting both bounding box and time interval from a folder (with details)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -140,7 +144,7 @@ Geoextent downloads files from the repository and extracts the temporal or geogr
    - ``time``: a boolean value to extract temporal extent (at "day" precision '%Y-%m-%d')
    - ``details``: a boolean value to return details (geoextent) of individual files (default **False**)
 
-The output of this function is the combined bbox or tbox resulting from merging all results of individual files (see: :doc:`../supportedformats/index_supportedformats`) inside the repository. The resulting coordinate reference system  ``CRS`` of the combined bbox is always in the `EPSG: 4326 <https://epsg.io/4326>`_ system.
+The output of this function is the combined envelope/geometry and/or tbox resulting from merging all results of individual files (see: :doc:`../supportedformats/index_supportedformats`) inside the repository. All output is in `EPSG: 4326 <https://epsg.io/4326>`_; no ``crs`` field is emitted.
 
 Single repository extraction
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
