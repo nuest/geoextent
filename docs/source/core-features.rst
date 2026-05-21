@@ -347,7 +347,7 @@ Generate URL
 
 Use ``--geojsonio`` to generate a clickable geojson.io URL::
 
-   python -m geoextent -b --geojsonio tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --geojsonio tests/testdata/geojson/muenster_ring_zeit.geojson
 
 This prints the URL after the JSON output.
 
@@ -356,11 +356,11 @@ Open in Browser
 
 Use ``--browse`` to automatically open the visualization in your default web browser::
 
-   python -m geoextent -b --browse tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --browse tests/testdata/geojson/muenster_ring_zeit.geojson
 
 This opens the browser without printing the URL. To both print the URL to the console and open it in the browser, use both ``--geojsonio`` and ``--browse``::
 
-   python -m geoextent -b --geojsonio --browse tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --geojsonio --browse tests/testdata/geojson/muenster_ring_zeit.geojson
 
 Works with Remote Repositories
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -829,10 +829,10 @@ Combining with Other Features
 ::
 
    # Convex hull with placename lookup
-   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Convex hull with WKT output format
-   python -m geoextent -b --convex-hull --format wkt tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --format wkt tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Convex hull from repository data
    python -m geoextent -b --convex-hull --max-download-size 100MB https://doi.org/10.5281/zenodo.4593540

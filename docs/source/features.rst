@@ -368,7 +368,7 @@ Suppressing Metadata
 
 Use the ``--no-metadata`` option to exclude extraction metadata from the output::
 
-   python -m geoextent -b --no-metadata tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --no-metadata tests/testdata/geojson/muenster_ring_zeit.geojson
 
 This produces minimal GeoJSON without the ``geoextent_extraction`` field.
 
@@ -388,7 +388,7 @@ Single file extraction::
      ],
      "geoextent_extraction": {
        "version": "0.9.0",
-       "inputs": ["tests/testdata/geojson/muenster_ring.geojson"],
+       "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"],
        "statistics": {
          "files_processed": 1,
          "files_with_extent": 1,
@@ -414,7 +414,7 @@ Multiple files extraction::
      "geoextent_extraction": {
        "version": "0.9.0",
        "inputs": [
-         "tests/testdata/geojson/muenster_ring.geojson",
+         "tests/testdata/geojson/muenster_ring_zeit.geojson",
          "tests/testdata/csv/cities_NL.csv"
        ],
        "statistics": {
@@ -475,7 +475,7 @@ Basic Placename Usage
 ::
 
    # Add placename using default gazetteer (GeoNames)
-   python -m geoextent -b --placename tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --placename tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Specify a specific gazetteer service
    python -m geoextent -b --placename nominatim tests/testdata/shapefile/Abgrabungen_Kreis_Kleve_Shape.shp
@@ -483,7 +483,7 @@ Basic Placename Usage
    python -m geoextent -b --placename geonames tests/testdata/geopackage/nc.gpkg
 
    # Use placename with convex hull extraction
-   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Add placenames to repository extracts
    python -m geoextent -b --placename --max-download-size 1G 10.5880/GFZ.2.1.2020.001
@@ -768,7 +768,7 @@ Generate URL
 
 Use ``--geojsonio`` to generate a clickable geojson.io URL::
 
-   python -m geoextent -b --geojsonio tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --geojsonio tests/testdata/geojson/muenster_ring_zeit.geojson
 
 This prints the URL after the JSON output.
 
@@ -777,11 +777,11 @@ Open in Browser
 
 Use ``--browse`` to automatically open the visualization in your default web browser::
 
-   python -m geoextent -b --browse tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --browse tests/testdata/geojson/muenster_ring_zeit.geojson
 
 This opens the browser without printing the URL. To both print the URL to the console and open it in the browser, use both ``--geojsonio`` and ``--browse``::
 
-   python -m geoextent -b --geojsonio --browse tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --geojsonio --browse tests/testdata/geojson/muenster_ring_zeit.geojson
 
 Works with Remote Repositories
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -877,10 +877,10 @@ Basic Usage
 ::
 
    # Default bounding box extraction
-   python -m geoextent -b tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Convex hull extraction (more precise for vector data)
-   python -m geoextent -b --convex-hull tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull tests/testdata/geojson/muenster_ring_zeit.geojson
 
 When to Use Convex Hull
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -905,10 +905,10 @@ Combining with Other Features
 ::
 
    # Convex hull with placename lookup
-   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --placename nominatim tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Convex hull with WKT output format
-   python -m geoextent -b --convex-hull --format wkt tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b --convex-hull --format wkt tests/testdata/geojson/muenster_ring_zeit.geojson
 
    # Convex hull from repository data
    python -m geoextent -b --convex-hull --max-download-size 100MB https://doi.org/10.5281/zenodo.4593540

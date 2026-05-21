@@ -77,10 +77,6 @@ TEST_DATA = {
         "multiple_files": "tests/testdata/folders/folder_multiple_files",
         "mixed_files": "tests/testdata/folders/folder_mixed_files",
     },
-    # Shapefile
-    "shapefile": {
-        "muenster_ring": "tests/testdata/shp/muenster_ring.shp",
-    },
     # GeoTIFF
     "geotiff": {
         "wf_100m": "tests/testdata/tif/wf_100m_klas.tif",
