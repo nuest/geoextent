@@ -33,7 +33,7 @@ coordinates per RFC 7946:
 .. code-block:: text
    :class: smoke-check-output
 
-   {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}], "geoextent_extraction": {"version": "0.13.0", "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"], "statistics": {"files_processed": 1, "files_with_extent": 1, "total_size": "1.66 KiB"}, "format": "geojson", "geoextent_handler": "handle_vector", "extent_type": "bounding_box"}}
+   {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}], "geoextent_extraction": {"version": "<...>", "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"], "statistics": {"files_processed": 1, "files_with_extent": 1, "total_size": "<...>"}, "format": "geojson", "geoextent_handler": "handle_vector", "extent_type": "bounding_box"}}
 
 Extract from a Directory
 ^^^^^^^^^^^^^^^^^^^^^^^^^

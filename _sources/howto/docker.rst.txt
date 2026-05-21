@@ -31,7 +31,7 @@ Local File Processing
 When working with local files, mount your data directory using ``-v``::
 
    # Extract bounding box from local GeoJSON file
-   docker run --rm -v $(pwd)/tests/testdata/geojson:/data geoextent -b /data/muenster_ring.geojson
+   docker run --rm -v $(pwd)/tests/testdata/geojson:/data geoextent -b /data/muenster_ring_zeit.geojson
 
    # Extract convex hull from a local directory
    docker run --rm -v $(pwd)/tests/testdata/geojson:/data geoextent -b --convex-hull /data

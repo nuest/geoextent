@@ -438,7 +438,7 @@ Extract from Shapefile:
 
 ::
 
-   python -m geoextent -b -t tests/testdata/shapefile/muenster_ring.shp
+   python -m geoextent -b -t tests/testdata/shapefile/Abgrabungen_Kreis_Kleve_Shape.shp
 
 Directory Processing
 ^^^^^^^^^^^^^^^^^^^^
@@ -462,7 +462,7 @@ Process specific files together:
 
 ::
 
-   python -m geoextent -b -t tests/testdata/shapefile/muenster_ring.shp tests/testdata/csv/cities_NL.csv
+   python -m geoextent -b -t tests/testdata/shapefile/Abgrabungen_Kreis_Kleve_Shape.shp tests/testdata/csv/cities_NL.csv
 
 Mix files and directories:
 
@@ -591,7 +591,7 @@ Shapefile
 ^^^^^^^^^
 ::
 
-   python -m geoextent -b tests/testdata/shapefile/muenster_ring.shp
+   python -m geoextent -b tests/testdata/shapefile/Abgrabungen_Kreis_Kleve_Shape.shp
 
 GeoTIFF
 ^^^^^^^
