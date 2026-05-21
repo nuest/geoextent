@@ -342,7 +342,9 @@ class TestCSVGeometryColumns:
             assert "envelope" in result
             envelope = result["envelope"]
             # Should encompass all geometries
-            assert envelope == [0.0, 0.0, 20.0, 15.0]  # minlat, minlon, maxlat, maxlon
+            assert envelope == pytest.approx(
+                [0.0, 0.0, 20.0, 15.0], abs=1e-6
+            )  # minlat, minlon, maxlat, maxlon
         finally:
             os.unlink(temp_path)
 

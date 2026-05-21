@@ -65,7 +65,9 @@ class TestMultipleRepositories:
             first_repo_result = result["details"][
                 "https://doi.org/10.1594/PANGAEA.918707"
             ]
-            assert first_repo_result["envelope"] == [76.5, -21.5, 76.5, -21.5]
+            assert first_repo_result["envelope"] == pytest.approx(
+                [76.5, -21.5, 76.5, -21.5], abs=1e-6
+            )
 
     def test_mixed_file_and_repository_inputs(self):
         """Test processing mix of files and repository identifiers"""

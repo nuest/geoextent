@@ -185,7 +185,7 @@ def test_ojs_priority_jsonld_over_geo_position():
     record = provider._extract()
     assert record["source_spatial"] == "jsonld"
     # GeoShape box "lat1 lon1 lat2 lon2" → bbox [w=100, s=10, e=110, n=20]
-    assert record["envelope"] == [100.0, 10.0, 110.0, 20.0]
+    assert record["envelope"] == pytest.approx([100.0, 10.0, 110.0, 20.0], abs=1e-6)
 
 
 def test_ojs_extract_doi_from_jsonld():

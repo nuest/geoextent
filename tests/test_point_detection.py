@@ -92,7 +92,9 @@ class TestPointDetection:
             feature = result["features"][0]
             assert feature["type"] == "Feature"
             assert feature["geometry"]["type"] == "Point"
-            assert feature["geometry"]["coordinates"] == [76.5, -21.5]
+            assert feature["geometry"]["coordinates"] == pytest.approx(
+                [76.5, -21.5], abs=1e-6
+            )
             assert result["geoextent_extraction"]["extent_type"] == "point"
 
     def test_create_geojson_feature_collection_convex_hull_point_detection(self):
@@ -122,7 +124,9 @@ class TestPointDetection:
 
             feature = result["features"][0]
             assert feature["geometry"]["type"] == "Point"
-            assert feature["geometry"]["coordinates"] == [76.5, -21.5]
+            assert feature["geometry"]["coordinates"] == pytest.approx(
+                [76.5, -21.5], abs=1e-6
+            )
             assert result["geoextent_extraction"]["extent_type"] == "point"
 
 

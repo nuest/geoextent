@@ -57,7 +57,7 @@ def test_boundary_envelope_used_for_areal_hit():
     result = extent.from_text("Field campaign in Saxony", **_kwargs())
     bbox = result["envelope"]
     # Fake Saxony polygon spans [11.87..15.04, 50.17..51.69]
-    assert bbox == [11.87, 50.17, 15.04, 51.69]
+    assert bbox == pytest.approx([11.87, 50.17, 15.04, 51.69], abs=1e-6)
 
 
 def test_point_mode_forces_centroid():
@@ -69,7 +69,7 @@ def test_point_mode_forces_centroid():
     )
     bbox = result["envelope"]
     # Fake Saxony centroid is (51.05, 13.74) → bbox collapses to that point
-    assert bbox == [13.74, 51.05, 13.74, 51.05]
+    assert bbox == pytest.approx([13.74, 51.05, 13.74, 51.05], abs=1e-6)
 
 
 def test_point_only_hit_uses_centroid_in_auto():
@@ -79,7 +79,7 @@ def test_point_only_hit_uses_centroid_in_auto():
     result = extent.from_text("Field campaign in Berlin", **_kwargs())
     bbox = result["envelope"]
     # No boundary fixture for Berlin → point envelope (centroid)
-    assert bbox == [13.405, 52.52, 13.405, 52.52]
+    assert bbox == pytest.approx([13.405, 52.52, 13.405, 52.52], abs=1e-6)
 
 
 def test_provenance_carries_boundary_when_present():

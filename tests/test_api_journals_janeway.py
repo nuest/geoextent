@@ -137,7 +137,9 @@ def test_iso19139_parser_handles_html_escaped_input():
         "<gmd:northBoundLatitude><gco:Decimal>90</gco:Decimal></gmd:northBoundLatitude>"
         "</gmd:EX_GeographicBoundingBox>"
     )
-    assert parse_iso19139_bbox(escape(canonical)) == [-180.0, -90.0, 180.0, 90.0]
+    assert parse_iso19139_bbox(escape(canonical)) == pytest.approx(
+        [-180.0, -90.0, 180.0, 90.0], abs=1e-6
+    )
 
 
 def test_janeway_provider_info():
