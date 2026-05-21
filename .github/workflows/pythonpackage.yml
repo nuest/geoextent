@@ -64,6 +64,14 @@ jobs:
     - name: Check code formatting with black
       run: |
         black --check --diff .
+    - name: Smoke-check tagged docs examples
+      run: |
+        # Runs every `:class: smoke-check` block in docs/ and README.md and
+        # diffs the result against its `:class: smoke-check-output` partner.
+        # Network-dependent examples (`smoke-check-network`) skipped by default.
+        # See the "Documentation Code Snippets (Smoke-Check)" section in
+        # CLAUDE.md for the convention and `--regenerate` workflow.
+        python scripts/check_docs_examples.py
     - name: Test with pytest (fast tests only)
       run: |
         # Uses default addopts: -m "not slow and not large_download"

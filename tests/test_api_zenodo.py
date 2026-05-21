@@ -274,8 +274,10 @@ class TestZenodoEdgeCases:
             if result is not None:
                 assert isinstance(result, dict)
 
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
         except Exception:
-            # Exception is expected for nonexistent records
+            # Any non-network exception is the expected "not found" signal.
             pass
 
     def test_zenodo_malformed_dois(self):

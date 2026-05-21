@@ -78,73 +78,106 @@ To disable this behavior, use ``--no-metadata-fallback`` on the CLI or ``metadat
 Quick Reference
 ---------------
 
-+-------------------+---------------------+----------------------------------------+
-| Provider          | DOI Prefix          | Example                                |
-+===================+=====================+========================================+
-| Zenodo            | 10.5281/zenodo      | 10.5281/zenodo.4593540                |
-+-------------------+---------------------+----------------------------------------+
-| Figshare          | 10.6084/m9.figshare | 10.6084/m9.figshare.12345678          |
-+-------------------+---------------------+----------------------------------------+
-| 4TU.ResearchData  | 10.4121             | 10.4121/uuid:8ce9d22a-...             |
-+-------------------+---------------------+----------------------------------------+
-| Dryad             | 10.5061/dryad       | 10.5061/dryad.0k6djhb7x               |
-+-------------------+---------------------+----------------------------------------+
-| PANGAEA           | 10.1594/PANGAEA     | 10.1594/PANGAEA.734969                |
-+-------------------+---------------------+----------------------------------------+
-| OSF               | 10.17605/OSF.IO     | 10.17605/OSF.IO/ABC123                |
-+-------------------+---------------------+----------------------------------------+
-| Dataverse         | Varies by instance  | 10.7910/DVN/123456                    |
-+-------------------+---------------------+----------------------------------------+
-| ioerDATA          | 10.71830            | 10.71830/VDMUWW                        |
-+-------------------+---------------------+----------------------------------------+
-| heiDATA           | 10.11588/DATA       | 10.11588/DATA/TJNQZG                  |
-+-------------------+---------------------+----------------------------------------+
-| Edmond            | 10.17617            | 10.17617/3.QZGTDU                     |
-+-------------------+---------------------+----------------------------------------+
-| GFZ Data Services | 10.5880/GFZ         | 10.5880/GFZ.2.1.2020.001              |
-+-------------------+---------------------+----------------------------------------+
-| Pensoft           | 10.3897             | 10.3897/BDJ.13.e159973                |
-+-------------------+---------------------+----------------------------------------+
-| TU Dresden Opara  | 10.25532/OPARA      | 10.25532/OPARA-581                    |
-+-------------------+---------------------+----------------------------------------+
-| Senckenberg       | 10.12761/sgn        | 10.12761/sgn.2018.10225               |
-+-------------------+---------------------+----------------------------------------+
-| Mendeley Data     | 10.17632            | 10.17632/ybx6zp2rfp.1                 |
-+-------------------+---------------------+----------------------------------------+
-| Wikidata          | Q-numbers / URLs    | Q64                                    |
-+-------------------+---------------------+----------------------------------------+
-| RADAR             | 10.35097            | 10.35097/tvn5vujqfvf99f32              |
-+-------------------+---------------------+----------------------------------------+
-| Arctic Data Center| 10.18739            | 10.18739/A2Z892H2J                     |
-+-------------------+---------------------+----------------------------------------+
-| DataONE           | 10.5063, 10.6085    | 10.5063/F1Z60M87                       |
-+-------------------+---------------------+----------------------------------------+
-| SEANOE            | 10.17882            | 10.17882/105467                        |
-+-------------------+---------------------+----------------------------------------+
-| UKCEH (EIDC)      | 10.5285             | 10.5285/dd35316a-...                   |
-+-------------------+---------------------+----------------------------------------+
-| GDI-DE            | UUIDs / URLs        | geoportal.de/Metadata/{uuid}           |
-+-------------------+---------------------+----------------------------------------+
-| NFDI4Earth        | OneStop4All / URLs  | onestop4all.nfdi4earth.de/result/{id}  |
-+-------------------+---------------------+----------------------------------------+
-| STAC              | Collection URLs     | https://{host}/collections/{id}        |
-+-------------------+---------------------+----------------------------------------+
-| CKAN (any)        | Dataset URLs        | https://{host}/dataset/{id}            |
-+-------------------+---------------------+----------------------------------------+
-| GitHub            | Repository URLs     | https://github.com/{owner}/{repo}      |
-+-------------------+---------------------+----------------------------------------+
-| GitLab            | Repository URLs     | https://gitlab.com/{ns}/{project}      |
-+-------------------+---------------------+----------------------------------------+
-| Software Heritage | SWHIDs / URLs       | swh:1:dir:<40-hex>                     |
-+-------------------+---------------------+----------------------------------------+
-| Remote Raster     | HTTP(S) URLs        | https://\*/\*.tif                      |
-+-------------------+---------------------+----------------------------------------+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 25 55
+
+   * - Provider
+     - DOI Prefix
+     - Example
+   * - Zenodo
+     - 10.5281/zenodo
+     - 10.5281/zenodo.4593540
+   * - Figshare
+     - 10.6084/m9.figshare
+     - 10.6084/m9.figshare.12345678
+   * - 4TU.ResearchData
+     - 10.4121
+     - 10.4121/uuid:8ce9d22a-...
+   * - Dryad
+     - 10.5061/dryad
+     - 10.5061/dryad.0k6djhb7x
+   * - PANGAEA
+     - 10.1594/PANGAEA
+     - 10.1594/PANGAEA.734969
+   * - OSF
+     - 10.17605/OSF.IO
+     - 10.17605/OSF.IO/ABC123
+   * - Dataverse
+     - Varies by instance
+     - 10.7910/DVN/123456
+   * - ioerDATA
+     - 10.71830
+     - 10.71830/VDMUWW
+   * - heiDATA
+     - 10.11588/DATA
+     - 10.11588/DATA/TJNQZG
+   * - Edmond
+     - 10.17617
+     - 10.17617/3.QZGTDU
+   * - GFZ Data Services
+     - 10.5880/GFZ
+     - 10.5880/GFZ.2.1.2020.001
+   * - Pensoft
+     - 10.3897
+     - 10.3897/BDJ.13.e159973
+   * - TU Dresden Opara
+     - 10.25532/OPARA
+     - 10.25532/OPARA-581
+   * - Senckenberg
+     - 10.12761/sgn
+     - 10.12761/sgn.2018.10225
+   * - Mendeley Data
+     - 10.17632
+     - 10.17632/ybx6zp2rfp.1
+   * - Wikidata
+     - Q-numbers / URLs
+     - Q64
+   * - RADAR
+     - 10.35097
+     - 10.35097/tvn5vujqfvf99f32
+   * - Arctic Data Center
+     - 10.18739
+     - 10.18739/A2Z892H2J
+   * - DataONE
+     - 10.5063, 10.6085
+     - 10.5063/F1Z60M87
+   * - SEANOE
+     - 10.17882
+     - 10.17882/105467
+   * - UKCEH (EIDC)
+     - 10.5285
+     - 10.5285/dd35316a-...
+   * - GDI-DE
+     - UUIDs / URLs
+     - geoportal.de/Metadata/{uuid}
+   * - NFDI4Earth
+     - OneStop4All / URLs
+     - onestop4all.nfdi4earth.de/result/{id}
+   * - STAC
+     - Collection URLs
+     - https://{host}/collections/{id}
+   * - CKAN (any)
+     - Dataset URLs
+     - https://{host}/dataset/{id}
+   * - GitHub
+     - Repository URLs
+     - https://github.com/{owner}/{repo}
+   * - GitLab
+     - Repository URLs
+     - https://gitlab.com/{ns}/{project}
+   * - Software Heritage
+     - SWHIDs / URLs
+     - swh:1:dir:<40-hex>
+   * - Remote Raster
+     - HTTP(S) URLs
+     - https://\*/\*.tif
 
 Provider Details
 ----------------
 
 Zenodo
-^^^^^^
+~~~~~~
 
 **Description:** Free and open digital archive built by CERN and OpenAIRE for sharing research output in any format. Supports all research disciplines with unlimited storage and preservation guarantees.
 
@@ -171,7 +204,7 @@ Zenodo
 - Handles both individual files and complete record archives
 
 Figshare
-^^^^^^^^
+~~~~~~~~
 
 **Description:** Online open access repository for preserving and sharing research outputs with DOI assignment and altmetrics. Provides 20GB free private space and unlimited public sharing. Figshare also powers many institutional research data portals.
 
@@ -243,7 +276,7 @@ Figshare
 - Some institutional portals (e.g. USDA Ag Data Commons) provide rich geospatial metadata including GeoJSON coverage polygons in ``custom_fields``
 
 4TU.ResearchData
-^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~
 
 **Description:** Research data repository of the four Dutch Universities of Technology (TU Delft, TU Eindhoven, University of Twente, Wageningen University & Research). Based on the open-source Djehuty platform with a Figshare-compatible API. Supports both metadata-only and full data download extraction.
 
@@ -301,7 +334,7 @@ Figshare
 - Full support for download size limiting (``--max-download-size``), geospatial file filtering (``--download-skip-nogeo``), and parallel downloads (``--max-download-workers``)
 
 Dryad
-^^^^^
+~~~~~
 
 **Description:** Nonprofit curated repository specializing in data underlying scientific publications with CC0 licensing. Focuses on data reusability and long-term preservation with Merritt Repository.
 
@@ -328,7 +361,7 @@ Dryad
 - Handles nested ZIP files efficiently
 
 PANGAEA
-^^^^^^^
+~~~~~~~
 
 **Description:** Digital data library and publisher for earth system science with over 375,000 georeferenced datasets. Specialized in geosciences, environmental, and climate research with extensive metadata.
 
@@ -355,7 +388,7 @@ PANGAEA
 - Specialized in Earth science datasets
 
 OSF (Open Science Framework)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Description:** Free open-source project management tool by Center for Open Science for collaborative research workflows. Supports data storage, version control, and research lifecycle management.
 
@@ -383,7 +416,7 @@ OSF (Open Science Framework)
 - Supports file versioning
 
 Dataverse
-^^^^^^^^^
+~~~~~~~~~
 
 **Description:** Open-source web application from Harvard University for sharing and preserving research data across disciplines. Supports institutional repositories with customizable metadata schemas.
 
@@ -437,7 +470,7 @@ Dataverse
 - API-based metadata and file retrieval
 
 ioerDATA
-^^^^^^^^
+~~~~~~~~
 
 **Description:** Research data repository of the Leibniz Institute of Ecological Urban and Regional Development (IOER), hosted on Dataverse. Specializes in urban and regional development, land use monitoring, and spatial analysis data for Germany and Europe.
 
@@ -465,7 +498,7 @@ ioerDATA
 - Uses the same Dataverse API as all other Dataverse instances
 
 heiDATA
-^^^^^^^
+~~~~~~~
 
 **Description:** Research data repository of Heidelberg University, hosted on Dataverse. Part of the NFDI4Earth initiative. Provides access to research data across multiple disciplines, with a focus on geosciences, environmental science, and digital humanities.
 
@@ -493,7 +526,7 @@ heiDATA
 - Uses the same Dataverse API as all other Dataverse instances
 
 Edmond
-^^^^^^
+~~~~~~
 
 **Description:** Research data repository of the Max Planck Society, hosted on Dataverse. Provides open access to research data from Max Planck Institutes across all scientific disciplines, including earth sciences, chemistry, and biogeochemistry.
 
@@ -520,7 +553,7 @@ Edmond
 - Uses the same Dataverse API as all other Dataverse instances
 
 GFZ Data Services
-^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~
 
 **Description:** Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam. Specialized in Earth observation, geophysics, and geoscience research data.
 
@@ -547,7 +580,7 @@ GFZ Data Services
 - Long-term preservation guarantees
 
 Pensoft
-^^^^^^^
+~~~~~~~
 
 **Description:** Scholarly publisher from Bulgaria specializing in biodiversity with 60+ open access journals. Integrates data publishing with manuscript publication for transparent research.
 
@@ -573,7 +606,7 @@ Pensoft
 - Handles occurrence data and species distributions
 
 TU Dresden Opara
-^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~
 
 **Description:** Open Access Repository and Archive for research data of Saxon universities with 10-year archiving guarantee. Supports DSpace 7.x with comprehensive metadata management.
 
@@ -603,7 +636,7 @@ TU Dresden Opara
 - Size filtering and geospatial file filtering fully supported
 
 Senckenberg
-^^^^^^^^^^^
+~~~~~~~~~~~
 
 **Description:** CKAN-based data portal for Senckenberg Biodiversity and Climate Research Centre providing access to biodiversity, climate, and geoscience research data. **Primarily a metadata repository** with rich geospatial and temporal metadata but limited/restricted data files.
 
@@ -640,7 +673,7 @@ Senckenberg
 - Full filtering and size limiting capabilities available when data files exist
 
 Mendeley Data
-^^^^^^^^^^^^^
+~~~~~~~~~~~~~
 
 **Description:** Elsevier-hosted generalist research data repository and part of the NIH Generalist Repository Ecosystem Initiative (GREI). Supports sharing, discovering, and citing research data across all disciplines with DOI assignment.
 
@@ -668,7 +701,7 @@ Mendeley Data
 - Parallel downloads supported
 
 Wikidata
-^^^^^^^^
+~~~~~~~~
 
 **Description:** Free, collaborative, multilingual knowledge base operated by the Wikimedia Foundation. Contains structured geographic data for millions of entities including countries, cities, parks, rivers, and other geographic features. Geoextent extracts bounding boxes from Wikidata's coordinate properties via the SPARQL endpoint.
 
@@ -709,7 +742,7 @@ Wikidata
 - For entities with a single P625 point, a zero-extent bounding box (point) is returned
 
 RADAR
-^^^^^
+~~~~~
 
 **Description:** Cross-disciplinary research data repository operated by FIZ Karlsruhe for archiving and publishing German research data. Assigns DOIs via DataCite and delivers all datasets as ``.tar`` archives.
 
@@ -738,7 +771,7 @@ RADAR
 - Multiple hosting domains: ``www.radar-service.eu`` and ``radar.kit.edu``
 
 Arctic Data Center
-^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~
 
 **Description:** The primary data and software repository for NSF-funded Arctic research, operated by the National Center for Ecological Analysis and Synthesis (NCEAS). Built on DataONE/Metacat infrastructure with rich structured geospatial and temporal metadata in its Solr index.
 
@@ -767,7 +800,7 @@ Arctic Data Center
 - Parallel downloads supported
 
 DataONE
-^^^^^^^
+~~~~~~~
 
 **Description:** DataONE (Data Observation Network for Earth) is a federated cyberinfrastructure for Earth observation data, aggregating metadata from ~38 member nodes (including KNB, PISCO, and others) into a unified Coordinating Node (CN) Solr index with ~1.2 million records. Geoextent queries the CN Solr API to extract pre-computed bounding boxes and temporal ranges from structured EML metadata.
 
@@ -833,7 +866,7 @@ DataONE
 - Temporal metadata is extracted from ``beginDate``/``endDate`` fields in the Solr index
 
 SEANOE
-^^^^^^
+~~~~~~
 
 **Description:** SEANOE (SEA scieNtific Open data Edition) is a marine science data repository operated by Ifremer/SISMER (France). It publishes open-access oceanographic, marine biology, and geoscience datasets with DOI prefix 10.17882.
 
@@ -891,7 +924,7 @@ SEANOE
 - Full support for download size limiting, geospatial file filtering, and parallel downloads
 
 GeoScienceWorld
-^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~
 
 **Description:** GeoScienceWorld is a publishing platform hosting geoscience journals from
 multiple publishers (SEG, GSL, Mineralogical Society, etc.). Articles include GeoRef metadata
@@ -1031,7 +1064,7 @@ beyond what the POLYGON already provides.
 
 - Metadata-only provider — coordinates are extracted from GeoRef metadata in article HTML; no data files are downloaded
 - The ``download_data`` parameter is accepted for API compatibility but has no effect
-- Uses ``curl_cffi`` with Chrome TLS fingerprint impersonation to bypass Cloudflare protection on ``pubs.geoscienceworld.org``; works for most articles but some older content may still be blocked — see :ref:`gsw-cloudflare-note` below
+- Uses ``curl_cffi`` with Chrome TLS fingerprint impersonation to bypass Cloudflare protection on ``pubs.geoscienceworld.org``; works for most articles but some older content may still be blocked — see :ref:`the Cloudflare note <gsw-cloudflare-note>` below
 - No single DOI prefix — GSW hosts journals from many publishers (SEG: 10.1190, GSL: 10.1144, etc.)
 - DOIs are supported via resolution: the DOI is resolved and the redirect URL is checked for ``pubs.geoscienceworld.org``
 - Coordinates use WKT ``(lon lat)`` order, which is standard; no coordinate swap is needed internally
@@ -1048,7 +1081,7 @@ beyond what the POLYGON already provides.
    See `issue #109 <https://github.com/nuest/geoextent/issues/109>`_ for updates.
 
 UKCEH (EIDC)
-^^^^^^^^^^^^^
+~~~~~~~~~~~~~
 
 **Description:** UKCEH (UK Centre for Ecology & Hydrology) operates the Environmental Information Data Centre (EIDC), publishing environmental science datasets including water chemistry, land cover, biomass, and atmospheric data. The catalogue provides structured metadata via a JSON API with bounding boxes and temporal extents.
 
@@ -1103,7 +1136,7 @@ UKCEH (EIDC)
 - Dataset identifiers are UUIDs (e.g., ``dd35316a-cecc-4f6d-9a21-74a0f6599e9e``)
 
 GDI-DE (geoportal.de)
-^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~
 
 **Description:** GDI-DE (Geodateninfrastruktur Deutschland / Spatial Data Infrastructure Germany) is the national spatial data infrastructure catalogue with 771,000+ records, aggregating metadata from German federal, state, and municipal agencies (BKG, DWD, DLR, etc.).
 
@@ -1147,7 +1180,7 @@ GDI-DE (geoportal.de)
 - Supports bare UUIDs verified against the GDI-DE CSW catalog
 
 NFDI4Earth Knowledge Hub
-^^^^^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Description:** NFDI4Earth (National Research Data Infrastructure for Earth System Sciences) operates the Knowledge Hub — a Cordra-based digital object repository with 1.3M+ datasets, 168 repositories, and 415K data services. The OneStop4All portal provides a unified search/discovery frontend. Geospatial metadata is extracted from the SPARQL endpoint (with Cordra REST API fallback). Only ``dcat:Dataset`` type objects are processed.
 
@@ -1215,7 +1248,7 @@ NFDI4Earth Knowledge Hub
 - Both OneStop4All landing pages and direct Cordra object URLs are supported
 
 STAC (SpatioTemporal Asset Catalog)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Description:** STAC (SpatioTemporal Asset Catalog) is an OGC Community Standard for describing geospatial information. STAC Collections contain pre-computed aggregate bounding boxes and temporal intervals, making them ideal for fast metadata-only extraction. Geoextent supports any STAC-compliant API.
 
@@ -1280,7 +1313,7 @@ STAC (SpatioTemporal Asset Catalog)
 - Supports STAC API v1.0 and v1.1
 
 CKAN (Generic)
-^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~
 
 **Description:** Generic provider for any CKAN (Comprehensive Knowledge Archive Network) instance. CKAN is the world's most widely-used open-source data management system, powering government open data portals and research data repositories worldwide. The generic CKAN provider supports metadata-only extraction (spatial extent from GeoJSON geometries, temporal extent from various field naming conventions) and data file downloads.
 
@@ -1374,7 +1407,7 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
 - Senckenberg (``dataportal.senckenberg.de``) has a dedicated provider and is excluded from generic CKAN matching
 
 GitHub
-^^^^^^
+~~~~~~
 
 **Description:** GitHub is the most widely used platform for hosting research code and data, including research compendia that bundle geospatial data alongside analysis scripts. This provider downloads geospatial files from public GitHub repositories and extracts their spatial and temporal extent. It uses the Git Trees API (2 API calls per repo) and raw file downloads, preserving directory structure for co-located files (e.g. shapefile components).
 
@@ -1427,7 +1460,7 @@ GitHub
 - **Recommended**: Use ``--download-skip-nogeo`` for repositories with many non-geospatial files
 
 GitLab
-^^^^^^
+~~~~~~
 
 **Description:** GitLab is a platform for hosting and collaborating on code and data. This provider downloads geospatial files from public GitLab repositories on gitlab.com and self-hosted instances, and extracts their spatial and temporal extent. It uses the paginated Repository Tree API and raw file API, preserving directory structure for co-located files (e.g. shapefile components).
 
@@ -1525,7 +1558,7 @@ Unknown self-hosted instances are detected automatically if the hostname contain
 - **Recommended**: Use ``--download-skip-nogeo`` for repositories with many non-geospatial files
 
 Software Heritage
-^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~
 
 **Description:** Software Heritage is a non-profit archive (Inria + UNESCO) of all publicly available source code, assigning persistent identifiers (SWHIDs) to every software artifact. This provider downloads geospatial files from archived repositories and extracts their spatial and temporal extent. It resolves SWHIDs through the SWH API chain (origin/snapshot/revision/directory) and downloads files by content hash.
 
@@ -1575,7 +1608,7 @@ Software Heritage
 - **Recommended**: Use ``--download-skip-nogeo`` to skip non-geospatial files and ``&path=`` to target specific subdirectories
 
 Remote Raster (COG)
-^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~
 
 **Description:** Direct HTTP(S) URLs to GeoTIFF/COG files. Reads raster headers via GDAL ``/vsicurl/`` without downloading the full file. Works best with Cloud Optimized GeoTIFFs (COG) but supports any HTTP-accessible GeoTIFF.
 
@@ -1615,14 +1648,14 @@ Usage Examples
 --------------
 
 Single Provider
-^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~
 
 Extract from a Zenodo dataset::
 
    python -m geoextent -b -t 10.5281/zenodo.4593540
 
 Multiple Providers
-^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~
 
 Mix resources from different providers::
 
@@ -1634,7 +1667,7 @@ Mix resources from different providers::
 Returns a merged bounding box covering all resources.
 
 With Download Control
-^^^^^^^^^^^^^^^^^^^^^
+~~~~~~~~~~~~~~~~~~~~~
 
 Limit download size and skip non-geospatial files::
 
@@ -1660,5 +1693,4 @@ See Also
 
 - :doc:`quickstart` - Get started with repository extraction
 - :doc:`examples` - Detailed repository extraction examples
-- :doc:`advanced-features` - Download control and filtering options
 - :doc:`howto/api` - Python API for repository extraction

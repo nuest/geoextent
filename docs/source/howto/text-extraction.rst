@@ -92,14 +92,14 @@ emitted ``envelope`` is the polygon's envelope (roughly
 maxlat, maxlon]`` order) and the place provenance carries the geometry
 under ``boundary``:
 
-.. code-block:: jsonc
+.. code-block:: json5
 
    "place_names": [{
      "name": "Saxony",
      "gazetteer_id": "osm:relation:62467",
      "gazetteer_url": "https://www.openstreetmap.org/relation/62467",
      "lat": 50.93, "lon": 13.46,         // centroid, still emitted
-     "boundary": {"type": "MultiPolygon", "coordinates": [...]}
+     "boundary": {"type": "MultiPolygon", "coordinates": [[[[12.4, 50.2], [15.0, 50.2], [15.0, 51.7], [12.4, 51.7], [12.4, 50.2]]]]}
    }]
 
 Force a centroid (e.g. for sensors that expect single-point geometry) with
@@ -339,15 +339,17 @@ identical ``tbox`` envelopes but very different mention provenance:
 
 Result (extract):
 
-.. code-block:: jsonc
+.. code-block:: json5
 
-   "tbox": ["2021-06-01", "2022-03-31"],
-   "date_entities": [
-     {"text": "March 2022", "kind": "date",
-      "start": "2022-03-01", "end": "2022-03-31"},
-     {"text": "June 2021",  "kind": "date",
-      "start": "2021-06-01", "end": "2021-06-30"}
-   ]
+   {
+     "tbox": ["2021-06-01", "2022-03-31"],
+     "date_entities": [
+       {"text": "March 2022", "kind": "date",
+        "start": "2022-03-01", "end": "2022-03-31"},
+       {"text": "June 2021",  "kind": "date",
+        "start": "2021-06-01", "end": "2021-06-30"}
+     ]
+   }
 
 spaCy emits **two** independent ``DATE`` entities; each is parsed
 independently (each into a month envelope), and ``tbox`` is the envelope of
@@ -362,13 +364,15 @@ Now the same window in a single phrase:
 
 Result (extract):
 
-.. code-block:: jsonc
+.. code-block:: json5
 
-   "tbox": ["2021-06-01", "2022-03-31"],
-   "date_entities": [
-     {"text": "June 2021 to March 2022", "kind": "date",
-      "start": "2021-06-01", "end": "2022-03-31"}
-   ]
+   {
+     "tbox": ["2021-06-01", "2022-03-31"],
+     "date_entities": [
+       {"text": "June 2021 to March 2022", "kind": "date",
+        "start": "2021-06-01", "end": "2022-03-31"}
+     ]
+   }
 
 spaCy emits **one** ``DATE`` span spanning both endpoints; geoextent's
 range splitter recognises the ``to`` connector, parses each side, and
@@ -590,7 +594,7 @@ The dict shape matches the on-disk ``geoextent/lib/data/periods.json``;
 ``schema_version`` lets consumers detect a future layout shift. The
 file's metadata block is reproduced here in full:
 
-.. code-block:: jsonc
+.. code-block:: json5
 
    {
      "name": "geoextent bundled period gazetteer",
@@ -607,7 +611,7 @@ file's metadata block is reproduced here in full:
      "built_by": "geoextent tools/build_periods_data.py",
      "ma_bp_origin_year": 1950,
      "period_count": 178,
-     "periods": [ ... ]
+     "periods": []
    }
 
 To refresh the bundled data from upstream, run

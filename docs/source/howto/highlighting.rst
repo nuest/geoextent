@@ -1,6 +1,6 @@
-============================================
+=============================================
 Highlighting matches from the text/NER source
-============================================
+=============================================
 
 When geoextent extracts an extent from free text (``--text-method ner`` /
 :func:`geoextent.lib.extent.from_text`, see :issue:`112`), it returns enough
@@ -32,7 +32,7 @@ The standoff contract
 
 For every entry in ``place_names`` and ``date_entities`` you get:
 
-.. code-block:: jsonc
+.. code-block:: json5
 
    {
      "name": "Berlin",           // place_names; date_entities use "text"

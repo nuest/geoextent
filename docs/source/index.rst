@@ -38,8 +38,12 @@ Documentation overview
     :maxdepth: 2
 
     install
+    quickstart
+    core-features
     examples
     examples_journals
+    examples_senckenberg
+    providers
     features
     external-metadata
     howto/index_howto

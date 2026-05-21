@@ -20,33 +20,20 @@ Basic Usage
 Extract from a Local File
 ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Extract spatial extent from a GeoJSON file::
+Extract spatial extent from a GeoJSON file:
 
-   python -m geoextent -b tests/testdata/geojson/muenster_ring_zeit.geojson
+.. code-block:: bash
+   :class: smoke-check
 
-Output (the CLI always emits a GeoJSON ``FeatureCollection`` with ``[lon, lat]``
-coordinates per RFC 7946):
+   python -m geoextent -b --quiet tests/testdata/geojson/muenster_ring_zeit.geojson
 
-.. code-block:: json
+The CLI always emits a GeoJSON ``FeatureCollection`` with ``[lon, lat]``
+coordinates per RFC 7946:
 
-   {
-     "type": "FeatureCollection",
-     "features": [{
-       "type": "Feature",
-       "geometry": {
-         "type": "Polygon",
-         "coordinates": [[
-           [7.601680755615234, 51.94881477206191],
-           [7.647256851196289, 51.94881477206191],
-           [7.647256851196289, 51.974624029877454],
-           [7.601680755615234, 51.974624029877454],
-           [7.601680755615234, 51.94881477206191]
-         ]]
-       },
-       "properties": {}
-     }],
-     "geoextent_extraction": {"format": "geojson", "extent_type": "bounding_box"}
-   }
+.. code-block:: text
+   :class: smoke-check-output
+
+   {"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}], "geoextent_extraction": {"version": "0.13.0", "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"], "statistics": {"files_processed": 1, "files_with_extent": 1, "total_size": "1.66 KiB"}, "format": "geojson", "geoextent_handler": "handle_vector", "extent_type": "bounding_box"}}
 
 Extract from a Directory
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -96,13 +83,22 @@ Single File Extraction
 ^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: python
+   :class: smoke-check
 
    import geoextent.lib.extent as geoextent
 
-   result = geoextent.from_file('data.geojson', bbox=True, tbox=True)
+   result = geoextent.from_file(
+       'tests/testdata/geojson/muenster_ring_zeit.geojson',
+       bbox=True, tbox=True, show_progress=False,
+   )
    print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] (native EPSG:4326)
-   print(result['geometry'])  # GeoJSON Polygon dict
-   print(result['tbox'])      # ['2020-01-01', '2020-12-31']
+   print(result['tbox'])
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   [51.94881477206191, 7.6016807556152335, 51.974624029877454, 7.647256851196289]
+   ['2018-11-14', '2018-11-14']
 
 The result dict uses canonical keys: ``envelope`` (4-tuple), ``geometry`` (GeoJSON
 Polygon), ``convex_hull`` (bool), and ``tbox`` (date strings). Output is always in
@@ -180,5 +176,4 @@ Next Steps
 - :doc:`howto/cli` - Complete CLI reference with all options
 - :doc:`howto/api` - Python API function signatures
 - :doc:`core-features` - Essential features for everyday use
-- :doc:`advanced-features` - Specialized options and performance tuning
 - :doc:`providers` - Research repository provider details

@@ -251,8 +251,10 @@ class TestRepositoryErrorHandling:
                 if result is not None:
                     # Some providers might return partial results
                     assert isinstance(result, dict)
+            except NETWORK_SKIP_EXCEPTIONS as e:
+                pytest.skip(f"Network error: {e}")
             except Exception:
-                # Exception is expected for nonexistent DOIs
+                # Any non-network exception is the expected "not found" signal.
                 pass
 
     def test_repository_with_very_short_timeout(self):

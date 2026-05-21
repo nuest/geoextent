@@ -187,8 +187,10 @@ class TestDOIURLSupport:
                 if result is not None:
                     # Some providers might return partial results for invalid DOIs
                     assert isinstance(result, dict)
+            except NETWORK_SKIP_EXCEPTIONS as e:
+                pytest.skip(f"Network error: {e}")
             except Exception:
-                # Exception is expected for invalid DOIs
+                # Any non-network exception is the expected "invalid" signal.
                 pass
 
     def test_doi_url_case_insensitivity(self):

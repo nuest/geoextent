@@ -463,6 +463,73 @@ user could have observed belong in the git log, not the changelog.
 - Only catch exceptions that are expected and specific. If a test fails due to a code bug, it should fail loudly, not be silently skipped.
 - Periodically audit tests for overly broad exception catches that may mask regressions.
 
+### Documentation Code Snippets (Smoke-Check)
+
+Hand-written output blocks in the docs drift silently. The
+`scripts/check_docs_examples.py` smoke-check script extracts tagged code
+chunks, runs them, and diffs the result against the immediately following
+expected-output block. Tag every new doc snippet you add so future code
+changes break the doc build (or CI) instead of producing stale outputs.
+
+**Tagging RST** — add the `:class:` option to a `code-block` directive:
+
+```
+.. code-block:: python
+   :class: smoke-check
+
+   from geoextent.lib import extent
+   r = extent.from_file("tests/testdata/csv/wf.csv", bbox=True)
+   print(r["envelope"])
+
+.. code-block:: text
+   :class: smoke-check-output
+
+   [51.94881477206191, 7.6016807556152335, 51.974624029877454, 7.647256851196289]
+```
+
+**Tagging Markdown** — append the class to the fence info string:
+
+````
+```python smoke-check
+print(2 + 2)
+```
+
+```text smoke-check-output
+4
+```
+````
+
+**Network-dependent examples** — use `smoke-check-network` instead of
+`smoke-check` for snippets that need internet (remote DOIs, providers).
+These are skipped by default in CI; run them locally with
+`--include-network`.
+
+**When to tag (default: tag everything)**:
+
+- Any new `.. code-block:: python`, `.. code-block:: bash`, `.. code-block:: shell`,
+  or `.. code-block:: console` in `docs/` or `README.md`.
+- Any new fenced Python / bash block in `README.md` or other Markdown.
+- Exception: blocks that intentionally show wrong-way usage, fragments
+  with placeholder identifiers (`<dataset_id>`), or pseudocode — leave
+  those untagged. Add a comment if it's not obvious why.
+
+**Workflow**:
+
+```bash
+# Run all non-network examples (CI does this):
+.venv/bin/python scripts/check_docs_examples.py
+
+# Run including remote-provider examples:
+.venv/bin/python scripts/check_docs_examples.py --include-network
+
+# Rewrite expected-output blocks in place after an intentional change:
+.venv/bin/python scripts/check_docs_examples.py --regenerate
+```
+
+The script returns 0 on full agreement and 1 on any diff or execution
+failure. CI runs it as part of the `pythonpackage` workflow (without
+`--include-network`).
+
 ## File Structure
 
 ```

@@ -74,36 +74,38 @@ def test_generate_geojsonio_url():
     import geoextent.lib.helpfunctions as hf
     import json
 
-    # Test with regular bounding box
-    extent_output = {"bbox": [40.7128, -74.0059, 40.7589, -73.9352], "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    # Test with regular bounding box (canonical input)
+    extent_output = make_extent(envelope=[40.7128, -74.0059, 40.7589, -73.9352])
 
     url = hf.generate_geojsonio_url(extent_output)
-    assert url is not None, "should generate URL for valid bbox"
+    assert url is not None, "should generate URL for valid extent"
     assert "geojson.io" in url, "URL should point to geojson.io"
     assert "http" in url, "URL should be valid HTTP URL"
 
     # Test with convex hull
-    convex_hull_output = {
-        "bbox": [
-            [40.7128, -74.0059],
-            [40.7128, -73.9352],
-            [40.7589, -73.9352],
-            [40.7589, -74.0059],
-            [40.7128, -74.0059],
-        ],
-        "convex_hull": True,
-        "crs": "4326",
-    }
+    ring = [
+        [40.7128, -74.0059],
+        [40.7128, -73.9352],
+        [40.7589, -73.9352],
+        [40.7589, -74.0059],
+        [40.7128, -74.0059],
+    ]
+    convex_hull_output = make_extent(
+        geometry={"type": "Polygon", "coordinates": [ring]},
+        convex_hull=True,
+    )
 
     url = hf.generate_geojsonio_url(convex_hull_output)
     assert url is not None, "should generate URL for convex hull"
     assert "geojson.io" in url, "URL should point to geojson.io"
 
-    # Test with no bbox (should return None)
-    no_bbox_output = {"tbox": ["2023-01-01", "2023-12-31"]}
+    # Test with no spatial extent (should return None)
+    no_spatial = {"tbox": ["2023-01-01", "2023-12-31"]}
 
-    url = hf.generate_geojsonio_url(no_bbox_output)
-    assert url is None, "should return None when no bbox present"
+    url = hf.generate_geojsonio_url(no_spatial)
+    assert url is None, "should return None when no spatial extent present"
 
     # Test with empty input
     url = hf.generate_geojsonio_url(None)
@@ -114,8 +116,10 @@ def test_geojsonio_url_format_independence():
     """Test that geojsonio URL generation works regardless of output format"""
     import geoextent.lib.helpfunctions as hf
 
-    # Create extent output with regular bbox
-    extent_output = {"bbox": [40.7128, -74.0059, 40.7589, -73.9352], "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    # Create canonical extent output
+    extent_output = make_extent(envelope=[40.7128, -74.0059, 40.7589, -73.9352])
 
     # Generate URL - should work regardless of output format
     url = hf.generate_geojsonio_url(extent_output)
@@ -139,7 +143,9 @@ def test_geojsonio_url_includes_inputs():
     import json
     import urllib.parse
 
-    extent_output = {"bbox": [40.7128, -74.0059, 40.7589, -73.9352], "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    extent_output = make_extent(envelope=[40.7128, -74.0059, 40.7589, -73.9352])
 
     # Single input — should be a one-element list
     url = hf.generate_geojsonio_url(
@@ -184,7 +190,9 @@ def test_generate_geojsonio_url_raise_on_error():
     import geoextent.lib.helpfunctions as hf
     from unittest.mock import patch
 
-    extent_output = {"bbox": [40.7128, -74.0059, 40.7589, -73.9352], "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    extent_output = make_extent(envelope=[40.7128, -74.0059, 40.7589, -73.9352])
 
     # Simulate the 401 returned by the anonymous-gist fallback for big GeoJSON.
     fake_err = Exception("401 Requires authentication")
@@ -231,7 +239,11 @@ def test_generate_geojsonio_url_gist_fallback_message(caplog):
     n = 8000
     ring = [[round(2.0 + i * 1e-6, 7), round(48.0 + i * 1e-6, 7)] for i in range(n)]
     ring.append(ring[0])  # close the ring
-    extent_output = {"bbox": ring, "convex_hull": True, "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    extent_output = make_extent(
+        geometry={"type": "Polygon", "coordinates": [ring]}, convex_hull=True
+    )
 
     fake_err = Exception("401 Requires authentication")
 
@@ -284,7 +296,9 @@ def test_generate_geojsonio_url_small_payload_no_gist_hint():
     import geoextent.lib.helpfunctions as hf
     from unittest.mock import patch
 
-    extent_output = {"bbox": [40.7128, -74.0059, 40.7589, -73.9352], "crs": "4326"}
+    from geoextent.lib.geospatial_extent import make_extent
+
+    extent_output = make_extent(envelope=[40.7128, -74.0059, 40.7589, -73.9352])
     fake_err = Exception("connection reset")
 
     with patch("geoextent.lib.helpfunctions.geojsonio.make_url", side_effect=fake_err):
@@ -301,16 +315,20 @@ def test_generate_geojsonio_url_small_payload_no_gist_hint():
 
 # Enhanced assertion helpers to reduce repetition
 def assert_bbox_result(result, expected_bbox, expected_crs="4326"):
-    """Assert that a result contains valid bbox data"""
+    """Assert that a result contains a valid spatial extent (canonical shape).
+
+    ``expected_bbox`` is matched against ``result["envelope"]`` — the 4-tuple
+    ``[minlat, minlon, maxlat, maxlon]`` (default native EPSG:4326 order)
+    or ``[minlon, minlat, maxlon, maxlat]`` (under ``--legacy``). The
+    ``expected_crs`` parameter is preserved for source-compat with tests
+    that pass it; the canonical output never carries a ``crs`` field
+    (geoextent always emits EPSG:4326), so it is ignored.
+    """
     assert result is not None, "Result should not be None"
-    assert "bbox" in result, "Result should contain bbox"
-    assert "crs" in result, "Result should contain crs"
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result, "Result should contain envelope"
+    assert result["envelope"] == pytest.approx(
         expected_bbox, abs=tolerance
-    ), f"Expected bbox {expected_bbox}, got {result['bbox']}"
-    assert (
-        result["crs"] == expected_crs
-    ), f"Expected CRS {expected_crs}, got {result['crs']}"
+    ), f"Expected envelope {expected_bbox}, got {result['envelope']}"
 
 
 def assert_tbox_result(result, expected_tbox):
@@ -323,10 +341,10 @@ def assert_tbox_result(result, expected_tbox):
 
 
 def assert_no_bbox(result):
-    """Assert that a result does not contain bbox data"""
+    """Assert that a result does not contain spatial extent data."""
     if result is not None:
-        assert "bbox" not in result, "Result should not contain bbox"
-        assert "crs" not in result, "Result should not contain crs"
+        assert "envelope" not in result, "Result should not contain envelope"
+        assert "geometry" not in result, "Result should not contain geometry"
 
 
 def assert_no_tbox(result):

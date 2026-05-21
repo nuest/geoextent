@@ -539,7 +539,7 @@ Python API::
    COG-style header-only access.
 
 File Export
-----------
+-----------
 
 Export extraction results to a file using ``--output``. The format is auto-detected from the
 file extension.
@@ -821,7 +821,6 @@ See Also
 
 - :doc:`quickstart` - Quick introduction to basic usage
 - :doc:`examples` - Detailed examples for common tasks
-- :doc:`advanced-features` - Specialized options and performance tuning
 - :doc:`providers` - Repository provider details
 - :doc:`howto/cli` - Complete CLI reference
 - :doc:`howto/api` - Python API documentation
