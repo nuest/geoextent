@@ -102,7 +102,7 @@ class TestMetadataFirstNetwork:
 
             assert result is not None
             assert result.get("extraction_method") == "metadata"
-            assert result.get("bbox") is not None
+            assert result.get("envelope") is not None
             assert result.get("crs") == "4326"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -120,7 +120,7 @@ class TestMetadataFirstNetwork:
 
             assert result is not None
             assert result.get("extraction_method") == "metadata"
-            assert result.get("bbox") is not None
+            assert result.get("envelope") is not None
             assert result.get("crs") == "4326"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -145,7 +145,7 @@ class TestMetadataFirstNetwork:
             )
             assert result_mf is not None
             assert result_mf.get("extraction_method") == "metadata"
-            bbox_mf = result_mf["bbox"]
+            bbox_mf = result_mf["envelope"]
             # Point: all four values should be approximately equal pairwise
             assert (
                 abs(bbox_mf[0] - bbox_mf[2]) < 0.001
@@ -168,7 +168,7 @@ class TestMetadataFirstNetwork:
                 download_data=True,
             )
             assert result_dl is not None
-            bbox_dl = result_dl["bbox"]
+            bbox_dl = result_dl["envelope"]
             # Download bbox should be wider than the metadata point
             bbox_width_dl = abs(bbox_dl[3] - bbox_dl[1])
             bbox_height_dl = abs(bbox_dl[2] - bbox_dl[0])
@@ -194,7 +194,7 @@ class TestMetadataFirstNetwork:
 
             assert result is not None
             assert result.get("extraction_method") == "download"
-            assert result.get("bbox") is not None
+            assert result.get("envelope") is not None
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

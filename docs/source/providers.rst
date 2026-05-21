@@ -812,7 +812,7 @@ DataONE
        '10.5063/F1Z60M87',
        bbox=True, tbox=True, download_data=False
    )
-   print(result['bbox'])   # Alaska region: [54.3, -166.4, 71.3, -130.1]
+   print(result['envelope'])   # Alaska region (native EPSG:4326 [minlat, minlon, maxlat, maxlon]): [54.3, -166.4, 71.3, -130.1]
    print(result['tbox'])   # ['2017-01-01', '2017-01-01']
 
    # PISCO dataset: US West Coast kelp forest surveys
@@ -820,7 +820,7 @@ DataONE
        '10.6085/AA/PISCO_kelpforest.1.11',
        bbox=True, tbox=True, download_data=False
    )
-   print(result['bbox'])   # West Coast: [33.0, -125.0, 45.0, -118.0]
+   print(result['envelope'])   # West Coast: [33.0, -125.0, 45.0, -118.0]
    print(result['tbox'])   # ['1999-09-07', '2024-12-07']
 
 **Special Notes:**
@@ -1191,7 +1191,7 @@ NFDI4Earth Knowledge Hub
        'https://onestop4all.nfdi4earth.de/result/dthb-7b3bddd5af4945c2ac508a6d25537f0a/',
        bbox=True, tbox=True
    )
-   print(result['bbox'])   # Antarctic region bounding box
+   print(result['envelope'])   # Antarctic region (native EPSG:4326 [minlat, minlon, maxlat, maxlon])
    print(result['tbox'])   # ['1994-01-28', '2021-01-19']
 
    # Disable follow — use NFDI4Earth SPARQL metadata only
@@ -1261,7 +1261,7 @@ STAC (SpatioTemporal Asset Catalog)
        'https://earth-search.aws.element84.com/v1/collections/naip',
        bbox=True, tbox=True
    )
-   print(result['bbox'])   # [17.0, -160.0, 50.0, -67.0] (NAIP US coverage)
+   print(result['envelope'])   # NAIP US coverage (native EPSG:4326 [minlat, minlon, maxlat, maxlon]): [17.0, -160.0, 50.0, -67.0]
    print(result['tbox'])   # ['2010-01-01', '2022-12-31']
 
    # Open-ended temporal range (end date is null)

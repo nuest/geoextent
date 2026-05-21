@@ -120,7 +120,6 @@ def test_geojson_bbox(script_runner):
     assert bboxList == pytest.approx(
         [7.601680, 51.948814, 7.647256, 51.974624], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_geojson_bbox_long_name(script_runner):
@@ -138,7 +137,6 @@ def test_geojson_bbox_long_name(script_runner):
     assert bboxList == pytest.approx(
         [7.601680, 51.948814, 7.6472568, 51.974624], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_geojson_bbox_invalid_coordinates(script_runner):
@@ -186,7 +184,6 @@ def test_netcdf_bbox(script_runner):
     assert bboxList == pytest.approx(
         [19.86842, -52.63157, 25.13157, 52.63157], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_netcdf_time(script_runner):
@@ -206,7 +203,6 @@ def test_kml_bbox(script_runner):
     assert bboxList == pytest.approx(
         [7.594213, 51.942465, 7.618246, 51.957278], abs=tolerance
     )
-    assert "4326" in result
 
 
 @pytest.mark.skipif(
@@ -244,7 +240,6 @@ def test_gpkg_bbox(script_runner):
     assert bboxList == pytest.approx(
         [-84.32383, 33.882102, -75.456585, 36.589757], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_gpkg_tbox(script_runner):
@@ -265,7 +260,6 @@ def test_csv_bbox(script_runner):
     assert bboxList == pytest.approx(
         [4.3175, 51.434444, 6.574722, 53.217222], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_csv_time(script_runner):
@@ -358,7 +352,7 @@ def test_multiple_files(script_runner):
     result = json.loads(ret.stdout)
     assert result["type"] == "FeatureCollection"
     assert result["geoextent_extraction"]["format"] == "multiple_files"
-    assert result["geoextent_extraction"]["crs"] == "4326"
+
     # Merged bbox should cover Münster (Germany) and Barcelona (Spain)
     coords = result["features"][0]["geometry"]["coordinates"][0]
     xs = [c[0] for c in coords]
@@ -383,7 +377,6 @@ def test_folder(script_runner):
     assert (
         '["2018-11-14", "2019-09-11"]' in result
     ), "merge time value of folder files, is printed to console"
-    assert "4326" in result
 
 
 def test_zipfile(script_runner):
@@ -400,7 +393,6 @@ def test_zipfile(script_runner):
             [7.601680, 51.948814, 7.647256, 51.974624], abs=tolerance
         )
         assert '["2018-11-14", "2018-11-14"]' in result
-        assert "4326" in result
 
 
 def test_multiple_folders(script_runner):
@@ -416,7 +408,7 @@ def test_multiple_folders(script_runner):
     result = json.loads(ret.stdout)
     assert result["type"] == "FeatureCollection"
     assert result["geoextent_extraction"]["format"] == "multiple_files"
-    assert result["geoextent_extraction"]["crs"] == "4326"
+
     # Merged bbox should cover both folders (Münster + Barcelona)
     coords = result["features"][0]["geometry"]["coordinates"][0]
     xs = [c[0] for c in coords]
@@ -438,7 +430,6 @@ def test_zenodo_valid_link_repository(script_runner):
     assert bboxList == pytest.approx(
         [96.21146, 25.55834, 96.35495, 25.63293], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_zenodo_valid_doi_repository(script_runner):
@@ -452,7 +443,6 @@ def test_zenodo_valid_doi_repository(script_runner):
     assert bboxList == pytest.approx(
         [96.21146, 25.55834, 96.35495, 25.63293], abs=tolerance
     )
-    assert "4326" in result
 
 
 def test_zenodo_valid_link_repository_with_no_geoextent(script_runner):
@@ -1245,7 +1235,7 @@ def test_convex_hull_single_file(script_runner):
     assert result["features"][0]["geometry"]["type"] == "Polygon"
     metadata = result["geoextent_extraction"]
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     assert metadata["format"] == "geojson"
     assert metadata["geoextent_handler"] == "handle_vector"
 
@@ -1269,7 +1259,7 @@ def test_convex_hull_directory(script_runner):
     assert result["features"][0]["geometry"]["type"] == "Polygon"
     metadata = result["geoextent_extraction"]
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     assert metadata["format"] == "folder"
 
 
@@ -1292,7 +1282,7 @@ def test_convex_hull_multiple_files(script_runner):
     assert len(result["features"]) == 1
     metadata = result["geoextent_extraction"]
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     assert metadata["format"] == "multiple_files"
 
 
@@ -1316,7 +1306,7 @@ def test_convex_hull_multiple_files_with_details(script_runner):
     assert len(result["features"]) == 1
     metadata = result["geoextent_extraction"]
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     assert metadata["format"] == "multiple_files"
     assert "details" in result
 
@@ -1340,7 +1330,7 @@ def test_convex_hull_csv(script_runner):
     metadata = result["geoextent_extraction"]
     # CSV files now support convex hull extraction
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     assert metadata["format"] == "csv"
     assert metadata["geoextent_handler"] == "handle_csv"
 
@@ -1385,7 +1375,7 @@ def test_convex_hull_with_temporal_extent(script_runner):
     assert len(result["features"]) == 1
     metadata = result["geoextent_extraction"]
     assert metadata["extent_type"] == "convex_hull"
-    assert metadata["crs"] == "4326"
+
     # Temporal extent should be in feature properties
     feature = result["features"][0]
     assert "tbox" in feature["properties"]
@@ -1919,16 +1909,14 @@ def test_extraction_metadata_single_file(script_runner):
 
     # Check extraction properties moved from feature.properties
     assert "format" in metadata, "should have format in metadata"
-    assert "crs" in metadata, "should have crs in metadata"
     assert "extent_type" in metadata, "should have extent_type in metadata"
     assert "geoextent_handler" in metadata, "should have geoextent_handler in metadata"
 
-    # Check that feature.properties is now minimal (no format, crs, etc.)
+    # Check that feature.properties is now minimal (no format, etc.)
     feature = result["features"][0]
     assert (
         "format" not in feature["properties"]
     ), "format should not be in feature properties"
-    assert "crs" not in feature["properties"], "crs should not be in feature properties"
     assert (
         "extent_type" not in feature["properties"]
     ), "extent_type should not be in feature properties"

@@ -182,14 +182,14 @@ def test_api_bbox_merging_recursive_vs_non_recursive():
     )
 
     # Both should have bboxes
-    assert "bbox" in result_recursive, "Recursive processing should produce a bbox"
+    assert "envelope" in result_recursive, "Recursive processing should produce a bbox"
     assert (
-        "bbox" in result_non_recursive
+        "envelope" in result_non_recursive
     ), "Non-recursive should still have bbox from top-level file"
 
     # Extract bbox coordinates - API returns [minlat, minlon, maxlat, maxlon] (native EPSG:4326 order)
-    recursive_bbox = result_recursive["bbox"]
-    non_recursive_bbox = result_non_recursive["bbox"]
+    recursive_bbox = result_recursive["envelope"]
+    non_recursive_bbox = result_non_recursive["envelope"]
 
     # Expected coordinates based on actual file analysis (native EPSG:4326 order):
     # Top-level file (ausgleichsflaechen_moers.geojson): [51.422305272549615, 6.59663465544554, 51.486636388722296, 6.662839251596646]

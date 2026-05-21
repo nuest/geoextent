@@ -174,9 +174,9 @@ class TestHeiDataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Rio de Janeiro: roughly -23.1 to -22.7°S, -43.8 to -43.1°W
         assert -24.0 <= bbox[0] <= -22.0, f"South latitude {bbox[0]} out of range"
@@ -203,8 +203,8 @@ class TestHeiDataExtraction:
             )
             assert result is not None, f"Failed for identifier: {identifier}"
             assert result["format"] == "remote", f"Wrong format for: {identifier}"
-            assert "bbox" in result, f"No bbox for identifier: {identifier}"
-            results.append(result["bbox"])
+            assert "envelope" in result, f"No bbox for identifier: {identifier}"
+            results.append(result["envelope"])
 
         # Both variants should produce the same bounding box
         for i in range(4):

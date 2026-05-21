@@ -27,11 +27,12 @@ class TestPointCloudBoundingBox:
         """
         result = geoextent.from_file("tests/testdata/pointcloud/wgs84.las", bbox=True)
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         # Output is in EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
-        assert result["bbox"] == pytest.approx([51.9, 7.5, 52.0, 7.7], abs=tolerance)
+        assert result["envelope"] == pytest.approx(
+            [51.9, 7.5, 52.0, 7.7], abs=tolerance
+        )
 
     def test_las_utm32n_bbox(self):
         """Extract bounding box from UTM 32N LAS file with CRS transform.
@@ -41,11 +42,10 @@ class TestPointCloudBoundingBox:
         """
         result = geoextent.from_file("tests/testdata/pointcloud/utm32n.las", bbox=True)
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         # Transformed UTM coordinates should be roughly in the Munster area
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         # bbox in [minlat, minlon, maxlat, maxlon] order
         assert 51.0 < bbox[0] < 53.0  # min latitude
         assert 7.0 < bbox[1] < 8.0  # min longitude
@@ -60,15 +60,17 @@ class TestPointCloudBoundingBox:
         """
         result = geoextent.from_file("tests/testdata/pointcloud/no_crs.las", bbox=True)
         assert result is not None
-        assert "bbox" in result
-        assert result["crs"] == "4326"
-        assert result["bbox"] == pytest.approx([51.9, 7.5, 52.0, 7.7], abs=tolerance)
+        assert "envelope" in result
+
+        assert result["envelope"] == pytest.approx(
+            [51.9, 7.5, 52.0, 7.7], abs=tolerance
+        )
 
     def test_las_empty_file(self):
         """Empty LAS file (0 points) returns no bounding box."""
         result = geoextent.from_file("tests/testdata/pointcloud/empty.las", bbox=True)
         assert result is not None
-        assert result.get("bbox") is None
+        assert result.get("envelope") is None
 
     def test_laz_bbox(self):
         """Extract bounding box from compressed LAZ file.
@@ -77,10 +79,11 @@ class TestPointCloudBoundingBox:
         """
         result = geoextent.from_file("tests/testdata/pointcloud/wgs84.laz", bbox=True)
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["crs"] == "4326"
-        assert result["bbox"] == pytest.approx([51.9, 7.5, 52.0, 7.7], abs=tolerance)
+        assert "envelope" in result
+
+        assert result["envelope"] == pytest.approx(
+            [51.9, 7.5, 52.0, 7.7], abs=tolerance
+        )
 
     def test_las_wgs84_bbox_legacy(self):
         """Bounding box in legacy [lon, lat] order."""
@@ -89,7 +92,9 @@ class TestPointCloudBoundingBox:
         )
         assert result is not None
         # Legacy order: [minlon, minlat, maxlon, maxlat]
-        assert result["bbox"] == pytest.approx([7.5, 51.9, 7.7, 52.0], abs=tolerance)
+        assert result["envelope"] == pytest.approx(
+            [7.5, 51.9, 7.7, 52.0], abs=tolerance
+        )
 
 
 class TestPointCloudTemporalExtent:
@@ -192,10 +197,10 @@ class TestPointCloudInDirectory:
             show_progress=False,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
         # Should have found at least one file with an extent
-        assert result["bbox"] is not None
+        assert result["envelope"] is not None
         # Check details for individual files
         details = result.get("details", {})
         assert any(k.endswith(".las") or k.endswith(".laz") for k in details.keys())
@@ -210,8 +215,10 @@ class TestPointCloudBboxAndTbox:
             "tests/testdata/pointcloud/wgs84.las", bbox=True, tbox=True
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
-        assert result["crs"] == "4326"
-        assert result["bbox"] == pytest.approx([51.9, 7.5, 52.0, 7.7], abs=tolerance)
+
+        assert result["envelope"] == pytest.approx(
+            [51.9, 7.5, 52.0, 7.7], abs=tolerance
+        )
         assert result["tbox"] == ["2023-06-15", "2023-06-15"]

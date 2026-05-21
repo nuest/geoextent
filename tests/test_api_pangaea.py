@@ -133,8 +133,8 @@ class TestPangaeaProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -165,10 +165,6 @@ class TestPangaeaProvider:
                 assert -180 <= bbox[1] <= 180, "West longitude should be valid"
                 assert -180 <= bbox[3] <= 180, "East longitude should be valid"
 
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
-
             # Check temporal coverage
             if "tbox" in result:
                 tbox = result["tbox"]
@@ -193,8 +189,8 @@ class TestPangaeaProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage (point location)
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
                 assert len(bbox) == 4
                 # For point locations, min and max should be close or identical
@@ -223,8 +219,8 @@ class TestPangaeaProvider:
 
             # This dataset may not have geographic/temporal extents
             # Test should succeed even if bbox/tbox are not present
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert len(bbox) == 4
                 assert all(isinstance(coord, (int, float)) for coord in bbox)
 
@@ -273,8 +269,8 @@ class TestPangaeaProvider:
             assert result["format"] == "remote"
 
             # Should have extracted geographic and temporal data from actual files
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = self.TEST_DATASETS["oceanography_meteor"][
                     "expected_bbox"
                 ]
@@ -303,8 +299,8 @@ class TestPangaeaProvider:
                 assert result["format"] == "remote"
 
                 # Check point location
-                if "bbox" in result:
-                    bbox = result["bbox"]
+                if "envelope" in result:
+                    bbox = result["envelope"]
                     expected_bbox = dataset["expected_bbox"]
                     assert len(bbox) == 4
                     # For point locations, coordinates should be very close
@@ -336,8 +332,8 @@ class TestPangaeaProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage (point location)
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
                 assert len(bbox) == 4
                 assert bbox[0] == pytest.approx(expected_bbox[0], abs=0.1)  # latitude
@@ -387,8 +383,10 @@ class TestPangaeaProvider:
                 metadata = pangaea._get_metadata()
                 # Should either return None or raise an exception
                 assert metadata is None
+            except NETWORK_SKIP_EXCEPTIONS as e:
+                pytest.skip(f"Network error: {e}")
             except Exception:
-                # Exception is expected for invalid dataset
+                # Any non-network exception is the expected "invalid" signal.
                 pass
 
     def test_pangaea_coverage_extraction_empty(self):
@@ -479,9 +477,9 @@ class TestPangaeaProvider:
             assert result_local["format"] == "remote"
 
             # Compare results - they should be similar but may differ slightly
-            if "bbox" in result_metadata and "bbox" in result_local:
-                metadata_bbox = result_metadata["bbox"]
-                local_bbox = result_local["bbox"]
+            if "envelope" in result_metadata and "envelope" in result_local:
+                metadata_bbox = result_metadata["envelope"]
+                local_bbox = result_local["envelope"]
 
                 # Coordinates should be reasonably close (within 1 degree tolerance)
                 assert abs(metadata_bbox[0] - local_bbox[0]) < 1.0
@@ -523,7 +521,7 @@ class TestPangaeaParameterCombinations:
         try:
             result = geoextent.from_remote(dataset["doi"], bbox=True, tbox=False)
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             assert "tbox" not in result
             assert result["format"] == "remote"
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -612,7 +610,7 @@ class TestPangaeaParameterCombinations:
             assert result2["format"] == "remote"
 
             # Both results should have similar structure
-            assert ("bbox" in result1) == ("bbox" in result2)
+            assert ("envelope" in result1) == ("envelope" in result2)
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

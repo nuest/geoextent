@@ -87,9 +87,10 @@ classic case is a state name like *Saxony*:
 
 With Nominatim (the default gazetteer), Saxony resolves to OSM relation
 ``62467`` and the gazetteer returns the state's ``MultiPolygon``. The
-emitted ``bbox`` is the polygon's envelope (roughly
-``[11.87, 50.17, 15.04, 51.69]``) and the place provenance carries the
-geometry under ``boundary``:
+emitted ``envelope`` is the polygon's envelope (roughly
+``[50.17, 11.87, 51.69, 15.04]`` in EPSG:4326 native ``[minlat, minlon,
+maxlat, maxlon]`` order) and the place provenance carries the geometry
+under ``boundary``:
 
 .. code-block:: jsonc
 
@@ -108,7 +109,7 @@ Force a centroid (e.g. for sensors that expect single-point geometry) with
 
    geoextent -b --place-geometry point \
        --ner-ambiguity top --text "Field campaign in Saxony"
-   # → bbox is the centroid (degenerate point envelope)
+   # → envelope is the centroid (degenerate point envelope)
 
 ``--place-geometry auto`` (default) uses the boundary when present and
 silently falls back to the point when absent. ``boundary`` is the same as
@@ -133,7 +134,7 @@ boundary; for an irregular shape it acts as a simplification:
 .. code-block:: bash
 
    geoextent -b --convex-hull --ner-ambiguity top --text "Field campaign in Saxony"
-   # → "bbox" is a closed polygon ring covering the Saxony outline
+   # → "geometry" is a closed polygon ring covering the Saxony outline
 
 **Polygon + outside point — extended hull.** A polygon plus a far-away
 point extends the hull to enclose both. The hull of "Saxony" (covering
@@ -144,7 +145,7 @@ beyond Saxony to include Berlin:
 
    geoextent -b --convex-hull --ner-ambiguity top \
        --text "Field campaigns in Saxony and Berlin"
-   # → "bbox" is a closed polygon ring whose northern boundary touches Berlin
+   # → "geometry" is a closed polygon ring whose northern boundary touches Berlin
 
 **Multiple point hits.** Two or three point hits (cities) produce a line
 segment or polygon hull — the same behaviour as before:
@@ -287,7 +288,7 @@ Mixed runs through the Python API use the multi-input call:
        {"text": text_result, "file": file_result},
        "multi-input",
    )
-   print(merged["bbox"])
+   print(merged["envelope"])  # [minlat, minlon, maxlat, maxlon] (EPSG:4326)
 
 Tuning what spaCy picks up:
 
@@ -531,8 +532,8 @@ for in-memory strings and as the standard handler for
        period_ambiguity="top",     # same idea for the ICS gazetteer
    )
 
-   print(result["bbox"])   # → [13.41, 52.52, 13.41, 52.52]
-   print(result["tbox"])   # → ["-9750-01-01", "2024-05-12"]
+   print(result["envelope"])  # → [52.52, 13.41, 52.52, 13.41] (EPSG:4326 [minlat, minlon, maxlat, maxlon])
+   print(result["tbox"])      # → ["-9750-01-01", "2024-05-12"]
 
    for rec in result["place_names"]:
        print("place ", rec["name"], "→", rec.get("gazetteer_url"))

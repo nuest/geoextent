@@ -90,8 +90,8 @@ class TestHALODBExtraction:
 
         # Dataset 745 has a flight track (LineString) from EDMO (Germany)
         # to GVAC (Cape Verde): lat ~16-49, lon ~-23 to 12
-        if result.get("bbox") is not None:
-            bbox = result["bbox"]
+        if result.get("envelope") is not None:
+            bbox = result["envelope"]
             assert len(bbox) == 4
             # In EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
             assert bbox[0] == pytest.approx(16, abs=2)  # minlat (Cape Verde area)

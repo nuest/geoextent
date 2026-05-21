@@ -139,8 +139,8 @@ class TestGDIDEProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -168,8 +168,8 @@ class TestGDIDEProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -200,8 +200,8 @@ class TestGDIDEProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -228,8 +228,8 @@ class TestGDIDEProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
                 tol = dataset["bbox_tolerance"]
 
@@ -335,7 +335,7 @@ class TestGDIDEProvider:
         assert result is not None
         assert result.get("convex_hull") is True, "Expected convex_hull flag"
 
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from merged extents"
         # In convex hull mode, bbox is a GeoJSON Polygon dict
         assert isinstance(

@@ -135,13 +135,13 @@ def get_bounding_box(filepath, **_kwargs):
                     )
                     return None
 
-            result = {"bbox": bbox}
-            if crs_epsg is not None:
-                result["crs"] = crs_epsg
-            elif crs_wkt is not None:
-                result["crs_wkt"] = crs_wkt
+            from .geospatial_extent import make_extent
 
-            return result
+            return make_extent(
+                envelope=bbox,
+                crs=crs_epsg,
+                crs_wkt=crs_wkt if crs_epsg is None else None,
+            )
 
     except Exception as e:
         logger.warning(

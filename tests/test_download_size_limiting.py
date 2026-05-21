@@ -266,11 +266,12 @@ class TestRepositoryExtentComparison:
 
             extent_all_wkt = format_extent_output(extent_all, "wkt")
 
-            # Both should produce valid WKT polygons
+            # Both should produce valid WKT polygons. After ``--format wkt``,
+            # the WKT string lives in ``geometry``.
             assert extent_all is not None
             assert extent_all_wkt is not None
-            assert "bbox" in extent_all_wkt
-            assert "POLYGON" in extent_all_wkt.get("bbox", "")
+            assert "geometry" in extent_all_wkt
+            assert "POLYGON" in extent_all_wkt.get("geometry", "")
 
             # For this test, we verify that the conversion to WKT works correctly
             # In a real scenario with size limits, different selections would produce different extents
@@ -310,16 +311,13 @@ class TestRepositoryExtentComparison:
     @patch("geoextent.lib.extent.from_remote")
     def test_repository_extent_extraction_with_size_limits(self, mock_from_remote):
         """Test repository extent extraction with different size limits."""
-        # Mock repository responses with different file selections
-        mock_small_extent = {
-            "bbox": "POLYGON((2 48, 8 48, 8 51, 2 51, 2 48))",
-            "format": "remote",
-        }
+        from geoextent.lib.geospatial_extent import make_extent
 
-        mock_large_extent = {
-            "bbox": "POLYGON((2 48, 12 48, 12 70, 2 70, 2 48))",
-            "format": "remote",
-        }
+        mock_small_extent = make_extent(envelope=[2, 48, 8, 51])
+        mock_small_extent["format"] = "remote"
+
+        mock_large_extent = make_extent(envelope=[2, 48, 12, 70])
+        mock_large_extent["format"] = "remote"
 
         # Test with small size limit
         mock_from_remote.return_value = mock_small_extent
@@ -341,9 +339,9 @@ class TestRepositoryExtentComparison:
             max_download_method="ordered",
         )
 
-        assert result_small["bbox"] != result_large["bbox"]
-        assert "POLYGON" in result_small["bbox"]
-        assert "POLYGON" in result_large["bbox"]
+        assert result_small["envelope"] != result_large["envelope"]
+        assert result_small["geometry"]["type"] == "Polygon"
+        assert result_large["geometry"]["type"] == "Polygon"
 
     def test_wkt_format_precision(self):
         """Test that WKT format provides precise extent comparison."""

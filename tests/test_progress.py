@@ -190,7 +190,7 @@ class TestFromFileProgressCallback:
             show_progress=False,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_from_file_show_progress_true_no_callback(self):
         """When show_progress=True and no callback, auto-tqdm should work."""
@@ -202,7 +202,7 @@ class TestFromFileProgressCallback:
             show_progress=True,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
 
 # ---------------------------------------------------------------------------

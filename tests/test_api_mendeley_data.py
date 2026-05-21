@@ -166,8 +166,8 @@ class TestMendeleyDataExtraction:
             )
             assert result is not None, f"Failed for identifier: {identifier}"
             assert result["format"] == "remote", f"Wrong format for: {identifier}"
-            assert "bbox" in result, f"No bbox for identifier: {identifier}"
-            results.append(result["bbox"])
+            assert "envelope" in result, f"No bbox for identifier: {identifier}"
+            results.append(result["envelope"])
 
         # All variants should produce the same bounding box
         reference_bbox = results[0]
@@ -188,9 +188,9 @@ class TestMendeleyDataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Tropical montane cloud forest: global tropics coverage
         # Expected bbox: [-180.0, -23.55, 180.0, 23.55] (lat/lon EPSG:4326 order)
@@ -211,9 +211,9 @@ class TestMendeleyDataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Emilia-Romagna, Italy: ~44°N, ~12°E
         assert 43.0 <= bbox[0] <= 45.0, f"South latitude {bbox[0]} out of range"
@@ -237,9 +237,9 @@ class TestMendeleyDataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Galicia region: roughly 47-52°N, 19-26°E
         # Grid-based data extends from origin (0,0) to ~51°N, 32°E
@@ -286,11 +286,11 @@ class TestMendeleyDataExtraction:
         )
         assert result_large is not None
         assert result_large["format"] == "remote"
-        assert "bbox" in result_large, (
+        assert "envelope" in result_large, (
             "With 3MB limit, the mills geospatial dataset should be included, "
             "yielding a bounding box"
         )
 
-        bbox = result_large["bbox"]
+        bbox = result_large["envelope"]
         assert len(bbox) == 4
         assert result_large.get("crs") == "4326"

@@ -20,41 +20,48 @@ from geoextent.lib.export import (
 # ---------------------------------------------------------------------------
 
 
+def _envelope_extent(envelope, tbox):
+    """Build a canonical extent dict (with derived geometry) for test fixtures."""
+    minx, miny, maxx, maxy = envelope
+    return {
+        "envelope": envelope,
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [minx, miny],
+                    [maxx, miny],
+                    [maxx, maxy],
+                    [minx, maxy],
+                    [minx, miny],
+                ]
+            ],
+        },
+        "convex_hull": False,
+        "tbox": tbox,
+    }
+
+
 def _make_multi_output():
     """Return a multi-file extraction result with 2 individual files + summary."""
-    return {
-        "format": "folder",
-        "bbox": [0.0, 40.0, 8.0, 52.0],
-        "tbox": ["2018-11-14", "2019-06-01"],
-        "crs": "4326",
-        "details": {
-            "file_a.geojson": {
-                "format": "geojson",
-                "geoextent_handler": "handle_vector",
-                "bbox": [7.0, 51.0, 8.0, 52.0],
-                "tbox": ["2018-11-14", "2018-11-14"],
-                "crs": "4326",
-            },
-            "file_b.geojson": {
-                "format": "geojson",
-                "geoextent_handler": "handle_vector",
-                "bbox": [0.0, 40.0, 3.0, 42.0],
-                "tbox": ["2019-06-01", "2019-06-01"],
-                "crs": "4326",
-            },
-        },
-    }
+    output = _envelope_extent([0.0, 40.0, 8.0, 52.0], ["2018-11-14", "2019-06-01"])
+    output["format"] = "folder"
+    file_a = _envelope_extent([7.0, 51.0, 8.0, 52.0], ["2018-11-14", "2018-11-14"])
+    file_a["format"] = "geojson"
+    file_a["geoextent_handler"] = "handle_vector"
+    file_b = _envelope_extent([0.0, 40.0, 3.0, 42.0], ["2019-06-01", "2019-06-01"])
+    file_b["format"] = "geojson"
+    file_b["geoextent_handler"] = "handle_vector"
+    output["details"] = {"file_a.geojson": file_a, "file_b.geojson": file_b}
+    return output
 
 
 def _make_summary_only_output():
     """Return a single-file result that looks like a summary (for edge case testing)."""
-    return {
-        "format": "folder",
-        "bbox": [7.0, 51.0, 8.0, 52.0],
-        "tbox": ["2020-01-01", "2020-12-31"],
-        "crs": "4326",
-        "details": {},
-    }
+    output = _envelope_extent([7.0, 51.0, 8.0, 52.0], ["2020-01-01", "2020-12-31"])
+    output["format"] = "folder"
+    output["details"] = {}
+    return output
 
 
 def _write_export(tmp_path, filename, output=None):

@@ -198,8 +198,8 @@ class TestSWHExtraction:
         assert result["format"] == "remote"
 
         # Spatial: Hasmonean Kingdom (Levant region)
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         assert bbox[0] == pytest.approx(30.9, abs=0.5)  # minlat
@@ -227,8 +227,8 @@ class TestSWHExtraction:
         assert result["format"] == "remote"
 
         # Same bbox as the browse URL test
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(30.9, abs=0.5)
         assert bbox[1] == pytest.approx(33.8, abs=0.5)
@@ -252,4 +252,4 @@ class TestSWHExtraction:
 
         # Should still get a result since there are GeoJSON files
         assert result is not None
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None

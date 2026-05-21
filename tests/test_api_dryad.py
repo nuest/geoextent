@@ -82,8 +82,8 @@ class TestDryadProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
 
                 assert len(bbox) == 4
                 assert isinstance(bbox[0], (int, float))
@@ -108,10 +108,6 @@ class TestDryadProvider:
                 assert (
                     -180 <= bbox[1] <= 180
                 ), f"West longitude {bbox[1]} should be in valid range"
-
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -219,7 +215,7 @@ class TestDryadParameterCombinations:
             assert "tbox" not in result
 
             # Validate GeoJSON output format as returned by the library
-            if "bbox" in result:
+            if "envelope" in result:
                 # Get GeoJSON format as returned by geoextent library
                 geojson_output = hf.format_extent_output(result, "geojson")
 
@@ -341,8 +337,10 @@ class TestDryadEdgeCases:
             if result is not None:
                 assert isinstance(result, dict)
 
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
         except Exception:
-            # Exception is expected for nonexistent datasets
+            # Any non-network exception is the expected "not found" signal.
             pass
 
     @pytest.mark.large_download
@@ -582,8 +580,8 @@ class TestDryadFilteringCapabilities:
                 assert result["format"] == "remote"
 
                 # Should have bounding box since we're downloading geospatial files
-                if "bbox" in result:
-                    bbox = result["bbox"]
+                if "envelope" in result:
+                    bbox = result["envelope"]
                     assert len(bbox) == 4
                     assert all(isinstance(coord, (int, float)) for coord in bbox)
 

@@ -224,20 +224,20 @@ class TestCSVGeometryColumns:
         result = extract_bbox_only("tests/testdata/csv_with_geometry_sample.csv")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        envelope = result["envelope"]
 
         # Expected bbox based on the 20 sample rows from mc_registry_v6.csv
         # These coordinates cover parts of Africa based on the sample data
         # Native EPSG:4326 order: [minlat, minlon, maxlat, maxlon]
-        assert bbox[0] < bbox[2]  # minlat < maxlat
-        assert bbox[1] < bbox[3]  # minlon < maxlon
+        assert envelope[0] < envelope[2]  # minlat < maxlat
+        assert envelope[1] < envelope[3]  # minlon < maxlon
 
         # Check that we get reasonable coordinates for African continent
-        assert -40 <= bbox[0] <= 41  # Latitude range for Africa
-        assert -30 <= bbox[1] <= 50  # Longitude range for Africa
-        assert -40 <= bbox[2] <= 41  # Latitude range for Africa
-        assert -30 <= bbox[3] <= 50  # Longitude range for Africa
+        assert -40 <= envelope[0] <= 41  # Latitude range for Africa
+        assert -30 <= envelope[1] <= 50  # Longitude range for Africa
+        assert -40 <= envelope[2] <= 41  # Latitude range for Africa
+        assert -30 <= envelope[3] <= 50  # Longitude range for Africa
 
     def test_extract_bbox_wkt_geometry_column(self):
         """Test extraction from WKT geometry column"""
@@ -270,14 +270,14 @@ class TestCSVGeometryColumns:
         result = extract_bbox_only("tests/testdata/csv/cities_NL_lat_lon_alt.csv")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        envelope = result["envelope"]
 
         # Should still work with traditional coordinate extraction
-        assert pytest.approx(bbox[0], tolerance) == 51.434444
-        assert pytest.approx(bbox[1], tolerance) == 4.3175
-        assert pytest.approx(bbox[2], tolerance) == 53.217222
-        assert pytest.approx(bbox[3], tolerance) == 6.574722
+        assert pytest.approx(envelope[0], tolerance) == 51.434444
+        assert pytest.approx(envelope[1], tolerance) == 4.3175
+        assert pytest.approx(envelope[2], tolerance) == 53.217222
+        assert pytest.approx(envelope[3], tolerance) == 6.574722
 
     def test_invalid_geometry_handling(self):
         """Test that invalid WKT/WKB geometries are handled gracefully"""
@@ -340,10 +340,10 @@ class TestCSVGeometryColumns:
         try:
             result = extract_bbox_only(temp_path)
             assert result is not None
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            envelope = result["envelope"]
             # Should encompass all geometries
-            assert bbox == [0.0, 0.0, 20.0, 15.0]  # minlat, minlon, maxlat, maxlon
+            assert envelope == [0.0, 0.0, 20.0, 15.0]  # minlat, minlon, maxlat, maxlon
         finally:
             os.unlink(temp_path)
 
@@ -394,7 +394,7 @@ class TestCSVGdalColumnNames:
         result = handle_csv._extract_bbox_via_gdal(get_test_file("csv", "cities_nl_xy"))
         assert result is not None
         assert "envelope" in result
-        assert "crs" in result
+
         envelope = result["envelope"]
         assert pytest.approx(envelope[0], tolerance) == 4.3175  # minlon
         assert pytest.approx(envelope[1], tolerance) == 51.434444  # minlat
@@ -416,7 +416,11 @@ class TestCSVConvexHull:
     """Test convex hull extraction from CSV files"""
 
     def test_convex_hull_from_csv(self):
-        """Test convex hull extraction from CSV with X/Y columns"""
+        """Test convex hull extraction from CSV with X/Y columns.
+
+        Canonical output: ``envelope`` is the 4-tuple axis-aligned envelope,
+        ``geometry`` is the actual hull polygon, ``convex_hull=True``.
+        """
         import geoextent.lib.extent as geoextent
 
         result = geoextent.from_file(
@@ -426,17 +430,16 @@ class TestCSVConvexHull:
             convex_hull=True,
         )
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
+        assert "envelope" in result
+        assert "geometry" in result
         assert result.get("convex_hull") is True
-        # bbox should be a list of coordinate pairs (convex hull coords)
-        bbox = result["bbox"]
-        assert isinstance(bbox, list)
-        assert len(bbox) >= 3  # At least 3 points for a polygon
-        assert isinstance(bbox[0], list)  # Each element is a coordinate pair
+        ring = result["geometry"]["coordinates"][0]
+        assert isinstance(ring, list)
+        assert len(ring) >= 3
+        assert isinstance(ring[0], list)
 
     def test_convex_hull_from_wkt_csv(self):
-        """Test convex hull extraction from CSV with the_geom WKT column"""
+        """Test convex hull extraction from CSV with the_geom WKT column."""
         import geoextent.lib.extent as geoextent
 
         result = geoextent.from_file(
@@ -446,12 +449,12 @@ class TestCSVConvexHull:
             convex_hull=True,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "geometry" in result
         assert result.get("convex_hull") is True
-        bbox = result["bbox"]
-        assert isinstance(bbox, list)
-        assert len(bbox) >= 3
-        assert isinstance(bbox[0], list)
+        ring = result["geometry"]["coordinates"][0]
+        assert isinstance(ring, list)
+        assert len(ring) >= 3
+        assert isinstance(ring[0], list)
 
     def test_convex_hull_coords_are_not_rectangle(self):
         """Verify that convex hull for non-rectangular point distribution is not a simple bbox rectangle.
@@ -470,14 +473,14 @@ class TestCSVConvexHull:
         )
         assert result is not None
         assert result.get("convex_hull") is True
-        hull_coords = result["bbox"]
-        assert isinstance(hull_coords, list)
-        assert isinstance(hull_coords[0], list)
+        ring = result["geometry"]["coordinates"][0]
+        assert isinstance(ring, list)
+        assert isinstance(ring[0], list)
         # A rectangle has exactly 5 points (4 corners + closing).
         # A real convex hull of scattered points should have more.
-        assert len(hull_coords) > 5, (
+        assert len(ring) > 5, (
             "Convex hull should have more than 5 vertices for non-rectangular "
-            "point distribution, got {}".format(len(hull_coords))
+            "point distribution, got {}".format(len(ring))
         )
 
 
@@ -509,7 +512,6 @@ class TestGeoCSV:
         assert result is not None, "GDAL should detect CoordX/CoordY columns"
         # Internal helper returns canonical GeospatialExtent.
         assert "envelope" in result
-        assert "crs" in result
 
     def test_geocsv_prj_sidecar(self):
         """Test GeoCSV with CSVT and PRJ sidecar files"""
@@ -527,7 +529,6 @@ class TestGeoCSV:
         result = handle_csv._extract_bbox_via_gdal(get_test_file("csv", "geocsv_prj"))
         assert result is not None
         # PRJ file specifies WGS84
-        assert result["crs"] == "4326"
 
     def test_geocsv_earthscope_headers(self):
         """Test EarthScope GeoCSV with #-prefixed metadata header lines"""
@@ -594,12 +595,13 @@ class TestGeoCSV:
             convex_hull=True,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
+        assert "geometry" in result
         assert result.get("convex_hull") is True
-        bbox = result["bbox"]
-        assert isinstance(bbox, list)
-        assert len(bbox) >= 3  # At least 3 points for a polygon
-        assert isinstance(bbox[0], list)  # Each element is a coordinate pair
+        ring = result["geometry"]["coordinates"][0]
+        assert isinstance(ring, list)
+        assert len(ring) >= 3  # At least 3 points for a polygon
+        assert isinstance(ring[0], list)  # Each element is a coordinate pair
 
     def test_geocsv_earthscope_wkt_combined(self):
         """Test EarthScope GeoCSV with #-headers AND WKT polygon geometries"""
@@ -684,8 +686,9 @@ class TestGeoCSV:
             convex_hull=True,
         )
         assert result is not None
-        assert "bbox" in result
-        assert result["crs"] == "4326", "Output should be in WGS84"
+        assert "envelope" in result
+        assert "geometry" in result
+        assert result.get("convex_hull") is True
 
 
 class TestCSVEdgeCases:

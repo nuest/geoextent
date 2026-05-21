@@ -695,8 +695,8 @@ class TestDataverseProvider:
             assert result["format"] == "remote", "Format should be 'remote'"
 
             # Verify bounding box extraction
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert isinstance(bbox, list), "Bounding box should be a list"
                 assert len(bbox) == 4, "Bounding box should have 4 coordinates"
 
@@ -712,8 +712,6 @@ class TestDataverseProvider:
                 assert -180 <= maxLon <= 180, "Longitude should be within valid range"
 
             # Verify CRS information
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84 (EPSG:4326)"
 
             # Check for details if available
             if "details" in result:
@@ -763,9 +761,9 @@ class TestDataverseProvider:
                 ), "Format should match between CLI and API"
 
                 # Compare bounding boxes if both exist
-                if "bbox" in cli_output and "bbox" in api_result:
-                    cli_bbox = cli_output["bbox"]
-                    api_bbox = api_result["bbox"]
+                if "envelope" in cli_output and "envelope" in api_result:
+                    cli_bbox = cli_output["envelope"]
+                    api_bbox = api_result["envelope"]
 
                     # Allow for small floating point differences
                     for i in range(4):

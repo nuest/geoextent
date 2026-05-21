@@ -117,7 +117,7 @@ class TestRADARProvider:
                 pytest.skip(f"RADAR service unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from RADAR dataset"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -144,7 +144,7 @@ class TestRADARProvider:
                 pytest.skip(f"RADAR service unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from RADAR DOI"
 
     @pytest.mark.large_download
@@ -164,7 +164,7 @@ class TestRADARProvider:
                 pytest.skip(f"RADAR service unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from large RADAR dataset"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -191,5 +191,5 @@ class TestRADARProvider:
                 pytest.skip(f"RADAR service unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from radar.kit.edu URL"

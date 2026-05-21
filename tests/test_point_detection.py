@@ -17,51 +17,25 @@ from geojson_validator import validate_structure
 class TestPointDetection:
     """Test point geometry detection functionality"""
 
-    def test_is_geometry_a_point_bounding_box(self):
-        """Test point detection for regular bounding box format"""
-        # Point case: all coordinates are the same
-        bbox_point = [76.5, -21.5, 76.5, -21.5]
-        is_point, coords = is_geometry_a_point(bbox_point, is_convex_hull=False)
+    def test_is_geometry_a_point_envelope(self):
+        """Point detection for a 4-tuple envelope."""
+        is_point, coords = is_geometry_a_point([76.5, -21.5, 76.5, -21.5])
         assert is_point is True
         assert coords == [76.5, -21.5]
 
-        # Non-point case: different coordinates
-        bbox_rect = [76.5, -21.5, 77.0, -21.0]
-        is_point, coords = is_geometry_a_point(bbox_rect, is_convex_hull=False)
+        is_point, coords = is_geometry_a_point([76.5, -21.5, 77.0, -21.0])
         assert is_point is False
         assert coords is None
 
-        # Nearly point case: within tolerance
-        bbox_near_point = [76.5, -21.5, 76.5000001, -21.5000001]
+        # Within tolerance
         is_point, coords = is_geometry_a_point(
-            bbox_near_point, is_convex_hull=False, tolerance=1e-5
+            [76.5, -21.5, 76.5000001, -21.5000001], tolerance=1e-5
         )
         assert is_point is True
         assert coords == [76.5, -21.5]
 
-    def test_is_geometry_a_point_convex_hull(self):
-        """Test point detection for convex hull coordinates format"""
-        # Point case: all coordinates are the same
-        convex_hull_point = [[76.5, -21.5], [76.5, -21.5], [76.5, -21.5]]
-        is_point, coords = is_geometry_a_point(convex_hull_point, is_convex_hull=True)
-        assert is_point is True
-        assert coords == [76.5, -21.5]
-
-        # Non-point case: different coordinates
-        convex_hull_polygon = [
-            [76.5, -21.5],
-            [76.5, -21.0],
-            [77.0, -21.0],
-            [77.0, -21.5],
-            [76.5, -21.5],
-        ]
-        is_point, coords = is_geometry_a_point(convex_hull_polygon, is_convex_hull=True)
-        assert is_point is False
-        assert coords is None
-
     def test_is_geometry_a_point_geojson_polygon(self):
-        """Test point detection for GeoJSON polygon format"""
-        # Point case: all coordinates are the same
+        """Point detection for a GeoJSON Polygon dict."""
         geojson_point = {
             "type": "Polygon",
             "coordinates": [
@@ -74,11 +48,10 @@ class TestPointDetection:
                 ]
             ],
         }
-        is_point, coords = is_geometry_a_point(geojson_point, is_convex_hull=False)
+        is_point, coords = is_geometry_a_point(geojson_point)
         assert is_point is True
         assert coords == [76.5, -21.5]
 
-        # Non-point case: actual polygon
         geojson_polygon = {
             "type": "Polygon",
             "coordinates": [
@@ -91,31 +64,28 @@ class TestPointDetection:
                 ]
             ],
         }
-        is_point, coords = is_geometry_a_point(geojson_polygon, is_convex_hull=False)
+        is_point, coords = is_geometry_a_point(geojson_polygon)
         assert is_point is False
         assert coords is None
 
     def test_create_geojson_feature_collection_point_detection(self):
         """Test that create_geojson_feature_collection creates Point geometries for point data"""
-        # Test bounding box point detection
-        extent_output_bbox = {
-            "bbox": [76.5, -21.5, 76.5, -21.5],
-            "crs": "4326",
-            "format": "remote",
-        }
+        # Degenerate envelope (all four corners coincide) — canonical input.
+        from geoextent.lib.geospatial_extent import make_extent
+
+        extent_output_bbox = make_extent(envelope=[76.5, -21.5, 76.5, -21.5])
+        extent_output_bbox["format"] = "remote"
 
         with patch("geoextent.lib.helpfunctions.logger") as mock_logger:
             result = create_geojson_feature_collection(
                 extent_output_bbox, extraction_metadata={}
             )
 
-            # Check that warning was logged
             mock_logger.warning.assert_called_once()
             warning_call = mock_logger.warning.call_args[0][0]
             assert "single point" in warning_call
             assert "bounding box" in warning_call
 
-            # Check the result
             assert result["type"] == "FeatureCollection"
             assert len(result["features"]) == 1
 
@@ -127,25 +97,29 @@ class TestPointDetection:
 
     def test_create_geojson_feature_collection_convex_hull_point_detection(self):
         """Test that create_geojson_feature_collection creates Point geometries for convex hull point data"""
-        extent_output_convex = {
-            "bbox": [[76.5, -21.5], [76.5, -21.5], [76.5, -21.5]],
-            "crs": "4326",
-            "format": "remote",
-            "convex_hull": True,
-        }
+        from geoextent.lib.geospatial_extent import make_extent
+
+        extent_output_convex = make_extent(
+            geometry={
+                "type": "Polygon",
+                "coordinates": [
+                    [[76.5, -21.5], [76.5, -21.5], [76.5, -21.5], [76.5, -21.5]]
+                ],
+            },
+            convex_hull=True,
+        )
+        extent_output_convex["format"] = "remote"
 
         with patch("geoextent.lib.helpfunctions.logger") as mock_logger:
             result = create_geojson_feature_collection(
                 extent_output_convex, extraction_metadata={}
             )
 
-            # Check that warning was logged
             mock_logger.warning.assert_called_once()
             warning_call = mock_logger.warning.call_args[0][0]
             assert "single point" in warning_call
             assert "convex hull" in warning_call
 
-            # Check the result
             feature = result["features"][0]
             assert feature["geometry"]["type"] == "Point"
             assert feature["geometry"]["coordinates"] == [76.5, -21.5]
@@ -168,11 +142,11 @@ class TestPangaeaDataset918707:
         )
 
         assert result is not None
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None
 
         # The dataset should contain coordinates around Northeast Greenland
         # Reference location extracted today: approximately -21.5°, 76.5°
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert isinstance(bbox, list)
         assert len(bbox) == 4
 
@@ -202,7 +176,7 @@ class TestPangaeaDataset918707:
 
         # Even with convex hull, this should be detected as a point
         # The coordinates might have slight variations due to convex hull processing
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
 
         if isinstance(bbox, list) and len(bbox) == 4:

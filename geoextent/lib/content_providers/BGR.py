@@ -366,7 +366,7 @@ class BGR(DoiProvider):
         metadata = {
             "title": None,
             "abstract": None,
-            "bbox": None,
+            "envelope": None,
             "temporal_extent": None,
             "distribution_urls": [],
             "dataset_uuid": None,  # File identifier from ISO metadata
@@ -427,7 +427,7 @@ class BGR(DoiProvider):
 
                 if all(elem is not None for elem in [west, east, south, north]):
                     try:
-                        metadata["bbox"] = [
+                        metadata["envelope"] = [
                             float(west.text),  # minx (west longitude)
                             float(south.text),  # miny (south latitude)
                             float(east.text),  # maxx (east longitude)
@@ -565,7 +565,7 @@ class BGR(DoiProvider):
             metadata (dict): Extracted metadata
             target_dir (str): Target directory
         """
-        if not metadata.get("bbox"):
+        if not metadata.get("envelope"):
             logger.warning("No bounding box in metadata, cannot create GeoJSON")
             # Create a basic JSON metadata file instead
             metadata_file = os.path.join(
@@ -576,7 +576,7 @@ class BGR(DoiProvider):
             logger.info(f"Created metadata JSON file: {metadata_file}")
             return
 
-        minx, miny, maxx, maxy = metadata["bbox"]
+        minx, miny, maxx, maxy = metadata["envelope"]
 
         # Create GeoJSON feature
         geojson_data = {

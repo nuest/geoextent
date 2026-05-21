@@ -1191,23 +1191,17 @@ def main():
             # peer sources and merged into a single envelope / convex hull.
             # Use ``--details`` to also inspect per-source results.
             if args["bounding_box"]:
-                from geoextent.lib.geospatial_extent import to_legacy
-
                 if args["convex_hull"]:
-                    bbox_merge = to_legacy(
-                        hf.convex_hull_merge(output["details"], "multiple_files")
+                    bbox_merge = hf.convex_hull_merge(
+                        output["details"], "multiple_files"
                     )
                 else:
-                    bbox_merge = to_legacy(
-                        hf.bbox_merge(output["details"], "multiple_files")
-                    )
+                    bbox_merge = hf.bbox_merge(output["details"], "multiple_files")
 
-                if bbox_merge is not None and len(bbox_merge) != 0:
-                    output["crs"] = bbox_merge["crs"]
-                    output["bbox"] = bbox_merge["bbox"]
-                    # Mark if this is from convex hull calculation
-                    if args["convex_hull"] and "convex_hull" in bbox_merge:
-                        output["convex_hull"] = bbox_merge["convex_hull"]
+                if bbox_merge is not None:
+                    output["envelope"] = bbox_merge["envelope"]
+                    output["geometry"] = bbox_merge["geometry"]
+                    output["convex_hull"] = bbox_merge.get("convex_hull", False)
 
             # Merge temporal extents if tbox is requested
             if args["time_box"]:
@@ -1273,7 +1267,7 @@ def main():
         if args["geojsonio"] or args["browse"]:
             if not output:
                 geojsonio_failure_reason = "extraction returned no output"
-            elif "bbox" not in output:
+            elif "envelope" not in output and "geometry" not in output:
                 geojsonio_failure_reason = (
                     "no spatial extent in output (re-run with -b to extract a bbox)"
                 )
@@ -1300,7 +1294,11 @@ def main():
         # file) is skipped since the user won't see the path.
         preview_wanted = args.get("preview") and not quiet
         map_wanted = map_path_explicit or (map_requested and not quiet)
-        if (map_wanted or preview_wanted) and output and "bbox" in output:
+        if (
+            (map_wanted or preview_wanted)
+            and output
+            and ("envelope" in output or "geometry" in output)
+        ):
             try:
                 from geoextent.lib.preview import (
                     save_map,
@@ -1347,9 +1345,9 @@ def main():
             output, args["format"], extraction_metadata, native_order=native_order
         )
 
-    # For WKT and WKB formats, output only the bbox value
-    if args["format"].lower() in ["wkt", "wkb"] and output and "bbox" in output:
-        print(output["bbox"])
+    # For WKT and WKB formats, output only the geometry value
+    if args["format"].lower() in ["wkt", "wkb"] and output and "geometry" in output:
+        print(output["geometry"])
     elif type(output) == list or type(output) == dict:
         print(json.dumps(output, ensure_ascii=False))
     else:

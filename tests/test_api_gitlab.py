@@ -168,8 +168,8 @@ class TestGitLabExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Upper Silesia, Poland — verify reasonable bounds
         assert bbox[0] == pytest.approx(49.95, abs=0.1)  # minlat
@@ -197,8 +197,8 @@ class TestGitLabExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
@@ -229,8 +229,8 @@ class TestGitLabExtraction:
         assert result["format"] == "remote"
 
         # Spatial: Upper Silesia, Poland
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         assert bbox[0] == pytest.approx(49.95, abs=0.05)  # minlat
@@ -263,8 +263,8 @@ class TestGitLabExtraction:
         assert result["format"] == "remote"
 
         # Spatial: German radar network coverage (extends slightly beyond borders)
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         assert bbox[0] == pytest.approx(46.5, abs=0.5)  # minlat (southern coverage)
@@ -292,8 +292,8 @@ class TestGitLabExtraction:
         assert result["format"] == "remote"
 
         # Spatial: NFDI4Earth datasets have global coverage
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Global extent — just verify south < north and reasonable bounds
         assert bbox[0] < bbox[2]  # minlat < maxlat

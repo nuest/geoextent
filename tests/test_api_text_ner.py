@@ -55,8 +55,8 @@ def test_from_text_inline_cities():
 
     result = extent.from_text("Berlin, Paris, Tokyo", **_make_kwargs())
     assert result is not None
-    assert "bbox" in result
-    minlon, minlat, maxlon, maxlat = result["bbox"]
+    assert "envelope" in result
+    minlon, minlat, maxlon, maxlat = result["envelope"]
     # Tokyo east of Paris east of Berlin etc.
     assert minlon < 5 and maxlon > 130
     place_names = [p["name"].lower() for p in result["place_names"]]
@@ -87,7 +87,7 @@ def test_from_file_text_routing():
     result = extent.from_file(path, **_make_kwargs())
     assert result is not None
     assert result["geoextent_handler"] == "handle_text"
-    assert "bbox" in result
+    assert "envelope" in result
     assert any(p["matched"] for p in result["place_names"])
 
 
@@ -121,8 +121,8 @@ def test_from_directory_text_files():
     )
     assert result is not None
     # Multiple files contributed; merge yields a wide envelope across cities.
-    assert "bbox" in result
-    minlon, minlat, maxlon, maxlat = result["bbox"]
+    assert "envelope" in result
+    minlon, minlat, maxlon, maxlat = result["envelope"]
     # Spans at least Germany ↔ Tokyo
     assert maxlon - minlon > 100
 

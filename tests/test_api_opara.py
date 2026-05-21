@@ -111,10 +111,10 @@ class TestOparaProvider:
 
         # Verify extraction succeeded
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
         # Check that bbox is reasonable for Antarctic Peninsula
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # Rough bounds check for Antarctic Peninsula region
@@ -152,7 +152,7 @@ class TestOparaProvider:
             max_download_size="5MB",  # Larger than the 2.7MB file
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_opara_extraction_skip_nogeo(self):
         """Test extraction with geospatial file filtering"""
@@ -166,7 +166,7 @@ class TestOparaProvider:
         )
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_opara_extraction_metadata_only(self):
         """Test metadata-only extraction mode"""
@@ -211,12 +211,10 @@ class TestOparaProvider:
 
         # Verify complete extraction
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["crs"] == dataset["expected_crs"]
+        assert "envelope" in result
 
         # Verify the result has reasonable spatial extent
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # Verify extraction metadata

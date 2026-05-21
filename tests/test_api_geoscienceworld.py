@@ -174,7 +174,7 @@ class TestGeoScienceWorldProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GeoScienceWorld metadata"
         # Default output: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -206,7 +206,7 @@ class TestGeoScienceWorldProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GeoRef record"
 
     def test_gsw_doi_extraction(self):
@@ -229,7 +229,7 @@ class TestGeoScienceWorldProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from DOI resolving to GSW"
 
     def test_gsw_article_with_temporal(self):
@@ -316,7 +316,7 @@ class TestGeoScienceWorldProvider:
         assert result is not None
         assert result.get("convex_hull") is True
 
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from merged coordinates"
         # In convex hull mode, bbox is a GeoJSON Polygon dict
         assert isinstance(bbox, dict), f"Expected dict, got {type(bbox)}"

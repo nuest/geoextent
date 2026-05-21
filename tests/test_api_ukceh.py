@@ -148,7 +148,7 @@ class TestUkcehProvider:
             pytest.skip("Network unavailable or UKCEH unreachable")
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from UKCEH metadata"
         # Default output: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -175,7 +175,7 @@ class TestUkcehProvider:
             pytest.skip("Network unavailable or UKCEH unreachable")
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -203,7 +203,7 @@ class TestUkcehProvider:
             pytest.skip("Network unavailable or UKCEH unreachable")
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -231,7 +231,7 @@ class TestUkcehProvider:
             pytest.skip("Network unavailable or UKCEH unreachable")
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -259,7 +259,7 @@ class TestUkcehProvider:
             pytest.skip("Network unavailable or UKCEH unreachable")
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -296,7 +296,7 @@ class TestUkcehProvider:
         assert result is not None
         assert result.get("convex_hull") is True, "Expected convex_hull flag"
 
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected convex hull bbox"
         # In convex hull mode, bbox is a GeoJSON Polygon dict
         assert isinstance(bbox, dict), f"Expected dict, got {type(bbox)}"
@@ -390,7 +390,7 @@ class TestUkcehProvider:
         assert result is not None
         assert result.get("convex_hull") is True, "Expected convex_hull flag"
 
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from merged extents"
         # In convex hull mode, bbox is a GeoJSON Polygon dict
         assert isinstance(

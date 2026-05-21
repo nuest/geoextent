@@ -121,23 +121,24 @@ See the [CLI guide](https://nuest.github.io/geoextent/howto/cli.html) for all op
 import geoextent.lib.extent as geoextent
 
 # From file
-result = geoextent.fromFile('data.geojson', bbox=True, tbox=True)
+result = geoextent.from_file('data.geojson', bbox=True, tbox=True)
 
 # From directory
-result = geoextent.fromDirectory('data/', bbox=True, tbox=True)
+result = geoextent.from_directory('data/', bbox=True, tbox=True)
 
 # From directory with parallel extraction (0 = auto-detect CPU cores)
 result = geoextent.from_directory('data/', bbox=True, tbox=True, workers=0)
 
 # From repository (single or multiple)
-result = geoextent.fromRemote('10.5281/zenodo.4593540', bbox=True)
+result = geoextent.from_remote('10.5281/zenodo.4593540', bbox=True)
 
 identifiers = ['10.5281/zenodo.4593540', '10.25532/OPARA-581']
-result = geoextent.fromRemote(identifiers, bbox=True)
-print(result['bbox'])  # Merged bounding box covering all resources
+result = geoextent.from_remote(identifiers, bbox=True)
+print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] in EPSG:4326
+print(result['geometry'])  # GeoJSON Polygon dict covering all resources
 ```
 
-> **⚠ Upcoming breaking change.** The `result` dict will switch in the next release from `{"bbox": ..., "crs": "4326", ...}` to a canonical `{"geometry": <GeoJSON Polygon>, "envelope": [minx, miny, maxx, maxy], "convex_hull": bool}` (no `crs` field — geoextent always emits EPSG:4326). Update consumers that read `result["bbox"]` to use `result["envelope"]` (4-tuple) or `result["geometry"]` (GeoJSON Polygon) accordingly. See the [changelog](docs/source/changelog.rst) for the rationale.
+The result dict uses canonical keys `envelope` (4-tuple), `geometry` (GeoJSON Polygon), `convex_hull` (bool), and `tbox` (date-string pair). geoextent always emits EPSG:4326, so there is no `crs` field. Pass `legacy=True` to swap the envelope to traditional GIS order `[minlon, minlat, maxlon, maxlat]`.
 
 See the [API documentation](https://nuest.github.io/geoextent/howto/api.html) and [examples](https://nuest.github.io/geoextent/examples.html).
 

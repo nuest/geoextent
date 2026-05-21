@@ -226,6 +226,8 @@ def get_expected_result(format_name, file_key):
 def get_expected_bbox(format_name, file_key):
     """Get the expected bbox for a test file"""
     result = EXPECTED_RESULTS[format_name][file_key]
+    # Fixture keys still use the historical name ``bbox``; the result
+    # contract these are compared against uses ``envelope``.
     return result.get("bbox")
 
 

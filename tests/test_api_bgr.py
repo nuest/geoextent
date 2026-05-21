@@ -123,8 +123,8 @@ class TestBGRProvider:
             )
 
             # Check bounding box
-            assert metadata.get("bbox") is not None
-            bbox = metadata["bbox"]
+            assert metadata.get("envelope") is not None
+            bbox = metadata["envelope"]
             expected_bbox = dataset["expected_bbox"]
 
             # Internal function returns [minlon, minlat, maxlon, maxlat];
@@ -156,8 +156,8 @@ class TestBGRProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -171,10 +171,6 @@ class TestBGRProvider:
                 assert bbox[1] == pytest.approx(expected_bbox[1], abs=0.5)
                 assert bbox[2] == pytest.approx(expected_bbox[2], abs=0.5)
                 assert bbox[3] == pytest.approx(expected_bbox[3], abs=0.5)
-
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -193,8 +189,8 @@ class TestBGRProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 # Compare against precise reference values (retrieved 2025-01-16)
@@ -203,10 +199,6 @@ class TestBGRProvider:
                 assert abs(bbox[1] - expected_bbox[1]) < tolerance
                 assert abs(bbox[2] - expected_bbox[2]) < tolerance
                 assert abs(bbox[3] - expected_bbox[3]) < tolerance
-
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -352,8 +344,10 @@ class TestBGREdgeCases:
             if result is not None:
                 assert isinstance(result, dict)
 
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
         except Exception:
-            # Exception is expected for nonexistent records
+            # Any non-network exception is the expected "not found" signal.
             pass
 
     def test_bgr_malformed_identifiers(self):
@@ -432,13 +426,13 @@ class TestBGRIntegration:
             assert result["format"] == "remote"
 
             # At minimum, we should get spatial information from BGR
-            has_spatial = "bbox" in result and result["bbox"] is not None
+            has_spatial = "envelope" in result and result["envelope"] is not None
 
             assert has_spatial, "Should extract spatial extent from BGR metadata"
 
             # Verify bbox is reasonable
             if has_spatial:
-                bbox = result["bbox"]
+                bbox = result["envelope"]
                 assert len(bbox) == 4
                 assert bbox[0] <= bbox[2]  # south <= north
                 assert bbox[1] <= bbox[3]  # west <= east
@@ -488,9 +482,9 @@ class TestBGRFullPortalURL:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
+            assert "envelope" in result
 
-            bbox = result["bbox"]
+            bbox = result["envelope"]
             # HYRAUM reference bbox (retrieved 2025-01-16)
             expected_bbox = [47.141752, 5.565029, 55.058629, 15.571236]
             assert abs(bbox[0] - expected_bbox[0]) < tolerance
@@ -574,9 +568,9 @@ class TestBGRDOISupport:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
+            assert "envelope" in result
 
-            bbox = result["bbox"]
+            bbox = result["envelope"]
             # HK1000 reference bbox (Germany) - Retrieved 2025-01-16
             expected_bbox = [47.0, 6.0, 55.0, 15.0]
 
@@ -600,9 +594,9 @@ class TestBGRDOISupport:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
+            assert "envelope" in result
 
-            bbox = result["bbox"]
+            bbox = result["envelope"]
             # MEDKAM reference bbox (Mediterranean) - Retrieved 2025-01-16
             expected_bbox = [26.0, -17.5, 51.0, 47.5]
 

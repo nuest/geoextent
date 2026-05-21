@@ -112,8 +112,8 @@ class TestRemoteRasterExtraction:
 
         # Spatial: Azores region
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Latitude range: roughly 37-41
         assert bbox[0] > 30, f"minlat {bbox[0]} should be > 30"
@@ -134,8 +134,8 @@ class TestRemoteRasterExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         # Near-global: lon ~ [-180, 180], lat ~ [-62, 87]
         assert bbox[1] < -170, f"minlon {bbox[1]} should be < -170"
         assert bbox[3] > 170, f"maxlon {bbox[3]} should be > 170"
@@ -153,4 +153,4 @@ class TestRemoteRasterExtraction:
 
         # May return None or a result dict without bbox (metadata fallback)
         if result is not None:
-            assert result.get("bbox") is None
+            assert result.get("envelope") is None

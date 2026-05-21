@@ -10,10 +10,9 @@ def test_zarr_v2_bbox():
         "tests/testdata/zarr/wgs84_v2.zarr", bbox=True, tbox=False
     )
     assert result is not None
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["crs"] == "4326"
-    assert result["bbox"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
 
 
 def test_zarr_v2_projected_bbox():
@@ -22,11 +21,10 @@ def test_zarr_v2_projected_bbox():
         "tests/testdata/zarr/utm32n_v2.zarr", bbox=True, tbox=False
     )
     assert result is not None
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["crs"] == "4326"
+    assert "envelope" in result
+
     # Projected CRS transformed to WGS84 — Muenster area
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [51.8878, 7.2563, 51.9798, 7.3984], abs=tolerance
     )
 
@@ -37,10 +35,9 @@ def test_zarr_v3_bbox():
         "tests/testdata/zarr/wgs84_v3.zarr", bbox=True, tbox=False
     )
     assert result is not None
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["crs"] == "4326"
-    assert result["bbox"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
 
 
 def test_zarr_no_crs():
@@ -62,8 +59,7 @@ def test_zarr_in_directory():
     """Test that .zarr stores inside a directory are treated as datasets, not traversed."""
     result = geoextent.from_directory("tests/testdata/zarr", bbox=True, tbox=False)
     assert result is not None
-    assert "bbox" in result
-    assert result["crs"] == "4326"
+    assert "envelope" in result
 
 
 def test_zarr_fromfile_is_directory():
@@ -72,7 +68,7 @@ def test_zarr_fromfile_is_directory():
     assert os.path.isdir(path)
     result = geoextent.from_file(path, bbox=True)
     assert result is not None
-    assert "bbox" in result
+    assert "envelope" in result
 
 
 def test_zarr_tbox_none():

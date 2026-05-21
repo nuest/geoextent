@@ -76,8 +76,8 @@ def test_janeway_extract_coordinates_full_fixture():
 
     record = provider._extract()
 
-    assert record["bbox"] is not None
-    w, s, e, n = record["bbox"]
+    assert record["envelope"] is not None
+    w, s, e, n = record["envelope"]
     assert w == pytest.approx(100.1, abs=0.01)
     assert s == pytest.approx(13.9, abs=0.01)
     assert e == pytest.approx(107.7, abs=0.01)
@@ -177,7 +177,7 @@ def test_janeway_metadata_only_extraction_local_demo():
         raise
 
     assert isinstance(result, dict)
-    bbox = result.get("bbox")
+    bbox = result.get("envelope")
     assert bbox is not None
     # bbox is returned in EPSG:4326 native [lat, lon] order at the public API.
     minlat, minlon, maxlat, maxlon = bbox

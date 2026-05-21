@@ -56,47 +56,25 @@ def _detect_output_format(path):
 
 
 def _bbox_or_hull_to_geometry(result):
-    """Convert a ``result["bbox"]`` value to an OGR Polygon geometry.
+    """Convert a result's canonical ``geometry`` (Polygon) to an OGR Polygon.
 
-    Handles three shapes:
-
-    1. **4-element list** ``[minlon, minlat, maxlon, maxlat]`` -> rectangle
-    2. **Coordinate array** ``[[lon, lat], ...]`` when ``result.get("convex_hull")``
-       is truthy -> polygon from points
-    3. **GeoJSON Polygon dict** ``{"type": "Polygon", "coordinates": [...]}``
-       -> polygon via OGR's GeoJSON parser
-
-    Returns ``None`` when the bbox is missing or unusable.
+    Reads ``result["geometry"]`` (GeoJSON Polygon dict, the new canonical
+    shape). Falls back to ``result["envelope"]`` for results that lack a
+    pre-built geometry. Returns ``None`` when neither is present or the
+    geometry cannot be built.
     """
-    bbox = result.get("bbox")
-    if bbox is None:
-        return None
+    geometry = result.get("geometry")
+    envelope = result.get("envelope")
 
     try:
-        # Case 3: GeoJSON Polygon dict
-        if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-            geom = ogr.CreateGeometryFromJson(json.dumps(bbox))
+        if isinstance(geometry, dict) and geometry.get("type") == "Polygon":
+            geom = ogr.CreateGeometryFromJson(json.dumps(geometry))
             if geom is not None:
                 geom.FlattenTo2D()
             return geom
 
-        if not isinstance(bbox, list) or len(bbox) == 0:
-            return None
-
-        # Case 2: coordinate array (convex hull)
-        if isinstance(bbox[0], list):
-            ring = ogr.Geometry(ogr.wkbLinearRing)
-            for coord in bbox:
-                ring.AddPoint(float(coord[0]), float(coord[1]))
-            ring.CloseRings()
-            poly = ogr.Geometry(ogr.wkbPolygon)
-            poly.AddGeometry(ring)
-            poly.FlattenTo2D()
-            return poly
-
-        # Case 1: simple bbox [minlon, minlat, maxlon, maxlat]
-        if len(bbox) == 4:
-            minlon, minlat, maxlon, maxlat = (float(v) for v in bbox)
+        if isinstance(envelope, list) and len(envelope) == 4:
+            minlon, minlat, maxlon, maxlat = (float(v) for v in envelope)
             ring = ogr.Geometry(ogr.wkbLinearRing)
             ring.AddPoint(minlon, minlat)
             ring.AddPoint(maxlon, minlat)
@@ -109,7 +87,7 @@ def _bbox_or_hull_to_geometry(result):
             return poly
 
     except Exception:
-        logger.debug("Failed to build geometry from bbox: %s", bbox, exc_info=True)
+        logger.debug("Failed to build geometry from result %r", result, exc_info=True)
 
     return None
 
@@ -363,37 +341,23 @@ def _write_csv(features, path, geometry_format="wkt"):
 # ---------------------------------------------------------------------------
 
 
-def _swap_bbox_to_lonlat(bbox):
-    """Swap a bbox from native EPSG:4326 [lat, lon] back to [lon, lat].
-
-    Handles:
-    - 4-element list ``[minlat, minlon, maxlat, maxlon]`` -> ``[minlon, minlat, maxlon, maxlat]``
-    - Coordinate array ``[[lat, lon], ...]`` -> ``[[lon, lat], ...]``
-    - GeoJSON Polygon dict with ``[lat, lon]`` -> ``[lon, lat]``
-    """
-    if bbox is None:
-        return None
-    if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-        new_coords = []
-        for ring in bbox.get("coordinates", []):
-            new_coords.append([[coord[1], coord[0]] for coord in ring])
-        return {"type": "Polygon", "coordinates": new_coords}
-    if isinstance(bbox, list) and len(bbox) > 0:
-        if isinstance(bbox[0], list):
-            return [[coord[1], coord[0]] for coord in bbox]
-        if len(bbox) == 4:
-            return [bbox[1], bbox[0], bbox[3], bbox[2]]
-    return bbox
-
-
 def _swap_output_to_lonlat(output):
-    """Deep-swap all bboxes in an output dict from [lat, lon] to [lon, lat].
+    """Deep-swap canonical extent fields from native [lat, lon] back to [lon, lat].
 
-    Returns a shallow copy with swapped bbox values (does not mutate input).
+    Returns a shallow copy with swapped ``envelope`` / ``geometry`` values.
     """
     result = dict(output)
-    if "bbox" in result:
-        result["bbox"] = _swap_bbox_to_lonlat(result["bbox"])
+    envelope = result.get("envelope")
+    if isinstance(envelope, list) and len(envelope) == 4:
+        result["envelope"] = [envelope[1], envelope[0], envelope[3], envelope[2]]
+
+    geometry = result.get("geometry")
+    if isinstance(geometry, dict) and geometry.get("type") == "Polygon":
+        new_coords = [
+            [[coord[1], coord[0]] for coord in ring]
+            for ring in geometry.get("coordinates", [])
+        ]
+        result["geometry"] = {"type": "Polygon", "coordinates": new_coords}
 
     if "details" in result and isinstance(result["details"], dict):
         new_details = {}

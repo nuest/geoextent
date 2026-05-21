@@ -151,7 +151,7 @@ class TestDataOneProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from DataONE metadata"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -180,7 +180,7 @@ class TestDataOneProvider:
             raise
 
         assert result is not None
-        assert result.get("bbox") is not None, "Expected bbox from KNB dataset"
+        assert result.get("envelope") is not None, "Expected bbox from KNB dataset"
         if ds["has_temporal"]:
             assert result.get("tbox") is not None, "Expected tbox from KNB dataset"
 
@@ -202,7 +202,7 @@ class TestDataOneProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from PISCO dataset"
         minlat, minlon, maxlat, maxlon = bbox
         assert (
@@ -231,7 +231,7 @@ class TestDataOneProvider:
             raise
 
         assert result is not None
-        assert result.get("bbox") is not None, "Expected bbox from search URL"
+        assert result.get("envelope") is not None, "Expected bbox from search URL"
 
     def test_dataone_tbox_only(self):
         """Temporal-only extraction from DataONE."""

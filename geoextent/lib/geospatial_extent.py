@@ -38,6 +38,12 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+#: Offset (in degrees) used to inflate a degenerate point or collinear-pair
+#: hull into a tiny rectangle so OGR's union / convex-hull operations succeed
+#: on it. The rectangle is invisible (~1e-10 deg ≈ 1e-5 mm at the equator)
+#: in the eventual merged hull when combined with non-degenerate peers.
+DEGENERATE_HULL_EPSILON = 1e-10
+
 
 class GeospatialExtent(TypedDict, total=False):
     """Canonical spatio-temporal extent shape.
@@ -159,109 +165,30 @@ def make_extent(
     return extent
 
 
-def to_canonical(legacy: dict) -> GeospatialExtent | None:
-    """Normalise a legacy extent dict into a GeospatialExtent.
+def to_canonical(extent: dict | None) -> GeospatialExtent | None:
+    """Normalise an input dict into a fully-populated ``GeospatialExtent``.
 
-    Accepts any of the four historical shapes (used by older handlers /
-    providers / tests during the migration):
-
-    1. ``{"bbox": [minx, miny, maxx, maxy], "crs": ..., ...}``
-    2. ``{"bbox": [[lon, lat], ...], "convex_hull": True, ...}`` (list-of-pairs)
-    3. ``{"bbox": {"type": "Polygon", "coordinates": [[...]]}, "convex_hull": True, ...}``
-    4. ``{"bbox": [4-tuple], "convex_hull_coords": [[lon, lat], ...], ...}``
-
-    Also accepts already-canonical dicts (passes through with ``geometry``
-    derived if missing). Returns ``None`` when no usable extent is present.
-
-    The legacy ``crs`` and ``crs_wkt`` fields are preserved when present —
-    they are needed for the handler-to-``compute_bbox_wgs84`` boundary so
-    non-WGS84 inputs can be transformed. ``compute_bbox_wgs84`` strips
-    them after transformation.
+    After the migration all producers emit canonical directly; this helper
+    only enforces invariants — fills in ``geometry`` from ``envelope`` (or
+    vice versa) and drops empty payloads. It does NOT translate the legacy
+    ``bbox``/``crs`` shapes any more; pass legacy data through
+    :func:`make_extent` instead.
     """
-    if not isinstance(legacy, dict):
+    if not isinstance(extent, dict):
         return None
-
-    tbox = legacy.get("tbox")
-
-    # Already canonical (or partial canonical)
-    if "geometry" in legacy or "envelope" in legacy:
-        envelope = legacy.get("envelope")
-        geometry = legacy.get("geometry")
-        if envelope is None and geometry is None and tbox is None:
-            return None
-        return make_extent(
-            envelope=envelope,
-            geometry=geometry,
-            convex_hull=bool(legacy.get("convex_hull", False)),
-            tbox=tbox,
-            crs=legacy.get("crs"),
-            crs_wkt=legacy.get("crs_wkt"),
-        )
-
-    bbox = legacy.get("bbox")
-    if bbox is None:
-        # Temporal-only: no spatial extent in the legacy dict, but tbox
-        # alone is a valid GeospatialExtent in the canonical world.
-        if tbox is not None:
-            return make_extent(tbox=tbox)
+    envelope = extent.get("envelope")
+    geometry = extent.get("geometry")
+    tbox = extent.get("tbox")
+    if envelope is None and geometry is None and tbox is None:
         return None
-
-    explicit_hull = legacy.get("convex_hull_coords")
-    is_hull = bool(legacy.get("convex_hull", False))
-    crs = legacy.get("crs")
-    crs_wkt = legacy.get("crs_wkt")
-
-    # Shape 4: bbox 4-tuple + separate convex_hull_coords
-    if explicit_hull and isinstance(bbox, list) and len(bbox) == 4:
-        return make_extent(
-            envelope=list(bbox),
-            geometry={"type": "Polygon", "coordinates": [_close_ring(explicit_hull)]},
-            convex_hull=True,
-            tbox=tbox,
-            crs=crs,
-            crs_wkt=crs_wkt,
-        )
-
-    # Shape 3: GeoJSON Polygon dict
-    if (
-        isinstance(bbox, dict)
-        and bbox.get("type") == "Polygon"
-        and isinstance(bbox.get("coordinates"), list)
-        and bbox["coordinates"]
-    ):
-        ring = bbox["coordinates"][0]
-        return make_extent(
-            geometry=bbox,
-            envelope=envelope_from_ring(ring),
-            convex_hull=True,
-            tbox=tbox,
-            crs=crs,
-            crs_wkt=crs_wkt,
-        )
-
-    # Shape 2: list-of-pairs convex hull ring
-    if isinstance(bbox, list) and bbox and isinstance(bbox[0], list):
-        ring = _close_ring(bbox)
-        return make_extent(
-            geometry={"type": "Polygon", "coordinates": [ring]},
-            envelope=envelope_from_ring(ring),
-            convex_hull=is_hull or True,
-            tbox=tbox,
-            crs=crs,
-            crs_wkt=crs_wkt,
-        )
-
-    # Shape 1: plain 4-tuple bbox
-    if isinstance(bbox, list) and len(bbox) == 4:
-        return make_extent(
-            envelope=list(bbox),
-            convex_hull=False,
-            tbox=tbox,
-            crs=crs,
-            crs_wkt=crs_wkt,
-        )
-
-    return None
+    return make_extent(
+        envelope=envelope,
+        geometry=geometry,
+        convex_hull=bool(extent.get("convex_hull", False)),
+        tbox=tbox,
+        crs=extent.get("crs"),
+        crs_wkt=extent.get("crs_wkt"),
+    )
 
 
 def _close_ring(ring: list[list[float]]) -> list[list[float]]:
@@ -271,69 +198,3 @@ def _close_ring(ring: list[list[float]]) -> list[list[float]]:
     if ring[0] != ring[-1]:
         return ring + [ring[0]]
     return ring
-
-
-def to_legacy(extent: GeospatialExtent | None) -> dict | None:
-    """Render a GeospatialExtent as a legacy-shape dict.
-
-    Returns ``None`` when given ``None`` so callers can chain
-    ``to_legacy(merge_function(...))`` without an extra null check.
-
-    Used at the public output boundary during the migration so existing
-    callers (and the ~1000 tests that assert on ``result["bbox"]``) keep
-    working while the internal pipeline runs on canonical. The follow-up
-    commit that flips the public output simply replaces calls to this
-    helper with returning ``extent`` directly.
-
-    Convex-hull results: emits ``bbox`` as the GeoJSON Polygon dict
-    (matching the historical ``convex_hull_merge`` output) and
-    ``convex_hull=True``. Plain bounding-box results: emits ``bbox`` as the
-    4-tuple envelope.
-    """
-    if extent is None:
-        return None
-    legacy: dict = {}
-    if "envelope" in extent:
-        crs = extent.get("crs") or "4326"
-        if extent.get("convex_hull"):
-            # Merge shape (matches historical ``convex_hull_merge`` output):
-            # ``bbox`` is the GeoJSON Polygon dict, no separate ring.
-            legacy["bbox"] = extent["geometry"]
-            legacy["crs"] = crs
-            legacy["convex_hull"] = True
-        else:
-            legacy["bbox"] = list(extent["envelope"])
-            legacy["crs"] = crs
-        if "crs_wkt" in extent:
-            legacy["crs_wkt"] = extent["crs_wkt"]
-    if "tbox" in extent:
-        legacy["tbox"] = list(extent["tbox"])
-    return legacy or None
-
-
-def to_legacy_handler(extent: GeospatialExtent | None) -> dict | None:
-    """Render a GeospatialExtent as a *handler-shape* legacy dict.
-
-    Distinct from ``to_legacy`` (which produces the merge shape): historical
-    per-file/per-layer handlers (``handle_vector.get_convex_hull``,
-    ``handle_csv.get_convex_hull``) returned the 4-tuple envelope as
-    ``bbox`` and the convex-hull ring as a separate ``convex_hull_coords``
-    field. Downstream code in ``compute_convex_hull_wgs84`` expects that
-    shape for CRS transformation. Migrated handlers use this helper at
-    their public boundary so the rest of the legacy pipeline is unchanged.
-    """
-    if extent is None:
-        return None
-    legacy: dict = {}
-    if "envelope" in extent:
-        crs = extent.get("crs") or "4326"
-        legacy["bbox"] = list(extent["envelope"])
-        legacy["crs"] = crs
-        if extent.get("convex_hull"):
-            legacy["convex_hull"] = True
-            legacy["convex_hull_coords"] = extent["geometry"]["coordinates"][0]
-        if "crs_wkt" in extent:
-            legacy["crs_wkt"] = extent["crs_wkt"]
-    if "tbox" in extent:
-        legacy["tbox"] = list(extent["tbox"])
-    return legacy or None

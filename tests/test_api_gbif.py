@@ -89,7 +89,7 @@ class TestGBIFProvider:
         )
         result = geoextent.from_file(str(txt_file), bbox=True)
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from tab-delimited DwC-A .txt file"
         # Default output: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -117,7 +117,7 @@ class TestGBIFProvider:
                 pytest.skip(f"GBIF unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF metadata"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -166,7 +166,7 @@ class TestGBIFProvider:
                 pytest.skip(f"GBIF unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF URL-based extraction"
 
     def test_gbif_non_primary_doi_prefix(self):
@@ -186,7 +186,7 @@ class TestGBIFProvider:
                 pytest.skip(f"GBIF unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF 10.15472/ dataset"
 
     def test_gbif_download_size_exceeded_small_limit(self):
@@ -306,5 +306,5 @@ class TestGBIFProvider:
             raise
         assert result is not None
         # DwC-A download should produce a bbox (either from data or metadata fallback)
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF DwC-A download"

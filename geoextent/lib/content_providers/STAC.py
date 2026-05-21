@@ -281,29 +281,30 @@ class STAC(ContentProvider):
             data (dict): Parsed STAC JSON
 
         Returns:
-            dict or None: {'bbox': [w,s,e,n], 'geometry': GeoJSON Polygon} or None
+            dict or None: ``{'envelope': [w,s,e,n], 'geometry': GeoJSON Polygon}``
+                or None.
         """
         stac_type = data.get("type")
 
         if stac_type == "Collection":
             try:
+                # STAC API: extent.spatial.bbox is the external schema name.
                 bboxes = data["extent"]["spatial"]["bbox"]
-                # First bbox is the overall extent
                 bbox = bboxes[0]
                 if len(bbox) >= 4:
                     return {
-                        "bbox": bbox[:4],
+                        "envelope": bbox[:4],
                         "geometry": _bbox_to_polygon(bbox[:4]),
                     }
             except (KeyError, IndexError, TypeError):
                 pass
 
         elif stac_type == "Feature":
-            # STAC Item (GeoJSON Feature)
+            # STAC Item is a GeoJSON Feature; ``bbox`` is the RFC 7946 member.
             bbox = data.get("bbox")
             if bbox and len(bbox) >= 4:
                 return {
-                    "bbox": bbox[:4],
+                    "envelope": bbox[:4],
                     "geometry": data.get("geometry") or _bbox_to_polygon(bbox[:4]),
                 }
 
@@ -361,7 +362,7 @@ class STAC(ContentProvider):
 
         Args:
             data (dict): Original STAC JSON
-            spatial (dict or None): Spatial extent with 'bbox' and 'geometry'
+            spatial (dict or None): Spatial extent with ``envelope`` and ``geometry``.
             temporal (tuple or None): (start_date, end_date)
             folder (str): Target directory
 
@@ -473,7 +474,7 @@ class STAC(ContentProvider):
         temporal = self._extract_temporal(data)
 
         if spatial:
-            logger.info("STAC spatial extent: %s", spatial["bbox"])
+            logger.info("STAC spatial extent: %s", spatial["envelope"])
         else:
             logger.info("STAC: no spatial extent found")
 

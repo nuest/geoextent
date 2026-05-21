@@ -105,8 +105,8 @@ class TestFigshareProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -136,10 +136,6 @@ class TestFigshareProvider:
                 assert -90 <= bbox[2] <= 90, "North latitude should be valid"
                 assert -180 <= bbox[1] <= 180, "West longitude should be valid"
                 assert -180 <= bbox[3] <= 180, "East longitude should be valid"
-
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
 
             # Figshare datasets typically don't have temporal coverage
             # but test should succeed regardless
@@ -162,8 +158,8 @@ class TestFigshareProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -193,10 +189,6 @@ class TestFigshareProvider:
                 assert -90 <= bbox[2] <= 90, "North latitude should be valid"
                 assert -180 <= bbox[1] <= 180, "West longitude should be valid"
                 assert -180 <= bbox[3] <= 180, "East longitude should be valid"
-
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -261,8 +253,10 @@ class TestFigshareProvider:
             # Should either raise exception or return error indicator
             if result is not None:
                 assert isinstance(result, dict)
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
         except Exception:
-            # Exception is expected for nonexistent articles
+            # Any non-network exception is the expected "not found" signal.
             pass
 
 
@@ -283,7 +277,7 @@ class TestFigshareParameterCombinations:
             assert "tbox" not in result
 
             # Validate GeoJSON output format as returned by the library
-            if "bbox" in result:
+            if "envelope" in result:
                 # Get GeoJSON format as returned by geoextent library
                 geojson_output = hf.format_extent_output(result, "geojson")
 
@@ -542,10 +536,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-56.0, -176.2, 78.0, 178.0]
             self._assert_bbox_near(
-                result["bbox"], [-56.0, -176.2, 78.0, 178.0], "Country Centroids"
+                result["envelope"], [-56.0, -176.2, 78.0, 178.0], "Country Centroids"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -558,10 +552,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-38.34, -0.16, -10.13, 73.09]
             self._assert_bbox_near(
-                result["bbox"], [-38.34, -0.16, -10.13, 73.09], "Whale Observations"
+                result["envelope"], [-38.34, -0.16, -10.13, 73.09], "Whale Observations"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -574,10 +568,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-31.87, 0.0, 16.0, 24.80]
             self._assert_bbox_near(
-                result["bbox"], [-31.87, 0.0, 16.0, 24.80], "Eland Observations"
+                result["envelope"], [-31.87, 0.0, 16.0, 24.80], "Eland Observations"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -590,10 +584,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [45.64, 7.54, 45.72, 7.67]
             self._assert_bbox_near(
-                result["bbox"], [45.64, 7.54, 45.72, 7.67], "Mont Avic"
+                result["envelope"], [45.64, 7.54, 45.72, 7.67], "Mont Avic"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -606,10 +600,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-17.59, 34.86, -14.28, 38.99]
             self._assert_bbox_near(
-                result["bbox"], [-17.59, 34.86, -14.28, 38.99], "SEAMA Montane"
+                result["envelope"], [-17.59, 34.86, -14.28, 38.99], "SEAMA Montane"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -622,10 +616,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [51.29, -0.51, 51.69, 0.33]
             self._assert_bbox_near(
-                result["bbox"], [51.29, -0.51, 51.69, 0.33], "London Boroughs"
+                result["envelope"], [51.29, -0.51, 51.69, 0.33], "London Boroughs"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -638,10 +632,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-18.35, -81.33, -0.04, -68.65]
             self._assert_bbox_near(
-                result["bbox"], [-18.35, -81.33, -0.04, -68.65], "Peru Aridity"
+                result["envelope"], [-18.35, -81.33, -0.04, -68.65], "Peru Aridity"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -654,10 +648,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [41.38, -95.19, 56.94, -74.31]
             self._assert_bbox_near(
-                result["bbox"], [41.38, -95.19, 56.94, -74.31], "Ontario Maps"
+                result["envelope"], [41.38, -95.19, 56.94, -74.31], "Ontario Maps"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -670,10 +664,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [11.36, -117.64, 33.94, 46.25]
             self._assert_bbox_near(
-                result["bbox"], [11.36, -117.64, 33.94, 46.25], "GeoTIFF ENVISAT"
+                result["envelope"], [11.36, -117.64, 33.94, 46.25], "GeoTIFF ENVISAT"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -686,10 +680,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [-43.31, 113.66, -10.59, 159.07]
             self._assert_bbox_near(
-                result["bbox"],
+                result["envelope"],
                 [-43.31, 113.66, -10.59, 159.07],
                 "Australian Hospitals",
             )
@@ -704,10 +698,10 @@ class TestFigshareExtendedDatasets:
                 url, bbox=True, tbox=True, download_data=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
             # Expected: [53.9, 9.4, 65.8, 27.9] — Baltic Sea region
             self._assert_bbox_near(
-                result["bbox"], [53.9, 9.4, 65.8, 27.9], "ICES HELCOM"
+                result["envelope"], [53.9, 9.4, 65.8, 27.9], "ICES HELCOM"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -729,8 +723,8 @@ class TestFigshareInstitutionalMetadata:
                 url, bbox=True, tbox=True, download_data=False
             )
             assert result is not None
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
             # Degenerate point bbox near Beltsville, Maryland
             # Expected: [39.02, -76.85, 39.02, -76.85]
@@ -766,8 +760,8 @@ class TestFigshareInstitutionalMetadata:
                 url, bbox=True, tbox=True, download_data=False
             )
             assert result is not None
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
             assert bbox[0] <= bbox[2]
             assert bbox[1] <= bbox[3]
@@ -796,11 +790,11 @@ class TestFigshareMetadataVsDownload:
 
             # Metadata: no spatial extent (Figshare API lacks geolocation)
             assert result_meta is not None
-            assert "bbox" not in result_meta or result_meta.get("bbox") is None
+            assert "bbox" not in result_meta or result_meta.get("envelope") is None
 
             # Download: has spatial extent from data
             assert result_data is not None
-            assert "bbox" in result_data and result_data["bbox"] is not None
+            assert "envelope" in result_data and result_data["envelope"] is not None
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -834,7 +828,7 @@ class TestFigshareMetadataVsDownload:
                 url, bbox=True, tbox=True, metadata_first=True
             )
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -848,9 +842,9 @@ class TestFigshareMetadataVsDownload:
                 url, bbox=True, convex_hull=True, download_data=True
             )
             assert result_bbox is not None
-            assert "bbox" in result_bbox
+            assert "envelope" in result_bbox
             assert result_hull is not None
-            assert "bbox" in result_hull
+            assert "envelope" in result_hull
             # Both should cover the same region
 
         except NETWORK_SKIP_EXCEPTIONS as e:

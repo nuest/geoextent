@@ -69,8 +69,8 @@ def test_gkhub_package_metadata_fallback():
         pytest.skip(f"Network error: {e}")
 
     assert result is not None
-    assert "bbox" in result, "Should have bbox from metadata fallback"
-    assert result["bbox"] is not None, "bbox should not be None"
+    assert "envelope" in result, "Should have bbox from metadata fallback"
+    assert result["envelope"] is not None, "bbox should not be None"
     assert result.get("extraction_method") == "metadata_fallback"
 
 
@@ -91,5 +91,7 @@ def test_gkhub_package_no_metadata_fallback():
 
     assert result is not None
     # With fallback disabled, no data files means no bbox
-    assert result.get("bbox") is None, "Should have no bbox without metadata fallback"
+    assert (
+        result.get("envelope") is None
+    ), "Should have no bbox without metadata fallback"
     assert result.get("extraction_method") != "metadata_fallback"

@@ -204,35 +204,30 @@ def get_temporal_extent(filepath, time_format=None, **_kwargs):
 
 
 def get_bounding_box(filepath, **_kwargs):
-    """extracts bounding box from vector file \n
-    input "filepath": type string, file path to vector \n
-    returns bounding box of the file: type list, length = 4
+    """Extract the bounding box of a vector file.
+
+    Builds a canonical ``GeospatialExtent`` per layer (envelope + source CRS)
+    and merges via :func:`bbox_merge`, which reprojects to WGS84.
     """
+    from .geospatial_extent import make_extent
+
     datasource = ogr.Open(filepath)
     geo_dict = {}
 
     for layer in datasource:
         layer_name = layer.GetDescription()
         ext = layer.GetExtent()
-        bbox = [ext[0], ext[2], ext[1], ext[3]]
+        envelope = [ext[0], ext[2], ext[1], ext[3]]
 
-        # Extract CRS information using shared function
         crs, crs_wkt = _extract_crs_from_layer(layer, layer_name, "transformation")
 
-        if bbox == null_island:
+        if envelope == null_island:
             logger.warning(
                 "Skipping layer '{}' in {}: degenerate extent [0,0,0,0] (possibly malformed geometry)".format(
                     layer_name, filepath
                 )
             )
             continue
-
-        geo_dict[layer_name] = {"bbox": bbox}
-
-        if crs:
-            geo_dict[layer_name]["crs"] = crs
-        elif crs_wkt:
-            geo_dict[layer_name]["crs_wkt"] = crs_wkt
 
         if crs is None and crs_wkt is None:
             logger.debug(
@@ -241,27 +236,21 @@ def get_bounding_box(filepath, **_kwargs):
                 )
             )
 
+        geo_dict[layer_name] = make_extent(envelope=envelope, crs=crs, crs_wkt=crs_wkt)
+
     datasource = None
 
-    from .geospatial_extent import to_legacy
-
-    bbox_merge = to_legacy(hf.bbox_merge(geo_dict, filepath))
-
-    spatial_extent = None
-
-    if bbox_merge is not None:
-        if len(bbox_merge) != 0:
-            spatial_extent = bbox_merge
-
-    return spatial_extent
+    return hf.bbox_merge(geo_dict, filepath)
 
 
 def get_convex_hull(filepath, **_kwargs):
-    """extracts convex hull from vector file \n
-    input "filepath": type string, file path to vector \n
-    returns convex hull as a bounding box: type dict with keys 'bbox' and 'crs'
+    """Extract the convex hull of a vector file.
+
+    Builds a canonical ``GeospatialExtent`` per layer (envelope + hull
+    geometry + source CRS) and merges via :func:`convex_hull_merge`, which
+    handles per-layer reprojection to WGS84 and the all-layers union.
     """
-    from .geospatial_extent import to_legacy
+    from .geospatial_extent import _close_ring, make_extent
 
     datasource = ogr.Open(filepath)
     geo_dict = {}
@@ -269,7 +258,6 @@ def get_convex_hull(filepath, **_kwargs):
     for layer in datasource:
         layer_name = layer.GetDescription()
 
-        # Collect all geometries from the layer
         geometries = []
         for feature in layer:
             geom = feature.GetGeometryRef()
@@ -284,94 +272,69 @@ def get_convex_hull(filepath, **_kwargs):
             )
             continue
 
-        # Create a geometry collection
-        geom_collection = ogr.Geometry(ogr.wkbGeometryCollection)
-        for geom in geometries:
-            geom_collection.AddGeometry(geom)
-
-        # Calculate convex hull
         try:
-            # Check if we have enough distinct points for a meaningful convex hull
-            # Get the envelope to check if we have a degenerate geometry
-            envelope = geom_collection.GetEnvelope()
-            # OGR envelope format: (min_x, max_x, min_y, max_y)
-            min_x, max_x, min_y, max_y = envelope
+            geom_collection = ogr.Geometry(ogr.wkbGeometryCollection)
+            for geom in geometries:
+                geom_collection.AddGeometry(geom)
 
-            # Check if this is a degenerate geometry (point or line)
-            is_point = min_x == max_x and min_y == max_y
-            is_line = min_x == max_x or min_y == max_y
+            min_x, max_x, min_y, max_y = geom_collection.GetEnvelope()
+            envelope = [min_x, min_y, max_x, max_y]
 
-            if is_point:
+            if min_x == max_x and min_y == max_y:
                 logger.debug(
                     "Layer {} contains only a single point, using point as convex hull".format(
                         layer_name
                     )
                 )
-                # For point data, create a minimal convex hull as the point itself
-                convex_hull_coords = [[min_x, min_y]]
-                bbox = [min_x, min_y, max_x, max_y]
-                convex_hull = None  # No geometry object for point data
+                hull_coords = [[min_x, min_y]]
             else:
-                # Try to calculate actual convex hull
-                convex_hull = geom_collection.ConvexHull()
-                if convex_hull is None:
+                hull = geom_collection.ConvexHull()
+                hull_coords = []
+                if (
+                    hull is not None
+                    and ogr.GT_Flatten(hull.GetGeometryType()) == ogr.wkbPolygon
+                ):
+                    ring = hull.GetGeometryRef(0)
+                    if ring is not None:
+                        for i in range(ring.GetPointCount()):
+                            x, y, _z = ring.GetPoint(i)
+                            hull_coords.append([x, y])
+                    env = hull.GetEnvelope()
+                    envelope = [env[0], env[2], env[1], env[3]]
+                if not hull_coords:
                     logger.debug(
-                        "Could not calculate convex hull for layer {}, falling back to bounding box".format(
+                        "Could not calculate convex hull for layer {}, falling back to bounding box rectangle".format(
                             layer_name
                         )
                     )
-                    # Fall back to regular bounding box
-                    envelope = geom_collection.GetEnvelope()
-                    bbox = [envelope[0], envelope[2], envelope[1], envelope[3]]
-                    convex_hull_coords = [
-                        [envelope[0], envelope[2]],  # min_x, min_y
-                        [envelope[1], envelope[2]],  # max_x, min_y
-                        [envelope[1], envelope[3]],  # max_x, max_y
-                        [envelope[0], envelope[3]],  # min_x, max_y
-                        [envelope[0], envelope[2]],  # close the ring
+                    hull_coords = [
+                        [min_x, min_y],
+                        [max_x, min_y],
+                        [max_x, max_y],
+                        [min_x, max_y],
+                        [min_x, min_y],
                     ]
-                else:
-                    # Convert convex hull geometry to coordinate points
-                    convex_hull_coords = []
-                    if convex_hull.GetGeometryType() == ogr.wkbPolygon:
-                        # Get the exterior ring
-                        ring = convex_hull.GetGeometryRef(0)
-                        if ring is not None:
-                            point_count = ring.GetPointCount()
-                            for i in range(point_count):
-                                x, y, z = ring.GetPoint(i)
-                                convex_hull_coords.append([x, y])
 
-                    # For compatibility with existing transformation logic, we still need a bbox
-                    # But we'll store the convex hull coordinates separately
-                    envelope = convex_hull.GetEnvelope()
-                    # OGR envelope format: (min_x, max_x, min_y, max_y)
-                    bbox = [envelope[0], envelope[2], envelope[1], envelope[3]]
-
-            # Extract CRS information using shared function
             crs, crs_wkt = _extract_crs_from_layer(
                 layer, layer_name, "convex hull transformation"
             )
-
-            # Store the convex hull geometry and its bbox
-            geo_dict[layer_name] = {
-                "bbox": bbox,
-                "convex_hull_coords": convex_hull_coords,  # Store convex hull coordinates
-                "convex_hull": convex_hull,  # Store the actual geometry for merging
-            }
-
-            if crs:
-                geo_dict[layer_name]["crs"] = crs
-            elif crs_wkt:
-                geo_dict[layer_name]["crs_wkt"] = crs_wkt
-
-            if bbox == null_island or (crs is None and crs_wkt is None):
+            if envelope == null_island or (crs is None and crs_wkt is None):
                 logger.debug(
                     "Layer {} convex hull does not have identifiable geographic extent. CRS may be missing.".format(
                         layer_name
                     )
                 )
 
+            geo_dict[layer_name] = make_extent(
+                envelope=envelope,
+                geometry={
+                    "type": "Polygon",
+                    "coordinates": [_close_ring(hull_coords)],
+                },
+                convex_hull=True,
+                crs=crs,
+                crs_wkt=crs_wkt,
+            )
         except Exception as e:
             logger.debug(
                 "Error calculating convex hull for layer {}: {}".format(layer_name, e)
@@ -380,81 +343,6 @@ def get_convex_hull(filepath, **_kwargs):
 
     datasource = None
 
-    # For convex hull with single file, we don't need to merge - just return the first result
-    if len(geo_dict) == 1:
-        # Single layer case - return the convex hull directly
-        for layer_name, layer_data in geo_dict.items():
-            # Check if we have CRS information (EPSG or WKT)
-            if "crs" not in layer_data and "crs_wkt" not in layer_data:
-                logger.debug(
-                    "Layer {} has no CRS information, cannot extract convex hull".format(
-                        layer_name
-                    )
-                )
-                return None
-
-            # For single layer, transform to WGS84 if needed
-            bbox = layer_data["bbox"]
-            convex_hull_coords = layer_data.get("convex_hull_coords", [])
-
-            # Transform coordinates if not in WGS84
-            if "crs" in layer_data and layer_data["crs"] != "4326":
-                # Has EPSG code, use bbox_merge to transform
-                temp_dict = {layer_name: layer_data}
-                merged = to_legacy(hf.bbox_merge(temp_dict, filepath))
-                if merged:
-                    bbox = merged["bbox"]
-                    # Also transform convex hull coords
-                    if convex_hull_coords:
-                        from osgeo import osr
-
-                        source = osr.SpatialReference()
-                        source.ImportFromEPSG(int(layer_data["crs"]))
-                        source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        dest = osr.SpatialReference()
-                        dest.ImportFromEPSG(4326)
-                        dest.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        transform = osr.CoordinateTransformation(source, dest)
-                        convex_hull_coords = [
-                            list(transform.TransformPoint(x, y)[:2])
-                            for x, y in convex_hull_coords
-                        ]
-            elif "crs_wkt" in layer_data:
-                # Has WKT, use bbox_merge to transform
-                temp_dict = {layer_name: layer_data}
-                merged = to_legacy(hf.bbox_merge(temp_dict, filepath))
-                if merged:
-                    bbox = merged["bbox"]
-                    # Also transform convex hull coords
-                    if convex_hull_coords:
-                        from osgeo import osr
-
-                        source = osr.SpatialReference()
-                        source.ImportFromWkt(layer_data["crs_wkt"])
-                        source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        dest = osr.SpatialReference()
-                        dest.ImportFromEPSG(4326)
-                        dest.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        transform = osr.CoordinateTransformation(source, dest)
-                        convex_hull_coords = [
-                            list(transform.TransformPoint(x, y)[:2])
-                            for x, y in convex_hull_coords
-                        ]
-
-            spatial_extent = {
-                "bbox": bbox,
-                "crs": "4326",
-                "convex_hull": True,
-            }
-            if convex_hull_coords:
-                spatial_extent["convex_hull_coords"] = convex_hull_coords
-            return spatial_extent
-    else:
-        # Multiple layers - need to merge using convex hull merge logic
-        bbox_merge = to_legacy(hf.convex_hull_merge(geo_dict, filepath))
-        spatial_extent = None
-        if bbox_merge is not None:
-            if len(bbox_merge) != 0:
-                spatial_extent = bbox_merge
-
-        return spatial_extent
+    if not geo_dict:
+        return None
+    return hf.convex_hull_merge(geo_dict, filepath)

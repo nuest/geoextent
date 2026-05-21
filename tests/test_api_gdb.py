@@ -7,21 +7,20 @@ def test_gdb_extract_bbox():
     result = geoextent.from_file(
         "tests/testdata/gdb/points_muenster.gdb", bbox=True, tbox=False
     )
-    assert "bbox" in result
-    assert "crs" in result
+    assert "envelope" in result
+
     # Expected: [minlat, minlon, maxlat, maxlon] in EPSG:4326 native order
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [51.9469, 7.6088, 51.9636, 7.6403], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_gdb_extract_only_bbox():
     result = geoextent.from_file(
         "tests/testdata/gdb/points_muenster.gdb", bbox=True, tbox=False
     )
-    assert "bbox" in result
-    assert "crs" in result
+    assert "envelope" in result
+
     assert "tbox" not in result
 
 
@@ -45,11 +44,10 @@ def test_gdb_in_directory():
     """Test that a .gdb inside a directory is treated as a dataset, not traversed."""
     result = geoextent.from_directory("tests/testdata/gdb", bbox=True, tbox=False)
     assert result is not None
-    assert "bbox" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+    assert result["envelope"] == pytest.approx(
         [51.9469, 7.6088, 51.9636, 7.6403], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_gdb_fromfile_is_directory():
@@ -60,4 +58,4 @@ def test_gdb_fromfile_is_directory():
     assert os.path.isdir(path)
     result = geoextent.from_file(path, bbox=True)
     assert result is not None
-    assert "bbox" in result
+    assert "envelope" in result

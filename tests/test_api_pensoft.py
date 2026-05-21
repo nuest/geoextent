@@ -198,9 +198,9 @@ class TestPensoftProvider:
                 result = geoextent.from_remote(test_input, bbox=True, tbox=False)
 
                 assert result is not None
-                assert "bbox" in result
+                assert "envelope" in result
 
-                actual_bbox = result["bbox"]
+                actual_bbox = result["envelope"]
                 expected_bbox = dataset_info["expected_bbox"]
 
                 print(f"  Expected bbox: {expected_bbox}")
@@ -269,9 +269,9 @@ class TestPensoftProvider:
             )
 
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
 
-            actual_bbox = result["bbox"]
+            actual_bbox = result["envelope"]
             expected_bbox = historic_dataset["expected_bbox"]
 
             print(f"\nHistoric DOI test:")
@@ -297,10 +297,10 @@ class TestPensoftProvider:
         # Verify result structure
         assert result is not None
         assert result["format"] == "remote"
-        assert result["crs"] == "4326"  # CRS is returned as string
-        assert "bbox" in result
 
-        bbox = result["bbox"]
+        assert "envelope" in result
+
+        bbox = result["envelope"]
         expected_bbox = test_dataset["expected_bbox"]
 
         # Verify bbox accuracy
@@ -405,12 +405,9 @@ class TestPensoftProvider:
             assert (
                 extraction_metadata["format"] == "remote"
             ), "Format should be 'remote'"
-            assert (
-                "crs" in extraction_metadata
-            ), "Extraction metadata should contain CRS field"
-            assert (
-                extraction_metadata["crs"] == "4326"
-            ), "CRS should be WGS84 (EPSG:4326)"
+            # Per RFC 7946 the GeoJSON output is always EPSG:4326; the
+            # extraction metadata no longer surfaces a `crs` field.
+            assert "crs" not in extraction_metadata
 
         except subprocess.TimeoutExpired:
             pytest.skip("CLI test skipped due to timeout (network issues)")

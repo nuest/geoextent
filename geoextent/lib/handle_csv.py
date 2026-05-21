@@ -5,7 +5,7 @@ import re
 import tempfile
 from osgeo import gdal, ogr, osr
 from . import helpfunctions as hf
-from .geospatial_extent import make_extent, to_legacy_handler
+from .geospatial_extent import make_extent
 
 logger = logging.getLogger("geoextent")
 
@@ -505,18 +505,15 @@ def get_bounding_box(file_path, chunk_size=50000, **_kwargs):
     input "filepath": type string, file path to csv file \n
     returns spatialExtent: type list, length = 4 , type = float, schema = [min(longs), min(lats), max(longs), max(lats)]
 
-    Internally the implementation builds a canonical
-    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`; the return value
-    is rendered to legacy ``{bbox, crs, ...}`` shape via ``to_legacy`` so
-    upstream consumers (``compute_bbox_wgs84``, merge functions, tests)
-    keep working until the public boundary is flipped to canonical.
+    Returns a canonical
+    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`.
     """
 
     # Strip EarthScope GeoCSV #-header lines
     _original_path = file_path
     file_path, _meta = _strip_geocsv_headers(file_path)
     try:
-        return to_legacy_handler(_get_bounding_box_impl(file_path, chunk_size))
+        return _get_bounding_box_impl(file_path, chunk_size)
     finally:
         if file_path != _original_path:
             os.unlink(file_path)
@@ -744,18 +741,15 @@ def _extract_convex_hull_from_geometry_column(file_path):
 def get_convex_hull(filepath, **_kwargs):
     """Extract convex hull from CSV file.
 
-    Returns dict with 'bbox', 'crs', 'convex_hull_coords', 'convex_hull' keys,
-    or None if convex hull cannot be computed.
-
-    Internally constructs canonical
-    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent`; converted to
-    legacy at the boundary via ``to_legacy``.
+    Returns a canonical
+    :class:`~geoextent.lib.geospatial_extent.GeospatialExtent` with
+    ``convex_hull=True``, or ``None`` if the hull cannot be computed.
     """
     # Strip EarthScope GeoCSV #-header lines
     _original_path = filepath
     filepath, _meta = _strip_geocsv_headers(filepath)
     try:
-        return to_legacy_handler(_get_convex_hull_impl(filepath))
+        return _get_convex_hull_impl(filepath)
     finally:
         if filepath != _original_path:
             os.unlink(filepath)

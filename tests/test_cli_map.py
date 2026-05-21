@@ -173,7 +173,7 @@ class TestRenderMapUnit:
         from geoextent.lib.preview import save_map
 
         # Simulate output in native EPSG:4326 order [minlat, minlon, maxlat, maxlon]
-        output = {"bbox": [51.9, 7.5, 52.0, 7.7], "crs": "4326"}
+        output = {"envelope": [51.9, 7.5, 52.0, 7.7]}
         out_png = str(tmp_path / "native.png")
         path = save_map(output, out_png, (400, 300), native_order=True)
         assert os.path.isfile(path)
@@ -183,7 +183,7 @@ class TestRenderMapUnit:
         from geoextent.lib.preview import save_map
 
         # Simulate output in legacy order [minlon, minlat, maxlon, maxlat]
-        output = {"bbox": [7.5, 51.9, 7.7, 52.0], "crs": "4326"}
+        output = {"envelope": [7.5, 51.9, 7.7, 52.0]}
         out_png = str(tmp_path / "legacy.png")
         path = save_map(output, out_png, (400, 300), native_order=False)
         assert os.path.isfile(path)

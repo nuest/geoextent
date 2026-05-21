@@ -141,7 +141,7 @@ class Wikidata(ContentProvider):
             sparql_result (dict): Parsed SPARQL JSON response
 
         Returns:
-            dict or None: {"bbox": [minlon, minlat, maxlon, maxlat], "label": str}
+            dict or None: ``{"envelope": [minlon, minlat, maxlon, maxlat], "label": str}``
                          in internal lon/lat order, or None if no coordinates found
         """
         bindings = sparql_result.get("results", {}).get("bindings", [])
@@ -180,7 +180,12 @@ class Wikidata(ContentProvider):
                 f"Using extreme coordinates for bbox: N={north}, S={south}, E={east}, W={west}"
             )
             return {
-                "bbox": [west, south, east, north],  # [minlon, minlat, maxlon, maxlat]
+                "envelope": [
+                    west,
+                    south,
+                    east,
+                    north,
+                ],  # [minlon, minlat, maxlon, maxlat]
                 "label": label,
             }
 
@@ -197,29 +202,31 @@ class Wikidata(ContentProvider):
             if west is not None:
                 all_lons.append(west)
 
-            bbox = [min(all_lons), min(all_lats), max(all_lons), max(all_lats)]
+            envelope = [min(all_lons), min(all_lats), max(all_lons), max(all_lats)]
             logger.debug(
-                f"Using partial extreme coordinates + P625 points for bbox: {bbox}"
+                f"Using partial extreme coordinates + P625 points for envelope: {envelope}"
             )
-            return {"bbox": bbox, "label": label}
+            return {"envelope": envelope, "label": label}
 
         # Strategy 3: Use P625 points only
         if points:
             if len(points) == 1:
-                # Single point: create a point geometry (bbox with zero extent)
+                # Single point: create a point geometry (envelope with zero extent)
                 lon, lat = points[0]
                 logger.debug(f"Using single P625 point: ({lon}, {lat})")
                 return {
-                    "bbox": [lon, lat, lon, lat],
+                    "envelope": [lon, lat, lon, lat],
                     "label": label,
                 }
             else:
-                # Multiple points: create bbox from extent of all points
+                # Multiple points: create envelope from extent of all points
                 lons = [p[0] for p in points]
                 lats = [p[1] for p in points]
-                bbox = [min(lons), min(lats), max(lons), max(lats)]
-                logger.debug(f"Using {len(points)} P625 points for bbox: {bbox}")
-                return {"bbox": bbox, "label": label}
+                envelope = [min(lons), min(lats), max(lons), max(lats)]
+                logger.debug(
+                    f"Using {len(points)} P625 points for envelope: {envelope}"
+                )
+                return {"envelope": envelope, "label": label}
 
         logger.warning(f"No coordinates found for {self.qid}")
         return None
@@ -243,18 +250,17 @@ class Wikidata(ContentProvider):
         """Create a GeoJSON file from extracted coordinates.
 
         Args:
-            coords (dict): {"bbox": [minlon, minlat, maxlon, maxlat], "label": str}
+            coords (dict): ``{"envelope": [minlon, minlat, maxlon, maxlat], "label": str}``
             qid (str): Wikidata Q-number
             folder (str): Target directory
 
         Returns:
             str: Path to created GeoJSON file
         """
-        bbox = coords["bbox"]
+        envelope = coords["envelope"]
         label = coords.get("label") or qid
-        minlon, minlat, maxlon, maxlat = bbox
+        minlon, minlat, maxlon, maxlat = envelope
 
-        # Determine geometry type based on bbox
         if minlon == maxlon and minlat == maxlat:
             # Point geometry
             geometry = {

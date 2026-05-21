@@ -855,13 +855,12 @@ class Pangaea(DoiProvider):
         coverage = metadata.get("coverage", {})
         if coverage:
             processed["geographic_coverage"] = {
-                "bbox": [
+                "envelope": [
                     coverage.get("min_lon"),
                     coverage.get("min_lat"),
                     coverage.get("max_lon"),
                     coverage.get("max_lat"),
                 ],
-                "crs": "4326",
             }
 
         # Add temporal coverage if available
@@ -885,8 +884,8 @@ class Pangaea(DoiProvider):
 
         # Extract geographic coverage
         if "geographic_coverage" in metadata:
-            bbox = metadata["geographic_coverage"]["bbox"]
-            min_lon, min_lat, max_lon, max_lat = bbox
+            envelope = metadata["geographic_coverage"]["envelope"]
+            min_lon, min_lat, max_lon, max_lat = envelope
 
             # Create a polygon feature representing the bounding box
             feature = {

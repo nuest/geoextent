@@ -224,7 +224,7 @@ class BAW(DoiProvider):
         rec = csw.records[self.record_uuid]
         metadata = {
             "title": None,
-            "bbox": None,
+            "envelope": None,
             "temporal_extent": None,
             "distribution_urls": [],
         }
@@ -238,7 +238,7 @@ class BAW(DoiProvider):
             if ident.bbox:
                 bb = ident.bbox
                 try:
-                    metadata["bbox"] = [
+                    metadata["envelope"] = [
                         float(bb.minx),
                         float(bb.miny),
                         float(bb.maxx),
@@ -320,11 +320,11 @@ class BAW(DoiProvider):
             metadata (dict): Extracted metadata
             target_dir (str): Target directory
         """
-        if not metadata.get("bbox"):
+        if not metadata.get("envelope"):
             logger.warning("No bounding box in BAW metadata, cannot create GeoJSON")
             return
 
-        minx, miny, maxx, maxy = metadata["bbox"]
+        minx, miny, maxx, maxy = metadata["envelope"]
 
         geojson_data = {
             "type": "FeatureCollection",

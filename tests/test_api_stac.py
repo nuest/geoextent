@@ -156,8 +156,8 @@ class TestSTACExtraction:
         # Spatial: NAIP covers continental US + territories
         # STAC bbox [west, south, east, north] = [-160, 17, -67, 50]
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(17, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(-160, abs=0.5)  # minlon
@@ -188,8 +188,8 @@ class TestSTACExtraction:
 
         # Spatial: Germany extent
         # STAC bbox [west, south, east, north] = [5.87, 47.27, 15.04, 55.06]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(47.27, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(5.87, abs=0.5)  # minlon
@@ -220,8 +220,8 @@ class TestSTACExtraction:
 
         # Spatial: global dataset
         # STAC bbox [west, south, east, north] = [-180, -90, 180, 90]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(-90, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(-180, abs=0.5)  # minlon
@@ -252,8 +252,8 @@ class TestSTACExtraction:
 
         # Spatial: California/San Andreas Fault area
         # STAC bbox [west, south, east, north] = [-125.72, 31.51, -112.89, 42.00]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(31.51, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(-125.72, abs=0.5)  # minlon
@@ -279,8 +279,8 @@ class TestSTACExtraction:
 
         # Spatial: Southern Sweden (Gotland area)
         # STAC bbox [west, south, east, north] = [17.91, 56.86, 19.41, 58.45]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(56.86, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(17.91, abs=0.5)  # minlon
@@ -306,8 +306,8 @@ class TestSTACExtraction:
 
         # Spatial: Switzerland
         # STAC bbox [west, south, east, north] = [5.96, 45.82, 10.49, 47.81]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         assert bbox[0] == pytest.approx(45.82, abs=0.5)  # minlat
         assert bbox[1] == pytest.approx(5.96, abs=0.5)  # minlon
@@ -332,4 +332,4 @@ class TestSTACExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None

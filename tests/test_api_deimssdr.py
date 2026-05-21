@@ -87,8 +87,8 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         assert "tbox" in result
         # Temporal extent may shift as upstream metadata is updated;
         # check that start is in 2019 and end is in 2021
@@ -96,7 +96,7 @@ class TestDEIMSSDRDatasets:
         assert result["tbox"][1].startswith("2021")
         # Rosalia forest is in Austria (~16.3E, ~47.7N);
         # use wide tolerance since upstream data files may change
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(47.65, abs=0.15)  # minlat
         assert bbox[1] == pytest.approx(16.3, abs=0.1)  # minlon
         assert bbox[2] == pytest.approx(47.65, abs=0.15)  # maxlat
@@ -114,10 +114,10 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert result["tbox"] == ["2001-01-01", "2018-01-01"]
         # Sierra Nevada is in SE Spain (~-3.6W to -2.6W, ~36.9N to 37.2N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(-3.1, abs=0.6)  # minlon (west)
         assert bbox[3] == pytest.approx(-3.1, abs=0.6)  # maxlon (east)
         assert bbox[0] == pytest.approx(37.0, abs=0.5)  # minlat
@@ -135,10 +135,10 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert result["tbox"] == ["2014-08-21", "2020-09-30"]
         # Italian Alps area (~8.19-8.22E, ~46.12-46.17N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(8.19, abs=0.05)  # minlon
         assert bbox[0] == pytest.approx(46.12, abs=0.05)  # minlat
 
@@ -154,10 +154,10 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert result["tbox"] == ["2022-06-27", "2022-07-30"]
         # Bulgaria/Black Sea (~27.4-27.9E, ~42.3-42.7N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(27.44, abs=0.1)
         assert bbox[0] == pytest.approx(42.31, abs=0.1)
 
@@ -173,11 +173,11 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         # Null end date -> start used as end
         assert result["tbox"] == ["1960-01-01", "1960-01-01"]
         # Moor House is in northern England (~-2.4W, ~54.7N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(-2.4, abs=0.5)  # minlon (west)
         assert bbox[0] == pytest.approx(54.7, abs=0.5)  # minlat
 
@@ -193,10 +193,10 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert result["tbox"] == ["2023-03-23", "2023-03-23"]
         # Schröckalm is in Austria (~14.67E, ~47.53N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(47.53, abs=0.1)
         assert bbox[1] == pytest.approx(14.67, abs=0.1)
 
@@ -212,11 +212,11 @@ class TestDEIMSSDRDatasets:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         # Null end date -> start used as end
         assert result["tbox"] == ["1999-02-28", "1999-02-28"]
         # NE Germany (~13.45-13.88E, ~53.29-53.44N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(13.45, abs=0.1)
         assert bbox[0] == pytest.approx(53.29, abs=0.1)
 
@@ -238,10 +238,10 @@ class TestDEIMSSDRSites:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         # Zobelboden is in Austria (~14.4E, ~47.8N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(14.44, abs=0.1)
         assert bbox[0] == pytest.approx(47.84, abs=0.1)
 
@@ -256,9 +256,9 @@ class TestDEIMSSDRSites:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         # Rosalia is in Austria (~16.28E, ~47.70N)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[1] == pytest.approx(16.28, abs=0.1)
         assert bbox[0] == pytest.approx(47.70, abs=0.1)
 
@@ -273,9 +273,9 @@ class TestDEIMSSDRSites:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         # Algoa Bay is in South Africa (~24.6-26.9E, ~-34.3 to -33.6S)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(-34.0, abs=1.0)  # minlat (southern hemisphere)
         assert bbox[1] == pytest.approx(24.61, abs=0.5)  # minlon
         assert bbox[3] == pytest.approx(26.91, abs=0.5)  # maxlon
@@ -300,7 +300,7 @@ class TestDEIMSSDRIntegration:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
 
     def test_deimssdr_no_metadata_fallback(self):
@@ -316,7 +316,7 @@ class TestDEIMSSDRIntegration:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
 
     def test_deimssdr_metadata_first(self):
@@ -331,7 +331,7 @@ class TestDEIMSSDRIntegration:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_deimssdr_bbox_only(self):
         """Extract only bbox (no tbox)."""
@@ -345,7 +345,7 @@ class TestDEIMSSDRIntegration:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" not in result
 
 
@@ -434,7 +434,7 @@ class TestDEIMSSDRFollow:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" in result
         assert result["followed"]["from"] == "DEIMS-SDR"
         assert result["followed"]["to"] == "Zenodo"
@@ -452,7 +452,7 @@ class TestDEIMSSDRFollow:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" in result
         assert result["followed"]["from"] == "DEIMS-SDR"
         assert result["followed"]["to"] == "PANGAEA"
@@ -470,7 +470,7 @@ class TestDEIMSSDRFollow:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" not in result
 
     def test_deimssdr_follow_unsupported_falls_back(self):
@@ -485,7 +485,7 @@ class TestDEIMSSDRFollow:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" not in result
 
     def test_deimssdr_follow_placeholder_doi_falls_back(self):
@@ -500,5 +500,5 @@ class TestDEIMSSDRFollow:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" not in result

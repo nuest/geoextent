@@ -38,7 +38,7 @@ def run_geoextent_cli(*args):
                 coords = geom["coordinates"][0]
                 xs = [c[0] for c in coords]
                 ys = [c[1] for c in coords]
-                flat["bbox"] = [min(xs), min(ys), max(xs), max(ys)]
+                flat["envelope"] = [min(xs), min(ys), max(xs), max(ys)]
             props = features[0].get("properties", {})
             if "tbox" in props:
                 flat["tbox"] = props["tbox"]
@@ -61,12 +61,11 @@ def test_multiple_files_bbox_extraction():
     )
 
     assert result["format"] == "multiple_files"
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["crs"] == "4326"
+    assert "envelope" in result
+
     # Merged bbox should cover both Münster (Germany) and Barcelona (Spain)
     # Extracted from GeoJSON geometry → [minlon, minlat, maxlon, maxlat] per RFC 7946
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [2.052333387639205, 41.31703852240476, 7.647256851196289, 51.974624029877454],
         abs=tolerance,
     )
@@ -98,13 +97,12 @@ def test_multiple_files_bbox_and_tbox():
     )
 
     assert result["format"] == "multiple_files"
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
-    assert result["crs"] == "4326"
+
     # Merged bbox should cover Germany, Spain, and Netherlands
     # Extracted from GeoJSON geometry → [minlon, minlat, maxlon, maxlat] per RFC 7946
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [2.052333387639205, 41.31703852240476, 7.647256851196289, 53.217222],
         abs=tolerance,
     )
@@ -131,7 +129,7 @@ def test_multiple_files_with_details():
     ]
     assert muenster_details["format"] == "geojson"
     assert muenster_details["geoextent_handler"] == "handle_vector"
-    assert "bbox" in muenster_details
+    assert "envelope" in muenster_details
     assert "tbox" in muenster_details
 
     barcelona_details = result["details"][
@@ -139,7 +137,7 @@ def test_multiple_files_with_details():
     ]
     assert barcelona_details["format"] == "geojson"
     assert barcelona_details["geoextent_handler"] == "handle_vector"
-    assert "bbox" in barcelona_details
+    assert "envelope" in barcelona_details
     assert "tbox" in barcelona_details
 
 
@@ -154,11 +152,11 @@ def test_multiple_files_different_formats():
     )
 
     assert result["format"] == "multiple_files"
-    assert "bbox" in result
-    assert "crs" in result
+    assert "envelope" in result
+
     # Should cover Netherlands, Germany, and Spain
     # Extracted from GeoJSON geometry → [minlon, minlat, maxlon, maxlat] per RFC 7946
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [2.052333387639205, 41.31703852240476, 7.647256851196289, 53.217222],
         abs=tolerance,
     )
@@ -173,7 +171,7 @@ def test_single_file_backward_compatibility():
     # Single file should not have "multiple_files" format
     assert result["format"] == "geojson"
     assert result["geoextent_handler"] == "handle_vector"
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
     assert (
         "details" not in result
@@ -190,7 +188,7 @@ def test_multiple_files_mixed_with_directories():
     )
 
     assert result["format"] == "multiple_files"
-    assert "bbox" in result
+    assert "envelope" in result
 
 
 def test_multiple_files_error_handling():
@@ -204,7 +202,7 @@ def test_multiple_files_error_handling():
     )
 
     # This is more of a regression test to ensure single valid file works
-    assert "bbox" in result
+    assert "envelope" in result
 
 
 # --- Convex hull geometry tests for multiple inputs ---

@@ -589,468 +589,257 @@ def extract_archive(filepath) -> Path:
     return folder_to_extract
 
 
-def _adapt_entry_for_merge(entry):
-    """Adapter: expose ``bbox`` and ``crs`` on an entry that may be canonical.
+def _source_srs(entry):
+    """Build the source ``osr.SpatialReference`` from a canonical entry.
 
-    During the migration from the legacy bbox/crs dict shape to the
-    canonical ``GeospatialExtent`` (see ``geoextent.lib.geospatial_extent``),
-    merge inputs can be a mix of both shapes. Both merge functions iterate
-    over ``metadata.items()`` and reach into ``y["bbox"]``/``y["crs"]``;
-    canonical entries (with ``envelope``/``geometry``, no ``crs``) would
-    crash those reads. This adapter returns a view that always exposes the
-    legacy fields, leaving other entry keys (``tbox``, ``details``, ...)
-    intact.
+    Returns ``None`` when the entry is already in EPSG:4326 (the absence
+    of both ``crs`` and ``crs_wkt`` means "already WGS84"). The returned
+    SRS is set to traditional GIS axis order so transforms produce
+    ``(lon, lat)`` output.
     """
-    if not isinstance(entry, dict):
-        return entry
-    if "envelope" not in entry and "geometry" not in entry:
-        return entry  # already legacy
-
-    from .geospatial_extent import to_canonical, to_legacy
-
-    canonical = to_canonical(entry)
-    if canonical is None:
-        return entry
-    legacy = to_legacy(canonical)
-    view = dict(entry)
-    view.update(legacy)
-    return view
+    crs = entry.get("crs")
+    crs_wkt = entry.get("crs_wkt")
+    if crs is None and crs_wkt is None:
+        return None
+    if crs is not None and str(crs) == str(WGS84_EPSG_ID):
+        return None
+    source = osr.SpatialReference()
+    if crs is not None:
+        source.ImportFromEPSG(int(crs))
+    else:
+        source.ImportFromWkt(crs_wkt)
+    source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    return source
 
 
 def bbox_merge(metadata, origin):
-    """
-    Function purpose: merge bounding boxes
+    """Merge per-file envelopes into a single WGS84 envelope.
 
     Args:
-        metadata: metadata with geoextent extraction from multiple files (dict)
-                 Each file should have a "bbox" field with [minx, miny, maxx, maxy] format
-                 and a "crs" field with CRS identifier
-        origin: folder path or filepath (str)
+        metadata: ``{name: GeospatialExtent}`` from one or more
+            files/resources. Each entry's ``envelope`` is read in the
+            entry's source CRS (``crs`` / ``crs_wkt`` field) and
+            transformed to EPSG:4326 lon/lat before union.
+        origin: folder path or filepath (str), for logging.
 
     Returns:
         Canonical ``GeospatialExtent`` (``envelope`` + ``geometry`` +
         ``convex_hull=False``) in EPSG:4326 lon/lat, or ``None`` when no
-        entry has an identifiable geographic extent. Callers that still
-        need the legacy ``{bbox, crs}`` shape should wrap the result with
-        ``geoextent.lib.geospatial_extent.to_legacy``.
-
-    Note: All coordinates are expected to be in [longitude, latitude] order (GeoJSON standard)
+        entry has an identifiable spatial extent.
     """
+    from .geospatial_extent import make_extent
+
     logger.debug("metadata {}".format(metadata))
-    boxes_extent = []
+    des_crs = osr.SpatialReference()
+    des_crs.ImportFromEPSG(WGS84_EPSG_ID)
+    des_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+
+    multipolygon = ogr.Geometry(ogr.wkbMultiPolygon)
+    multipolygon.AssignSpatialReference(des_crs)
+
     num_files = len(metadata.items())
-    for x, raw_y in metadata.items():
-        y = _adapt_entry_for_merge(raw_y)
-        if isinstance(y, dict):
-            try:
-                # Check if we have EPSG code or WKT definition
-                if "crs" in y:
-                    bbox_extent = [y["bbox"], y["crs"], "epsg"]
-                    boxes_extent.append(bbox_extent)
-                elif "crs_wkt" in y:
-                    bbox_extent = [y["bbox"], y["crs_wkt"], "wkt"]
-                    boxes_extent.append(bbox_extent)
-                else:
-                    logger.debug(
-                        "{} does not have CRS information (neither EPSG nor WKT)".format(
-                            x
-                        )
-                    )
-            except Exception as e:
-                logger.debug(
-                    "{} does not have identifiable geographical extent (CRS+bbox): {}".format(
-                        x, e
-                    )
-                )
-                pass
-    if len(boxes_extent) == 0:
+    num_merged = 0
+    for name, entry in metadata.items():
+        if not isinstance(entry, dict) or "envelope" not in entry:
+            logger.debug("{} has no spatial extent to merge".format(name))
+            continue
+        try:
+            minx, miny, maxx, maxy = entry["envelope"]
+            ring = ogr.Geometry(ogr.wkbLinearRing)
+            ring.AddPoint(minx, miny)
+            ring.AddPoint(maxx, miny)
+            ring.AddPoint(maxx, maxy)
+            ring.AddPoint(minx, maxy)
+            ring.AddPoint(minx, miny)
+            source = _source_srs(entry)
+            if source is not None:
+                ring.Transform(osr.CoordinateTransformation(source, des_crs))
+            polygon = ogr.Geometry(ogr.wkbPolygon)
+            polygon.AddGeometry(ring)
+            multipolygon.AddGeometry(polygon)
+            num_merged += 1
+        except Exception as e:
+            logger.debug("{} could not be merged into envelope: {}".format(name, e))
+
+    if num_merged == 0:
         logger.debug(
-            " ** {} does not have geometries with identifiable geographical extent (CRS+bbox)".format(
+            " ** {} does not have geometries with identifiable geographical extent".format(
                 origin
             )
         )
         return None
-    elif len(boxes_extent) > 0:
 
-        multipolygon = ogr.Geometry(ogr.wkbMultiPolygon)
-        des_crs = ogr.osr.SpatialReference()
-        des_crs.ImportFromEPSG(WGS84_EPSG_ID)
-        # Set traditional GIS axis order (lon, lat) for consistency with GeoJSON
-        des_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-        multipolygon.AssignSpatialReference(des_crs)
-
-        for bbox in boxes_extent:
-
-            try:
-                box = ogr.Geometry(ogr.wkbLinearRing)
-                box.AddPoint(bbox[0][0], bbox[0][1])
-                box.AddPoint(bbox[0][2], bbox[0][1])
-                box.AddPoint(bbox[0][2], bbox[0][3])
-                box.AddPoint(bbox[0][0], bbox[0][3])
-                box.AddPoint(bbox[0][0], bbox[0][1])
-
-                # Check if transformation is needed
-                crs_type = bbox[2]  # "epsg" or "wkt"
-                crs_value = bbox[1]
-
-                needs_transform = False
-                if crs_type == "epsg" and crs_value != str(WGS84_EPSG_ID):
-                    needs_transform = True
-                elif crs_type == "wkt":
-                    needs_transform = True
-
-                if needs_transform:
-                    source = osr.SpatialReference()
-
-                    if crs_type == "epsg":
-                        source.ImportFromEPSG(int(crs_value))
-                    elif crs_type == "wkt":
-                        source.ImportFromWkt(crs_value)
-
-                    # Set traditional GIS axis order for source CRS (x/lon/easting, y/lat/northing)
-                    source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                    transform = osr.CoordinateTransformation(source, des_crs)
-                    box.Transform(transform)
-
-                polygon = ogr.Geometry(ogr.wkbPolygon)
-                polygon.AddGeometry(box)
-                multipolygon.AddGeometry(polygon)
-
-            except Exception as e:
-                logger.debug(
-                    "Error extracting geographic extent. CRS {} ({}) may be invalid. Error: {}".format(
-                        bbox[1], crs_type, e
-                    )
-                )
-                continue
-
-        num_geo_files = multipolygon.GetGeometryCount() / 4
-        if num_geo_files > 0:
-            logger.debug(
-                "{} contains {} geometries out of {} with identifiable geographic extent".format(
-                    origin, int(num_geo_files), num_files
-                )
-            )
-            env = multipolygon.GetEnvelope()
-            from .geospatial_extent import make_extent
-
-            return make_extent(
-                envelope=[env[0], env[2], env[1], env[3]],
-                convex_hull=False,
-            )
-        logger.debug(
-            " {} does not have geometries with identifiable geographical extent (CRS+bbox)".format(
-                origin
-            )
+    logger.debug(
+        "{} contains {} geometries out of {} with identifiable geographic extent".format(
+            origin, num_merged, num_files
         )
-    return None
+    )
+    env = multipolygon.GetEnvelope()
+    return make_extent(
+        envelope=[env[0], env[2], env[1], env[3]],
+        convex_hull=False,
+    )
+
+
+def _ring_polygon(coords):
+    """Build an ``ogr.Geometry`` Polygon from a list of ``[x, y]`` vertices.
+
+    Degenerate inputs (1 point, or 2 colinear points) are inflated by
+    :data:`~geoextent.lib.geospatial_extent.DEGENERATE_HULL_EPSILON` into a
+    tiny rectangle so OGR's union and convex-hull operations succeed; the
+    rectangle is invisible in the merged hull when combined with
+    non-degenerate peers.
+    """
+    from .geospatial_extent import DEGENERATE_HULL_EPSILON
+
+    epsilon = DEGENERATE_HULL_EPSILON
+    ring = ogr.Geometry(ogr.wkbLinearRing)
+
+    if len(coords) == 1:
+        x, y = coords[0]
+        ring.AddPoint(x - epsilon, y - epsilon)
+        ring.AddPoint(x + epsilon, y - epsilon)
+        ring.AddPoint(x + epsilon, y + epsilon)
+        ring.AddPoint(x - epsilon, y + epsilon)
+        ring.AddPoint(x - epsilon, y - epsilon)
+    elif len(coords) == 2:
+        (x1, y1), (x2, y2) = coords
+        if x1 == x2 and y1 == y2:
+            ring.AddPoint(x1 - epsilon, y1 - epsilon)
+            ring.AddPoint(x1 + epsilon, y1 - epsilon)
+            ring.AddPoint(x1 + epsilon, y1 + epsilon)
+            ring.AddPoint(x1 - epsilon, y1 + epsilon)
+            ring.AddPoint(x1 - epsilon, y1 - epsilon)
+        else:
+            dx, dy = x2 - x1, y2 - y1
+            length = (dx * dx + dy * dy) ** 0.5 or 1.0
+            nx, ny = -dy / length * epsilon, dx / length * epsilon
+            ring.AddPoint(x1 + nx, y1 + ny)
+            ring.AddPoint(x2 + nx, y2 + ny)
+            ring.AddPoint(x2 - nx, y2 - ny)
+            ring.AddPoint(x1 - nx, y1 - ny)
+            ring.AddPoint(x1 + nx, y1 + ny)
+    else:
+        for coord in coords:
+            ring.AddPoint(coord[0], coord[1])
+        if coords[0] != coords[-1]:
+            ring.AddPoint(coords[0][0], coords[0][1])
+
+    polygon = ogr.Geometry(ogr.wkbPolygon)
+    polygon.AddGeometry(ring)
+    return polygon
 
 
 def convex_hull_merge(metadata, origin):
-    """
-    Function purpose: merge convex hulls by creating a convex hull from all individual geometries
+    """Merge per-file geometries into a single WGS84 convex hull.
 
     Args:
-        metadata: metadata with geoextent extraction from multiple files (dict)
-                 Each file should have:
-                 - "bbox" field: either [minx, miny, maxx, maxy] or coordinate array
-                 - "crs" field: CRS identifier
-                 - "convex_hull" field: True if convex hull data is available
-        origin: folder path or filepath (str)
+        metadata: ``{name: GeospatialExtent}`` from one or more files.
+            Each entry's ``geometry`` (when ``convex_hull=True``) or
+            envelope-derived rectangle (otherwise) is transformed to
+            EPSG:4326 lon/lat and then unioned. The convex hull of the
+            union is the merged result.
+        origin: folder path or filepath (str), for logging.
 
     Returns:
-        Canonical ``GeospatialExtent`` (``envelope`` + ``geometry`` Polygon +
+        Canonical ``GeospatialExtent`` (``geometry`` Polygon +
         ``convex_hull=True``) in EPSG:4326 lon/lat. Falls back to
-        ``bbox_merge`` (still returning canonical, with
-        ``convex_hull=False``) when the convex hull cannot be calculated.
-        ``None`` when no entry has an identifiable geographic extent.
-        Callers that need the legacy ``{bbox, crs}`` shape should wrap the
-        result with ``geoextent.lib.geospatial_extent.to_legacy``.
-
-    Note: All coordinates are expected to be in [longitude, latitude] order (GeoJSON standard)
+        ``bbox_merge`` (returning ``convex_hull=False``) when the hull
+        cannot be calculated. ``None`` when no entry has an identifiable
+        spatial extent.
     """
+    from .geospatial_extent import _close_ring, make_extent
+
     logger.debug("convex hull metadata {}".format(metadata))
+    des_crs = osr.SpatialReference()
+    des_crs.ImportFromEPSG(WGS84_EPSG_ID)
+    des_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+
     geometries = []
-    num_files = len(metadata.items())
+    for name, entry in metadata.items():
+        if not isinstance(entry, dict) or (
+            "envelope" not in entry and "geometry" not in entry
+        ):
+            continue
+        try:
+            if entry.get("convex_hull") and "geometry" in entry:
+                ring_coords = entry["geometry"]["coordinates"][0]
+            else:
+                minx, miny, maxx, maxy = entry["envelope"]
+                ring_coords = [
+                    [minx, miny],
+                    [maxx, miny],
+                    [maxx, maxy],
+                    [minx, maxy],
+                    [minx, miny],
+                ]
+            polygon = _ring_polygon(ring_coords)
+            source = _source_srs(entry)
+            if source is not None:
+                polygon.Transform(osr.CoordinateTransformation(source, des_crs))
+            geometries.append(polygon)
+        except Exception as e:
+            logger.debug(
+                "{} could not be added to convex-hull merge: {}".format(name, e)
+            )
 
-    for x, raw_y in metadata.items():
-        y = _adapt_entry_for_merge(raw_y)
-        if isinstance(y, dict):
-            try:
-                if "convex_hull" in y and "bbox" in y and "crs" in y:
-                    # If we have an existing convex hull geometry from the vector handler, use it
-                    bbox = y["bbox"]
-                    crs = y["crs"]
-
-                    # Check if bbox contains actual convex hull coordinates
-                    if (
-                        isinstance(bbox, dict)
-                        and bbox.get("type") == "Polygon"
-                        and "coordinates" in bbox
-                    ):
-                        # This is GeoJSON polygon format with actual convex hull geometry data
-                        coords = bbox["coordinates"][0]  # Get the outer ring
-
-                        # Create a polygon from the convex hull coordinates
-                        ring = ogr.Geometry(ogr.wkbLinearRing)
-                        for coord in coords:
-                            ring.AddPoint(coord[0], coord[1])
-
-                        polygon = ogr.Geometry(ogr.wkbPolygon)
-                        polygon.AddGeometry(ring)
-                    elif (
-                        isinstance(bbox, list)
-                        and len(bbox) >= 2
-                        and isinstance(bbox[0], list)
-                    ):
-                        # Vertex-list convex hull (typically from handle_text /
-                        # NER, where 2 places ⇒ 2-vertex line, 3+ places ⇒
-                        # polygon ring). The original code only handled
-                        # ``len(bbox) > 4``; 2- and 3- and 4-vertex hulls fell
-                        # through to the catch-all ``continue`` and silently
-                        # dropped the geometry, so a merge of
-                        # ``--text "Denmark to Belgium"`` + a 2-place text
-                        # file produced no merged bbox at all. Promote
-                        # degenerate hulls (point/line) to thin rectangles so
-                        # they survive the union with peer geometries.
-                        epsilon = 1e-10
-                        box = ogr.Geometry(ogr.wkbLinearRing)
-                        if len(bbox) == 2:
-                            (x1, y1), (x2, y2) = bbox[0], bbox[1]
-                            if x1 == x2 and y1 == y2:
-                                # Two identical points — treat as a single
-                                # point hull.
-                                box.AddPoint(x1 - epsilon, y1 - epsilon)
-                                box.AddPoint(x1 + epsilon, y1 - epsilon)
-                                box.AddPoint(x1 + epsilon, y1 + epsilon)
-                                box.AddPoint(x1 - epsilon, y1 + epsilon)
-                                box.AddPoint(x1 - epsilon, y1 - epsilon)
-                            else:
-                                # Line segment hull — thin rectangle around it
-                                # so OGR's union has a valid 2D geometry.
-                                # Offset perpendicular to the segment.
-                                dx, dy = x2 - x1, y2 - y1
-                                length = (dx * dx + dy * dy) ** 0.5 or 1.0
-                                nx, ny = -dy / length * epsilon, dx / length * epsilon
-                                box.AddPoint(x1 + nx, y1 + ny)
-                                box.AddPoint(x2 + nx, y2 + ny)
-                                box.AddPoint(x2 - nx, y2 - ny)
-                                box.AddPoint(x1 - nx, y1 - ny)
-                                box.AddPoint(x1 + nx, y1 + ny)  # close ring
-                        else:
-                            # 3+ vertices — proper polygon ring. The last
-                            # vertex may or may not equal the first (closed
-                            # ring); AddPoint handles either.
-                            for coord in bbox:
-                                box.AddPoint(coord[0], coord[1])
-                            # Ensure the ring closes.
-                            if bbox[0] != bbox[-1]:
-                                box.AddPoint(bbox[0][0], bbox[0][1])
-                        polygon = ogr.Geometry(ogr.wkbPolygon)
-                        polygon.AddGeometry(box)
-                    elif (
-                        isinstance(bbox, list)
-                        and len(bbox) == 1
-                        and isinstance(bbox[0], list)
-                        and len(bbox[0]) == 2
-                    ):
-                        # This is a single point coordinate [[x, y]]
-                        x, y = bbox[0]
-                        epsilon = 1e-10  # Small value to avoid degenerate polygon
-                        box = ogr.Geometry(ogr.wkbLinearRing)
-                        box.AddPoint(x - epsilon, y - epsilon)
-                        box.AddPoint(x + epsilon, y - epsilon)
-                        box.AddPoint(x + epsilon, y + epsilon)
-                        box.AddPoint(x - epsilon, y + epsilon)
-                        box.AddPoint(x - epsilon, y - epsilon)  # close ring
-
-                        polygon = ogr.Geometry(ogr.wkbPolygon)
-                        polygon.AddGeometry(box)
-                    elif isinstance(bbox, list) and len(bbox) == 4:
-                        # This is a regular bounding box [minx, miny, maxx, maxy] - create rectangle
-                        min_x, min_y, max_x, max_y = bbox
-
-                        # Check for degenerate cases
-                        if min_x == max_x and min_y == max_y:
-                            # Point data - create a very small rectangle around the point
-                            epsilon = 1e-10  # Small value to avoid degenerate polygon
-                            box = ogr.Geometry(ogr.wkbLinearRing)
-                            box.AddPoint(min_x - epsilon, min_y - epsilon)
-                            box.AddPoint(min_x + epsilon, min_y - epsilon)
-                            box.AddPoint(min_x + epsilon, min_y + epsilon)
-                            box.AddPoint(min_x - epsilon, min_y + epsilon)
-                            box.AddPoint(min_x - epsilon, min_y - epsilon)  # close ring
-                        elif min_x == max_x or min_y == max_y:
-                            # Line data - create a thin rectangle
-                            epsilon = 1e-10
-                            if min_x == max_x:
-                                # vertical line
-                                box = ogr.Geometry(ogr.wkbLinearRing)
-                                box.AddPoint(min_x - epsilon, min_y)
-                                box.AddPoint(min_x + epsilon, min_y)
-                                box.AddPoint(min_x + epsilon, max_y)
-                                box.AddPoint(min_x - epsilon, max_y)
-                                box.AddPoint(min_x - epsilon, min_y)  # close ring
-                            else:
-                                # horizontal line
-                                box = ogr.Geometry(ogr.wkbLinearRing)
-                                box.AddPoint(min_x, min_y - epsilon)
-                                box.AddPoint(max_x, min_y - epsilon)
-                                box.AddPoint(max_x, min_y + epsilon)
-                                box.AddPoint(min_x, min_y + epsilon)
-                                box.AddPoint(min_x, min_y - epsilon)  # close ring
-                        else:
-                            # Normal rectangle
-                            box = ogr.Geometry(ogr.wkbLinearRing)
-                            box.AddPoint(min_x, min_y)  # min_x, min_y
-                            box.AddPoint(max_x, min_y)  # max_x, min_y
-                            box.AddPoint(max_x, max_y)  # max_x, max_y
-                            box.AddPoint(min_x, max_y)  # min_x, max_y
-                            box.AddPoint(min_x, min_y)  # close ring
-
-                        polygon = ogr.Geometry(ogr.wkbPolygon)
-                        polygon.AddGeometry(box)
-                    else:
-                        # Skip invalid bbox formats (empty lists, etc.)
-                        continue
-
-                    # Transform to WGS84 if necessary
-                    if crs != str(WGS84_EPSG_ID):
-                        source = osr.SpatialReference()
-                        source.ImportFromEPSG(int(crs))
-                        # Set traditional GIS axis order for source CRS (x/lon/easting, y/lat/northing)
-                        source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        des_crs = osr.SpatialReference()
-                        des_crs.ImportFromEPSG(WGS84_EPSG_ID)
-                        # Set traditional GIS axis order (lon, lat) for consistency with GeoJSON
-                        des_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        transform = osr.CoordinateTransformation(source, des_crs)
-                        polygon.Transform(transform)
-
-                    geometries.append(polygon)
-                elif "bbox" in y and "crs" in y:
-                    # Fallback to bbox if no convex hull flag
-                    bbox = y["bbox"]
-                    crs = y["crs"]
-
-                    # Create a polygon from the bounding box
-                    box = ogr.Geometry(ogr.wkbLinearRing)
-                    box.AddPoint(bbox[0], bbox[1])
-                    box.AddPoint(bbox[2], bbox[1])
-                    box.AddPoint(bbox[2], bbox[3])
-                    box.AddPoint(bbox[0], bbox[3])
-                    box.AddPoint(bbox[0], bbox[1])
-
-                    polygon = ogr.Geometry(ogr.wkbPolygon)
-                    polygon.AddGeometry(box)
-
-                    # Transform to WGS84 if necessary
-                    if crs != str(WGS84_EPSG_ID):
-                        source = osr.SpatialReference()
-                        source.ImportFromEPSG(int(crs))
-                        # Set traditional GIS axis order for source CRS (x/lon/easting, y/lat/northing)
-                        source.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        des_crs = osr.SpatialReference()
-                        des_crs.ImportFromEPSG(WGS84_EPSG_ID)
-                        # Set traditional GIS axis order (lon, lat) for consistency with GeoJSON
-                        des_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-                        transform = osr.CoordinateTransformation(source, des_crs)
-                        polygon.Transform(transform)
-
-                    geometries.append(polygon)
-            except Exception as e:
-                logger.debug(
-                    "{} does not have identifiable geographical extent for convex hull: {}".format(
-                        x, e
-                    )
-                )
-                pass
-
-    if len(geometries) == 0:
+    if not geometries:
         logger.debug(
             " ** {} does not have geometries with identifiable geographical extent for convex hull".format(
                 origin
             )
         )
         return None
-    elif len(geometries) > 0:
-        try:
-            # Create a geometry collection from all geometries
-            geom_collection = ogr.Geometry(ogr.wkbGeometryCollection)
-            for geom in geometries:
-                geom_collection.AddGeometry(geom)
 
-            # Calculate convex hull of all geometries together
-            convex_hull = geom_collection.ConvexHull()
-
-            if convex_hull is None:
-                logger.warning(
-                    "Could not calculate convex hull for merged geometries from {} - "
-                    "insufficient data points or collinear coordinates. Falling back to bounding box.".format(
-                        origin
-                    )
-                )
-                # Fall back to regular bounding box merge
-                return bbox_merge(metadata, origin)
-
-            # Extract the actual convex hull coordinates for the merged result
-            convex_hull_coords = []
-
-            # Handle all polygon variants (2D, 3D, measured, etc.)
-            geometry_type = convex_hull.GetGeometryType()
-
-            # Check if it's a polygon (including 2.5D, 3D variants)
-            if geometry_type in [
-                ogr.wkbPolygon,
-                ogr.wkbPolygon25D,
-                ogr.wkbPolygonM,
-                ogr.wkbPolygonZM,
-            ]:
-                # Get the exterior ring
-                ring = convex_hull.GetGeometryRef(0)
-                if ring is not None:
-                    point_count = ring.GetPointCount()
-                    for i in range(point_count):
-                        x, y, z = ring.GetPoint(i)
-                        convex_hull_coords.append([x, y])
-            else:
-                # Flatten the geometry type to handle 2.5D variants
-                base_geometry_type = ogr.Geometry.wkbFlatten(geometry_type)
-
-                if base_geometry_type == ogr.wkbPolygon:
-                    # Get the exterior ring
-                    ring = convex_hull.GetGeometryRef(0)
-                    if ring is not None:
-                        point_count = ring.GetPointCount()
-                        for i in range(point_count):
-                            x, y, z = ring.GetPoint(i)
-                            convex_hull_coords.append([x, y])
-
-            from .geospatial_extent import _close_ring, make_extent
-
-            logger.debug(
-                "{} contains {} geometries with convex hull merged".format(
-                    origin, len(geometries)
-                )
-            )
-            return make_extent(
-                geometry={
-                    "type": "Polygon",
-                    "coordinates": [_close_ring(convex_hull_coords)],
-                },
-                convex_hull=True,
-            )
-
-        except Exception as e:
+    try:
+        geom_collection = ogr.Geometry(ogr.wkbGeometryCollection)
+        for geom in geometries:
+            geom_collection.AddGeometry(geom)
+        convex_hull = geom_collection.ConvexHull()
+        if convex_hull is None:
             logger.warning(
-                "Error calculating merged convex hull for {}: {}. Falling back to bounding box.".format(
-                    origin, e
+                "Could not calculate convex hull for merged geometries from {} - "
+                "insufficient data points or collinear coordinates. Falling back to bounding box.".format(
+                    origin
                 )
             )
-            # Fall back to regular bounding box merge
             return bbox_merge(metadata, origin)
 
-    return None
+        base_type = ogr.GT_Flatten(convex_hull.GetGeometryType())
+        if base_type != ogr.wkbPolygon:
+            logger.debug(
+                "Merged convex hull from {} is not a polygon (type {}); falling back".format(
+                    origin, base_type
+                )
+            )
+            return bbox_merge(metadata, origin)
+
+        ring = convex_hull.GetGeometryRef(0)
+        convex_hull_coords = []
+        if ring is not None:
+            for i in range(ring.GetPointCount()):
+                x, y, _z = ring.GetPoint(i)
+                convex_hull_coords.append([x, y])
+
+        logger.debug(
+            "{} contains {} geometries with convex hull merged".format(
+                origin, len(geometries)
+            )
+        )
+        return make_extent(
+            geometry={
+                "type": "Polygon",
+                "coordinates": [_close_ring(convex_hull_coords)],
+            },
+            convex_hull=True,
+        )
+    except Exception as e:
+        logger.warning(
+            "Error calculating merged convex hull for {}: {}. Falling back to bounding box.".format(
+                origin, e
+            )
+        )
+        return bbox_merge(metadata, origin)
 
 
 def tbox_merge(metadata, path, time_format=None):
@@ -1355,91 +1144,51 @@ def path_output(path):
     return absolute_file_path
 
 
-def _swap_to_geojson_order(bbox):
-    """Swap coordinates from EPSG:4326 native [lat, lon] back to GeoJSON [lon, lat] (RFC 7946).
+def _swap_to_geojson_order(geom):
+    """Swap a canonical geometry from EPSG:4326 native ``[lat, lon]`` back to
+    GeoJSON ``[lon, lat]`` (RFC 7946).
 
-    Handles all bbox formats: simple list, coordinate pair list, GeoJSON Polygon dict.
+    Accepts a GeoJSON Polygon dict (the only shape internal callers pass).
+    Other inputs are returned unchanged so the helper composes safely with
+    optional fields.
     """
-    if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
+    if isinstance(geom, dict) and geom.get("type") == "Polygon":
         new_coords = []
-        for ring in bbox.get("coordinates", []):
+        for ring in geom.get("coordinates", []):
             new_coords.append([[coord[1], coord[0]] for coord in ring])
         return {"type": "Polygon", "coordinates": new_coords}
-    elif isinstance(bbox, list) and len(bbox) > 0:
-        if isinstance(bbox[0], list):
-            return [[coord[1], coord[0]] for coord in bbox]
-        elif len(bbox) == 4:
-            return [bbox[1], bbox[0], bbox[3], bbox[2]]
-        elif len(bbox) == 2:
-            return [bbox[1], bbox[0]]
-    return bbox
+    return geom
 
 
-def is_geometry_a_point(bbox, is_convex_hull=False, tolerance=1e-6):
+def is_geometry_a_point(geom, tolerance=1e-6):
+    """Detect a degenerate point extent.
+
+    Accepts canonical inputs only:
+      - GeoJSON Polygon dict (`{"type": "Polygon", "coordinates": [[...]]}`)
+      - 4-tuple envelope (`[minx, miny, maxx, maxy]`)
+
+    Returns ``(is_point, [x, y] | None)``. A polygon collapses to a point when
+    every ring vertex agrees within ``tolerance``; an envelope collapses when
+    min and max agree on both axes.
     """
-    Determine if a geometry is actually a point (all coordinates are the same within tolerance)
-
-    Args:
-        bbox: Bounding box or coordinates in various formats
-        is_convex_hull: Whether this is a convex hull geometry
-        tolerance: Tolerance for coordinate comparison (default 1e-6)
-
-    Returns:
-        tuple: (is_point, point_coords) where is_point is bool and point_coords is [x, y] or None
-    """
-    if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-        # GeoJSON polygon format - check if all coordinates are the same
+    if isinstance(geom, dict) and geom.get("type") == "Polygon":
         try:
-            coords = bbox["coordinates"][0]  # Get outer ring
-            if len(coords) < 2:
-                return False, None
-
-            # Check if all coordinates are the same within tolerance
-            first_coord = coords[0]
-            for coord in coords[1:]:
-                if (
-                    abs(coord[0] - first_coord[0]) > tolerance
-                    or abs(coord[1] - first_coord[1]) > tolerance
-                ):
-                    return False, None
-
-            return True, first_coord[:2]  # Return just [x, y]
+            coords = geom["coordinates"][0]
         except (KeyError, IndexError, TypeError):
             return False, None
-
-    elif (
-        is_convex_hull
-        and isinstance(bbox, list)
-        and len(bbox) > 0
-        and isinstance(bbox[0], list)
-    ):
-        # Convex hull coordinates format - check if all points are the same
-        try:
-            if len(bbox) < 2:
+        if len(coords) < 2:
+            return False, None
+        first = coords[0]
+        for c in coords[1:]:
+            if abs(c[0] - first[0]) > tolerance or abs(c[1] - first[1]) > tolerance:
                 return False, None
+        return True, list(first[:2])
 
-            first_coord = bbox[0]
-            for coord in bbox[1:]:
-                if (
-                    abs(coord[0] - first_coord[0]) > tolerance
-                    or abs(coord[1] - first_coord[1]) > tolerance
-                ):
-                    return False, None
-
-            return True, first_coord[:2]  # Return just [x, y]
-        except (IndexError, TypeError):
-            return False, None
-
-    elif isinstance(bbox, list) and len(bbox) == 4:
-        # Regular bounding box [minx, miny, maxx, maxy]
-        try:
-            minx, miny, maxx, maxy = bbox
-            if abs(minx - maxx) <= tolerance and abs(miny - maxy) <= tolerance:
-                # All coordinates are the same within tolerance - it's a point
-                return True, [minx, miny]
-            return False, None
-        except (ValueError, TypeError):
-            return False, None
+    if isinstance(geom, list) and len(geom) == 4:
+        minx, miny, maxx, maxy = geom
+        if abs(minx - maxx) <= tolerance and abs(miny - maxy) <= tolerance:
+            return True, [minx, miny]
+        return False, None
 
     return False, None
 
@@ -1483,7 +1232,10 @@ def create_extraction_metadata(inputs, version, output_data=None):
                             1
                             for subdetail in detail["details"].values()
                             if isinstance(subdetail, dict)
-                            and subdetail.get("bbox") is not None
+                            and (
+                                subdetail.get("envelope") is not None
+                                or subdetail.get("geometry") is not None
+                            )
                         )
                         # Use tracked file_size_bytes from nested files
                         for subdetail in detail["details"].values():
@@ -1495,7 +1247,10 @@ def create_extraction_metadata(inputs, version, output_data=None):
                     else:
                         # This is a single file result
                         total_files += 1
-                        if detail.get("bbox") is not None:
+                        if (
+                            detail.get("envelope") is not None
+                            or detail.get("geometry") is not None
+                        ):
                             files_with_extent += 1
                         # Use tracked file_size_bytes
                         if "file_size_bytes" in detail:
@@ -1506,7 +1261,14 @@ def create_extraction_metadata(inputs, version, output_data=None):
         else:
             # Single file case
             stats["files_processed"] = 1
-            stats["files_with_extent"] = 1 if output_data.get("bbox") is not None else 0
+            stats["files_with_extent"] = (
+                1
+                if (
+                    output_data.get("envelope") is not None
+                    or output_data.get("geometry") is not None
+                )
+                else 0
+            )
             # Use tracked file_size_bytes from output_data
             if "file_size_bytes" in output_data:
                 total_size_bytes = output_data["file_size_bytes"]
@@ -1541,57 +1303,53 @@ def create_geojson_feature_collection(
     Returns:
         Dict containing a GeoJSON FeatureCollection with a single Feature
     """
-    if not extent_output or not extent_output.get("bbox"):
+    if not extent_output:
+        return extent_output
+    geometry = extent_output.get("geometry")
+    envelope = extent_output.get("envelope")
+    if geometry is None and envelope is None:
         return extent_output
 
-    bbox = extent_output.get("bbox")
     is_convex_hull = extent_output.get("convex_hull", False)
 
-    # If input is in native EPSG:4326 order [lat, lon], swap back to [lon, lat] for GeoJSON
-    if native_order:
-        bbox = _swap_to_geojson_order(bbox)
-
-    # Check if the geometry is actually a point
-    is_point, point_coords = is_geometry_a_point(bbox, is_convex_hull)
-
-    if is_point and point_coords:
-        # Log warning that we're creating a point geometry instead of requested polygon
-        if is_convex_hull:
-            logger.warning(
-                f"Geometry at {point_coords} is a single point, creating Point geometry instead of convex hull"
-            )
-        else:
-            logger.warning(
-                f"Geometry at {point_coords} is a single point, creating Point geometry instead of bounding box"
-            )
-
-        # Create Point geometry
-        geom = {"type": "Point", "coordinates": point_coords}
+    # Build a working geometry (Polygon) in internal lon/lat order; swap at end if requested.
+    if geometry is not None:
+        geom = geometry
     else:
-        # Convert bbox to GeoJSON geometry format (existing logic)
-        if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-            # Already in GeoJSON format
-            geom = bbox
-        elif (
-            is_convex_hull
-            and isinstance(bbox, list)
-            and len(bbox) > 0
-            and isinstance(bbox[0], list)
-        ):
-            # Handle convex hull coordinates (array of [x,y] points)
-            geom = convex_hull_coords_to_geojson(bbox)
-        elif isinstance(bbox, list) and len(bbox) == 4:
-            # Handle regular bounding box [min_x, min_y, max_x, max_y]
-            geom = bbox_to_geojson(bbox)
-        else:
-            # Fallback: return original output if bbox format is not recognized
-            return extent_output
+        geom = {
+            "type": "Polygon",
+            "coordinates": [
+                [
+                    [envelope[0], envelope[1]],
+                    [envelope[2], envelope[1]],
+                    [envelope[2], envelope[3]],
+                    [envelope[0], envelope[3]],
+                    [envelope[0], envelope[1]],
+                ]
+            ],
+        }
+
+    if native_order:
+        # Geometry is in EPSG:4326 native [lat, lon] order (post _swap_coordinate_order);
+        # GeoJSON requires [lon, lat] so swap back.
+        geom = _swap_to_geojson_order(geom)
+
+    # Detect degenerate point geometry (collapsed envelope / single-point ring).
+    # Uses a tolerance so the epsilon-inflated rectangles ``convex_hull_merge``
+    # emits for point inputs (1e-10 degrees per side) still classify as points.
+    is_point, point_coords = is_geometry_a_point(geom, tolerance=1e-6)
+    if is_point:
+        point = list(point_coords)
+        kind = "convex hull" if is_convex_hull else "bounding box"
+        logger.warning(
+            f"Geometry at {point} is a single point, creating Point geometry instead of {kind}"
+        )
+        geom = {"type": "Point", "coordinates": point}
 
     # Properties that should go to geoextent_extraction instead of feature properties
     extraction_props = [
         "format",
         "geoextent_handler",
-        "crs",
         "convex_hull",
         "file_size_bytes",
     ]
@@ -1603,34 +1361,27 @@ def create_geojson_feature_collection(
     if "placename" in extent_output:
         properties["placename"] = extent_output["placename"]
 
-    # Add any other properties that are not extraction metadata
+    # Add any other properties that are not extraction metadata or canonical extent fields
+    _excluded = {"envelope", "geometry", "details", "placename"} | set(extraction_props)
     for key, value in extent_output.items():
-        if key not in ["bbox", "details"] + extraction_props and key != "placename":
+        if key not in _excluded:
             properties[key] = value
 
-    # Create the Feature with minimal properties
     feature = {"type": "Feature", "geometry": geom, "properties": properties}
-
-    # Create the FeatureCollection
     feature_collection = {"type": "FeatureCollection", "features": [feature]}
 
-    # Add details as a separate property if present (for directory/multiple file processing)
     if "details" in extent_output:
         feature_collection["details"] = extent_output["details"]
 
-    # Add or enhance extraction metadata if provided
     if extraction_metadata is not None:
-        # Add extraction-specific properties to metadata
         if "format" in extent_output:
             extraction_metadata["format"] = extent_output["format"]
         if "geoextent_handler" in extent_output:
             extraction_metadata["geoextent_handler"] = extent_output[
                 "geoextent_handler"
             ]
-        if "crs" in extent_output:
-            extraction_metadata["crs"] = extent_output["crs"]
+        # No crs field in canonical public output — geoextent always emits EPSG:4326.
 
-        # Add extent_type
         if is_point:
             extraction_metadata["extent_type"] = "point"
         else:
@@ -1664,50 +1415,39 @@ def format_extent_output(
     if not extent_output:
         return extent_output
 
+    has_spatial = (
+        extent_output.get("geometry") is not None
+        or extent_output.get("envelope") is not None
+    )
+
     # For GeoJSON format, create a proper FeatureCollection
-    if output_format.lower() == "geojson" and extent_output.get("bbox"):
+    if output_format.lower() == "geojson" and has_spatial:
         return create_geojson_feature_collection(
             extent_output, extraction_metadata, native_order=native_order
         )
 
-    # For other formats or when no bbox present, use the original logic
-    if not extent_output.get("bbox"):
+    # For other formats or when no spatial extent present, use the original logic
+    if not has_spatial:
         return extent_output
 
     # Work with a copy to avoid modifying the original
     formatted_output = extent_output.copy()
-
-    bbox = extent_output.get("bbox")
     is_convex_hull = extent_output.get("convex_hull", False)
+    geometry = extent_output.get("geometry")
+    envelope = extent_output.get("envelope")
 
-    if bbox:
-        if (
-            is_convex_hull
-            and isinstance(bbox, list)
-            and len(bbox) > 0
-            and isinstance(bbox[0], list)
-        ):
-            # Handle convex hull coordinates (array of [x,y] points)
+    if output_format.lower() in ("wkt", "wkb"):
+        if is_convex_hull and geometry is not None:
+            coords = geometry["coordinates"][0]
             if output_format.lower() == "wkt":
-                formatted_output["bbox"] = convex_hull_coords_to_wkt(bbox)
-            elif output_format.lower() == "wkb":
-                formatted_output["bbox"] = convex_hull_coords_to_wkb(bbox)
-        elif isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-            # Handle GeoJSON polygon format (from convex hull)
+                formatted_output["geometry"] = convex_hull_coords_to_wkt(coords)
+            else:
+                formatted_output["geometry"] = convex_hull_coords_to_wkb(coords)
+        elif envelope is not None and len(envelope) == 4:
             if output_format.lower() == "wkt":
-                # Convert GeoJSON polygon coordinates to WKT
-                coords = bbox["coordinates"][0]
-                formatted_output["bbox"] = convex_hull_coords_to_wkt(coords)
-            elif output_format.lower() == "wkb":
-                # Convert GeoJSON polygon coordinates to WKB
-                coords = bbox["coordinates"][0]
-                formatted_output["bbox"] = convex_hull_coords_to_wkb(coords)
-        elif isinstance(bbox, list) and len(bbox) == 4:
-            # Handle regular bounding box [min_x, min_y, max_x, max_y]
-            if output_format.lower() == "wkt":
-                formatted_output["bbox"] = bbox_to_wkt(bbox)
-            elif output_format.lower() == "wkb":
-                formatted_output["bbox"] = bbox_to_wkb(bbox)
+                formatted_output["geometry"] = bbox_to_wkt(envelope)
+            else:
+                formatted_output["geometry"] = bbox_to_wkb(envelope)
 
     # Handle details if present (for directories/multiple files)
     if "details" in formatted_output and isinstance(formatted_output["details"], dict):
@@ -1766,32 +1506,6 @@ def bbox_to_wkb(bbox):
         if geom:
             return geom.ExportToWkb(ogr.wkbNDR).hex().upper()
     return None
-
-
-def bbox_to_geojson(bbox):
-    """
-    Convert bounding box coordinates to GeoJSON Polygon format
-
-    Caller must ensure bbox is in [minlon, minlat, maxlon, maxlat] order
-    so that GeoJSON coordinates follow RFC 7946 [longitude, latitude] convention.
-
-    Args:
-        bbox: List of 4 coordinates [minlon, minlat, maxlon, maxlat] (WGS84)
-
-    Returns:
-        Dict containing GeoJSON Polygon with [lon, lat] coordinates per RFC 7946
-    """
-    if not bbox or len(bbox) != 4:
-        return None
-
-    minx, miny, maxx, maxy = bbox
-
-    # Create a polygon from the bounding box (GeoJSON format: [longitude, latitude])
-    coordinates = [
-        [[minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]]
-    ]
-
-    return {"type": "Polygon", "coordinates": coordinates}
 
 
 def geojson_to_bbox(geojson_geom):
@@ -1933,27 +1647,6 @@ def convex_hull_coords_to_wkb(coords):
     except Exception as e:
         logger.debug(f"Error converting convex hull coords to WKB: {e}")
         return None
-
-
-def convex_hull_coords_to_geojson(coords):
-    """
-    Convert convex hull coordinates to GeoJSON Polygon format
-
-    Args:
-        coords: List of [x,y] coordinate pairs representing convex hull vertices
-
-    Returns:
-        Dict containing GeoJSON polygon representation
-    """
-    if not coords or len(coords) < 3:
-        return None
-
-    # Ensure the polygon is closed (first and last points should be the same)
-    coordinates = coords[:]
-    if coordinates[0] != coordinates[-1]:
-        coordinates.append(coordinates[0])
-
-    return {"type": "Polygon", "coordinates": [coordinates]}
 
 
 def parse_download_size(size_string):
@@ -2231,7 +1924,9 @@ def generate_geojsonio_url(
         ``raise_on_error=False``).
     """
 
-    if not extent_output or not extent_output.get("bbox"):
+    if not extent_output or (
+        not extent_output.get("geometry") and not extent_output.get("envelope")
+    ):
         return None
 
     # Force conversion to GeoJSON format for geojsonio URL generation
@@ -2291,74 +1986,5 @@ def generate_geojsonio_url(
                 ) from e
             return None
 
-    # Fallback to original logic for cases where format_extent_output doesn't return FeatureCollection
-    bbox = extent_output.get("bbox")
-    is_convex_hull = extent_output.get("convex_hull", False)
-
-    # Swap back to [lon, lat] for GeoJSON if input is in native [lat, lon] order
-    if native_order:
-        bbox = _swap_to_geojson_order(bbox)
-
-    # Convert bbox to GeoJSON format
-    if (
-        is_convex_hull
-        and isinstance(bbox, list)
-        and len(bbox) > 0
-        and isinstance(bbox[0], list)
-    ):
-        # Handle convex hull coordinates
-        geojson_geom = convex_hull_coords_to_geojson(bbox)
-    elif isinstance(bbox, list) and len(bbox) == 4:
-        # Handle regular bounding box
-        geojson_geom = bbox_to_geojson(bbox)
-    else:
-        return None
-
-    if not geojson_geom:
-        return None
-
-    payload_size = 0
-    try:
-        # Create a feature with the geometry
-        properties = {
-            "name": "Geoextent Spatial Extent",
-            "description": f"{'Convex Hull' if is_convex_hull else 'Bounding Box'} extracted by geoextent",
-        }
-        if inputs:
-            properties["inputs"] = inputs
-
-        feature = {
-            "type": "Feature",
-            "geometry": geojson_geom,
-            "properties": properties,
-        }
-
-        # Create a feature collection
-        feature_collection = {"type": "FeatureCollection", "features": [feature]}
-
-        # Generate URL using geojsonio (see note in main branch above re:
-        # gist fallback for large payloads).
-        geojson_string = json.dumps(feature_collection)
-        payload_size = len(geojson_string)
-        url = geojsonio.make_url(geojson_string)
-
-        return url
-    except Exception as e:
-        logger = logging.getLogger("geoextent")
-        endpoint = (
-            "geojsonio.make_url → GitHub Gist API "
-            "(anonymous gist fallback for GeoJSON > ~27 KB)"
-            if payload_size > 27000
-            else "geojsonio.make_url"
-        )
-        logger.warning(
-            "Error from %s: %s (payload size %d bytes)",
-            endpoint,
-            e,
-            payload_size,
-        )
-        if raise_on_error:
-            raise GeojsonioUrlError(
-                f"{endpoint}: {e} (payload size {payload_size} bytes)"
-            ) from e
-        return None
+    # No FeatureCollection: extent has no spatial component. Nothing to render.
+    return None

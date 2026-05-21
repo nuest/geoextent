@@ -157,11 +157,12 @@ class TestWKTExtentComparison:
             # Both should produce valid WKT
             assert extent_small is not None
             assert extent_medium is not None
-            assert "bbox" in extent_small
-            assert "bbox" in extent_medium
+            # After `--format wkt`, the WKT string lives in ``geometry``.
+            assert "geometry" in extent_small
+            assert "geometry" in extent_medium
 
-            wkt_small = extent_small["bbox"]
-            wkt_medium = extent_medium["bbox"]
+            wkt_small = extent_small["geometry"]
+            wkt_medium = extent_medium["geometry"]
 
             assert "POLYGON" in wkt_small
             assert "POLYGON" in wkt_medium
@@ -256,8 +257,8 @@ class TestWKTExtentComparison:
             assert extent_random is not None
 
             # Extract WKT representations
-            wkt_ordered = extent_ordered["bbox"]
-            wkt_random = extent_random["bbox"]
+            wkt_ordered = extent_ordered["geometry"]
+            wkt_random = extent_random["geometry"]
 
             assert "POLYGON" in wkt_ordered
             assert "POLYGON" in wkt_random
@@ -347,9 +348,9 @@ class TestWKTExtentComparison:
             extent2 = format_extent_output(extent2, "wkt")
             extent_combined = format_extent_output(extent_combined, "wkt")
 
-            wkt1 = extent1["bbox"]
-            wkt2 = extent2["bbox"]
-            wkt_combined = extent_combined["bbox"]
+            wkt1 = extent1["geometry"]
+            wkt2 = extent2["geometry"]
+            wkt_combined = extent_combined["geometry"]
 
             # All should be different
             assert wkt1 != wkt2

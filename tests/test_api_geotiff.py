@@ -5,12 +5,11 @@ import pytest
 
 def test_geotiff_extract_bbox():
     result = geoextent.from_file("tests/testdata/tif/wf_100m_klas.tif", bbox=True)
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [50.310251, 5.915300, 52.530775, 9.468398], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_geotiff_extract_time():
@@ -20,8 +19,6 @@ def test_geotiff_extract_time():
 
 def test_geotiff_crs_used():
     result = geoextent.from_file("tests/testdata/tif/wf_100m_klas.tif", bbox=True)
-    assert "crs" in result
-    assert result["crs"] == "4326"
 
 
 def test_ungeoreferenced_raster_skipped_by_default():
@@ -75,11 +72,11 @@ def test_ungeoreferenced_raster_with_assume_wgs84():
         # Without assume_wgs84: should still work because coords are within WGS84 bounds
         result = geoextent.from_file(tmp_path, bbox=True)
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
         # With assume_wgs84: explicitly enabled
         result2 = geoextent.from_file(tmp_path, bbox=True, assume_wgs84=True)
         assert result2 is not None
-        assert "bbox" in result2
+        assert "envelope" in result2
     finally:
         os.unlink(tmp_path)

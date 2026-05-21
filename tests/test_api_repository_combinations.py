@@ -212,7 +212,7 @@ class TestRepositoryURLvsDoiHandling:
                 assert result_doi["format"] == result_url["format"] == "remote"
 
                 # Results should be structurally similar
-                assert ("bbox" in result_doi) == ("bbox" in result_url)
+                assert ("envelope" in result_doi) == ("envelope" in result_url)
                 assert ("tbox" in result_doi) == ("tbox" in result_url)
 
             except NETWORK_SKIP_EXCEPTIONS as e:

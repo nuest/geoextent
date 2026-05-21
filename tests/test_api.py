@@ -14,9 +14,8 @@ def test_defaults():
 
     # Default: both bbox and tbox extracted
     result = geoextent.from_file(testfile)
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
 
     # bbox=False: only temporal extent
     result = geoextent.from_file(testfile, bbox=False)
@@ -26,27 +25,24 @@ def test_defaults():
 
     # tbox=False: only spatial extent
     result = geoextent.from_file(testfile, tbox=False)
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" not in result
-    assert "crs" in result
 
 
 def test_netcdf_extract_bbox():
     result = geoextent.from_file("tests/testdata/nc/zeroes.nc")
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [-52.63157, 19.86842, 52.63157, 25.13157], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_kml_extract_bbox():
     result = geoextent.from_file("tests/testdata/kml/aasee.kml", bbox=True)
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [51.942465, 7.594213, 51.957278, 7.618246], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 @pytest.mark.skipif(
@@ -60,12 +56,11 @@ def test_kml_extract_tbox():
 
 def test_gpkg_extract_bbox():
     result = geoextent.from_file("tests/testdata/nc/nc.gpkg", bbox=True)
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [33.882102, -84.323835, 36.589757, -75.456585], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 @pytest.mark.skipif(
@@ -74,22 +69,20 @@ def test_gpkg_extract_bbox():
 )
 def test_gml_extract_bbox():
     result = geoextent.from_file("tests/testdata/gml/clc_1000_PT.gml", bbox=True)
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [32.39669, -17.54207, 39.30114, -6.95939], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_gpx_extract_bbox():
     result = geoextent.from_file(
         "tests/testdata/gpx/gpx1.1_with_all_fields.gpx", bbox=True
     )
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx([10.0, -20.2, 14.0, 46.7], abs=tolerance)
-    assert result["crs"] == "4326"
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx([10.0, -20.2, 14.0, 46.7], abs=tolerance)
 
 
 def test_gpx_extract_tbox():
@@ -119,13 +112,13 @@ def test_folder_one_file():
     result = geoextent.from_directory(
         "tests/testdata/folders/folder_one_file", bbox=True, tbox=True
     )
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+
+    assert result["envelope"] == pytest.approx(
         [51.948814, 7.601680, 51.974624, 7.647256], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2018-11-14", "2018-11-14"]
 
 
@@ -133,14 +126,14 @@ def test_folder_one_file_details():
     result = geoextent.from_directory(
         "tests/testdata/folders/folder_one_file", bbox=True, tbox=True, details=True
     )
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
+
     assert "details" in result
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [51.948814, 7.601680, 51.974624, 7.647256], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2018-11-14", "2018-11-14"]
     details = result["details"]
     assert "muenster_ring_zeit.geojson" in details
@@ -157,13 +150,13 @@ def test_folder_multiple_files():
     result = geoextent.from_directory(
         "tests/testdata/folders/folder_two_files", bbox=True, tbox=True
     )
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+
+    assert result["envelope"] == pytest.approx(
         [41.317038, 2.052333, 51.974624, 7.647256], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2018-11-14", "2019-09-11"]
 
 
@@ -171,13 +164,13 @@ def test_folder_nested_files():
     result = geoextent.from_directory(
         "tests/testdata/folders/nested_folder", bbox=True, tbox=True
     )
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+
+    assert result["envelope"] == pytest.approx(
         [34.7, 7.601680, 51.974624, 142.0], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2017-04-08", "2020-02-06"]
 
 
@@ -200,10 +193,10 @@ def test_zipfile_one_file():
         zip_path = os.path.join(tmp, "zipfile.zip")
         create_zip(folder_name, zip_path)
         result = geoextent.from_directory(zip_path, bbox=True, tbox=True)
-        assert result["bbox"] == pytest.approx(
+        assert result["envelope"] == pytest.approx(
             [51.948814, 7.601680, 51.974624, 7.647256], abs=tolerance
         )
-        assert result["crs"] == "4326"
+
         assert result["tbox"] == ["2018-11-14", "2018-11-14"]
 
 
@@ -213,10 +206,10 @@ def test_zipfile_nested_folders():
         zip_path = os.path.join(tmp, "zipfile.zip")
         create_zip(folder_name, zip_path)
         result = geoextent.from_directory(zip_path, bbox=True, tbox=True)
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [34.7, 7.601680, 51.974624, 142.0], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2017-04-08", "2020-02-06"]
 
 
@@ -236,11 +229,11 @@ def test_png_file_extract_bbox():
             )
 
             # Check if bbox extraction was successful
-            if "bbox" in result:
-                assert result["bbox"] == pytest.approx(
+            if "envelope" in result:
+                assert result["envelope"] == pytest.approx(
                     [25.55834, 96.21146, 25.63293, 96.35490], abs=tolerance
                 )
-                assert result["crs"] == "4326"
+
             else:
                 # If bbox extraction failed, skip this test
                 pytest.skip(
@@ -295,10 +288,10 @@ def test_gml_extract_bbox_time():
     result = geoextent.from_file(
         "tests/testdata/gml/clc_1000_PT.gml", bbox=True, tbox=True
     )
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [32.39669, -17.54207, 39.30114, -6.95939], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     assert result["tbox"] == ["2005-12-31", "2013-11-30"]
 
 
@@ -306,18 +299,16 @@ def test_jpeg_2000_extract_bbox():
     result = geoextent.from_file(
         "tests/testdata/jpeg2000/MSK_SNWPRB_60m.jp2", bbox=True
     )
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [4.434354, -74.09868, 5.425259, -73.10649], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_esri_ascii_extract_bbox():
     result = geoextent.from_file("tests/testdata/asc/Churfirsten_30m.asc", bbox=True)
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [46.93996, 8.85620, 46.94050, 8.85699], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_not_found_file():
@@ -346,7 +337,7 @@ def test_degenerate_layer_skipped_with_warning(caplog):
         )
 
     # File has all geometry at [0,0] → OGR returns [0,0,0,0] → layer should be skipped
-    assert result is None or "bbox" not in result or result.get("bbox") is None
+    assert result is None or "bbox" not in result or result.get("envelope") is None
 
     # Verify the warning was logged
     assert any(
@@ -400,10 +391,9 @@ def test_invalid_bbox_and_flip():
     # Coordinates are extracted as-is based on column labels (no flip applied)
     # This results in swapped coordinates: [minLon, minLat, maxLon, maxLat]
     # but the actual values are from swapped columns
-    assert result["bbox"] == pytest.approx(
+    assert result["envelope"] == pytest.approx(
         [4.3175, 5.0, 95.0, 53.217222], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 # --- PEP 8 rename verification (issue #31) ---
@@ -419,7 +409,7 @@ def test_camelCase_aliases_removed():
 def test_snake_case_api_works():
     """Primary snake_case API functions work correctly."""
     result = geoextent.from_file("tests/testdata/geojson/muenster_ring_zeit.geojson")
-    assert "bbox" in result
+    assert "envelope" in result
     assert "tbox" in result
 
 
@@ -432,8 +422,8 @@ def test_csv_unparseable_time_bbox_still_works():
         "tests/testdata/csv/cities_NL_unparseable_time.csv", bbox=True, tbox=True
     )
     assert result is not None
-    assert "bbox" in result
-    assert result["crs"] == "4326"
+    assert "envelope" in result
+
     # Temporal extent should be absent (dates are garbage)
     assert "tbox" not in result
 
@@ -453,5 +443,4 @@ def test_csv_single_row():
     """CSV with a single data row should produce a valid result (degenerate point bbox)."""
     result = geoextent.from_file("tests/testdata/csv/single_row.csv", bbox=True)
     assert result is not None
-    assert "bbox" in result
-    assert result["crs"] == "4326"
+    assert "envelope" in result

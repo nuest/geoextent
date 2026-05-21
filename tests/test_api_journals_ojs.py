@@ -85,8 +85,8 @@ def test_ojs_extract_coordinates_polygon():
     record = provider._extract()
 
     # Bounding box [w, s, e, n] internal order.
-    assert record["bbox"] is not None
-    w, s, e, n = record["bbox"]
+    assert record["envelope"] is not None
+    w, s, e, n = record["envelope"]
     assert w == pytest.approx(9.5, abs=0.01)
     assert s == pytest.approx(52.2, abs=0.01)
     assert e == pytest.approx(10.0, abs=0.01)
@@ -131,8 +131,8 @@ def test_ojs_extract_dc_temporal_not_pubdate():
     assert record["source_temporal"] != "dc.date.issued"
 
     # Spatial extent from the page's polygon (Brandenburg).
-    assert record["bbox"] is not None
-    w, s, e, n = record["bbox"]
+    assert record["envelope"] is not None
+    w, s, e, n = record["envelope"]
     assert w == pytest.approx(11.27, abs=0.01)
     assert s == pytest.approx(51.36, abs=0.01)
     assert e == pytest.approx(14.77, abs=0.01)
@@ -150,7 +150,7 @@ def test_ojs_extract_admin_unit_only_yields_no_bbox():
     provider = _build_provider_with_fixture("ojs_admin_only.html", OJS_TIB_URL)
     record = provider._extract()
 
-    assert record["bbox"] is None
+    assert record["envelope"] is None
     assert record["geometry"] is None
     assert record["tbox"] is None
 
@@ -185,7 +185,7 @@ def test_ojs_priority_jsonld_over_geo_position():
     record = provider._extract()
     assert record["source_spatial"] == "jsonld"
     # GeoShape box "lat1 lon1 lat2 lon2" → bbox [w=100, s=10, e=110, n=20]
-    assert record["bbox"] == [100.0, 10.0, 110.0, 20.0]
+    assert record["envelope"] == [100.0, 10.0, 110.0, 20.0]
 
 
 def test_ojs_extract_doi_from_jsonld():
@@ -237,7 +237,7 @@ def test_ojs_metadata_only_extraction_tib_demo():
         pytest.skip(f"network failure reaching TIB OJS demo: {exc}")
 
     assert isinstance(result, dict)
-    assert result.get("bbox") is None
+    assert result.get("envelope") is None
     # Article 39 has only DC.Date.issued (publication date) — by design we
     # do not surface that as the tbox, so this stays None.
     assert result.get("tbox") is None
@@ -270,4 +270,4 @@ def test_ojs_negative_path_journal_without_plugin():
         raise
 
     assert isinstance(result, dict)
-    assert result.get("bbox") is None
+    assert result.get("envelope") is None

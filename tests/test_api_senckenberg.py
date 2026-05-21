@@ -267,10 +267,9 @@ class TestSenckenbergProvider:
         assert result["format"] == "remote"
 
         # If bbox is extracted, it should have proper format
-        if "bbox" in result:
-            bbox = result["bbox"]
+        if "envelope" in result:
+            bbox = result["envelope"]
             assert len(bbox) == 4
-            assert "crs" in result
 
     def test_senckenberg_provider_error_handling(self):
         """Test error handling for invalid references"""
@@ -392,8 +391,8 @@ class TestSenckenbergProvider:
         ), f"End date should be {dataset['expected_tbox'][1]}"
 
         # Verify spatial extent is also present
-        assert "bbox" in result, "Spatial extent should also be extracted"
-        bbox = result["bbox"]
+        assert "envelope" in result, "Spatial extent should also be extracted"
+        bbox = result["envelope"]
         assert len(bbox) == 4, "Bounding box should have 4 coordinates"
 
         # Verify bbox is roughly in the expected region (Ecuador)

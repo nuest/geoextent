@@ -218,11 +218,10 @@ class CKANProvider(DoiProvider):
                 if isinstance(spatial_data, dict):
                     # GeoJSON geometry (Polygon, MultiPolygon, Point, etc.)
                     if "coordinates" in spatial_data:
-                        bbox = hf.geojson_to_bbox(spatial_data)
-                        if bbox:
+                        envelope = hf.geojson_to_bbox(spatial_data)
+                        if envelope:
                             return {
-                                "bbox": bbox,
-                                "crs": "4326",
+                                "envelope": envelope,
                                 "geometry": spatial_data,
                             }
                     # Dict with named bbox fields
@@ -230,28 +229,26 @@ class CKANProvider(DoiProvider):
                         k in spatial_data for k in ("west", "south", "east", "north")
                     ):
                         return {
-                            "bbox": [
+                            "envelope": [
                                 float(spatial_data["west"]),
                                 float(spatial_data["south"]),
                                 float(spatial_data["east"]),
                                 float(spatial_data["north"]),
                             ],
-                            "crs": "4326",
                         }
             except Exception as e:
                 self.log.debug(f"Could not parse spatial metadata: {e}")
 
-        # Fallback: UK-style separate bbox-* extras
+        # Fallback: UK-style separate bbox-* extras (catalog field names).
         if len(bbox_parts) == 4:
             try:
                 return {
-                    "bbox": [
+                    "envelope": [
                         float(bbox_parts["bbox-west-long"]),
                         float(bbox_parts["bbox-south-lat"]),
                         float(bbox_parts["bbox-east-long"]),
                         float(bbox_parts["bbox-north-lat"]),
                     ],
-                    "crs": "4326",
                 }
             except (ValueError, TypeError) as e:
                 self.log.debug(f"Could not parse bbox-* extras: {e}")
@@ -366,8 +363,8 @@ class CKANProvider(DoiProvider):
                 spatial = self._extract_spatial_metadata()
                 temporal = self._extract_temporal_metadata()
 
-                if spatial and "bbox" in spatial:
-                    # Create a GeoJSON file with the bbox and temporal extent for geoextent to process
+                if spatial and "envelope" in spatial:
+                    # Create a GeoJSON file with the envelope and temporal extent for geoextent to process
                     self._create_geojson_from_metadata(
                         folder, spatial, temporal, metadata
                     )
@@ -499,8 +496,8 @@ class CKANProvider(DoiProvider):
         if "geometry" in spatial and spatial["geometry"]:
             geometry = spatial["geometry"]
         else:
-            bbox = spatial["bbox"]
-            min_lon, min_lat, max_lon, max_lat = bbox
+            envelope = spatial["envelope"]
+            min_lon, min_lat, max_lon, max_lat = envelope
             geometry = {
                 "type": "Polygon",
                 "coordinates": [

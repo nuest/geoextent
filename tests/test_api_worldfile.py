@@ -38,13 +38,12 @@ class TestWorldFileSupport:
         result = geoextent.from_file(
             "tests/testdata/worldfile/test_with_world.png", bbox=True
         )
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["bbox"] == pytest.approx(
+        assert "envelope" in result
+
+        assert result["envelope"] == pytest.approx(
             [25.558346194400002, 96.2114631828, 25.632931128800003, 96.3549032194],
             abs=tolerance,
         )
-        assert result["crs"] == "4326"
 
     def test_png_with_world_file_no_projection(self):
         """Test that PNG with world file but no projection assumes WGS84"""
@@ -52,7 +51,6 @@ class TestWorldFileSupport:
             "tests/testdata/worldfile/test_with_world.png", bbox=True
         )
         # World files don't include CRS info, so we assume WGS84
-        assert result["crs"] == "4326"
 
     def test_png_with_world_file_handler(self):
         """Test that PNG with world file is handled by handle_raster"""
@@ -73,11 +71,10 @@ class TestWorldFileSupport:
         result = geoextent.from_file(
             "tests/testdata/worldfile/test_with_world.tif", bbox=True
         )
-        assert "bbox" in result
-        assert "crs" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         assert result["geoextent_handler"] == "handle_raster"
-        assert result["bbox"] == pytest.approx(
+        assert result["envelope"] == pytest.approx(
             [52.4995, 13.3995, 52.5025, 13.4035],
             abs=tolerance,
         )

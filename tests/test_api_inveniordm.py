@@ -261,8 +261,8 @@ class TestInvenioRDMExtraction:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
 
             # Expected: Sichuan, China region [lat, lon] order
@@ -290,8 +290,8 @@ class TestInvenioRDMExtraction:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
 
             # Expected: Austria region [lat, lon] order
@@ -318,8 +318,8 @@ class TestInvenioRDMExtraction:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
 
             # Expected: Central Europe region [lat, lon] order
@@ -347,7 +347,7 @@ class TestInvenioRDMExtraction:
             assert result is not None
             assert result["format"] == "remote"
             # GKHub should be matched as InvenioRDM instance
-            assert "bbox" in result or result.get("crs") is not None or True
+            assert "envelope" in result or result.get("crs") is not None or True
             # Small AOI in South Africa — just verify we got a result
 
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -365,8 +365,8 @@ class TestInvenioRDMExtraction:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
 
             # Expected: Oldenburg, Germany region [lat, lon] order
@@ -411,8 +411,8 @@ class TestInvenioRDMExtraction:
 
             assert result is not None
             assert result["format"] == "remote"
-            assert "bbox" in result
-            bbox = result["bbox"]
+            assert "envelope" in result
+            bbox = result["envelope"]
             assert len(bbox) == 4
 
             # Expected: European coverage [lat, lon] order

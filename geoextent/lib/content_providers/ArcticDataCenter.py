@@ -166,7 +166,7 @@ class ArcticDataCenter(DoiProvider):
             south = float(self.metadata["southBoundCoord"])
             east = float(self.metadata["eastBoundCoord"])
             west = float(self.metadata["westBoundCoord"])
-            return {"bbox": [west, south, east, north], "crs": "4326"}
+            return {"envelope": [west, south, east, north]}
         except (KeyError, TypeError, ValueError) as e:
             logger.debug(f"Could not extract spatial metadata: {e}")
             return None
@@ -257,7 +257,7 @@ class ArcticDataCenter(DoiProvider):
             spatial: Spatial metadata dict with 'bbox' and 'crs' keys
             temporal: Temporal metadata list with [start_date, end_date] or None
         """
-        bbox = spatial["bbox"]
+        bbox = spatial["envelope"]
         min_lon, min_lat, max_lon, max_lat = bbox
 
         properties = {
@@ -349,7 +349,7 @@ class ArcticDataCenter(DoiProvider):
                 spatial = self._extract_spatial_metadata()
                 temporal = self._extract_temporal_metadata()
 
-                if spatial and "bbox" in spatial:
+                if spatial and "envelope" in spatial:
                     self._create_geojson_from_metadata(folder, spatial, temporal)
                 else:
                     logger.warning(

@@ -176,8 +176,8 @@ class TestForgejoExtraction:
         assert result is not None
         assert result["format"] == "remote"
 
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         # Mediterranean/N. Africa ceramic kiln sites: ~30-45 N, 9-36 E
@@ -205,8 +205,8 @@ class TestForgejoExtraction:
         assert result is not None
         assert result["format"] == "remote"
 
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         # Iran bounding box: roughly 25-40 N, 44-63 E
@@ -229,4 +229,4 @@ class TestForgejoExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None

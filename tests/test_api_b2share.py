@@ -108,8 +108,8 @@ class TestB2SHAREProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected = ds["expected_bbox"]
                 assert bbox[0] == pytest.approx(expected[0], abs=0.1)
                 assert bbox[1] == pytest.approx(expected[1], abs=0.1)
@@ -129,8 +129,8 @@ class TestB2SHAREProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected = ds["expected_bbox"]
                 assert bbox[0] == pytest.approx(expected[0], abs=0.1)
                 assert bbox[1] == pytest.approx(expected[1], abs=0.1)
@@ -155,8 +155,8 @@ class TestB2SHAREProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected = ds["expected_bbox"]
                 assert bbox[0] == pytest.approx(expected[0], abs=0.1)
                 assert bbox[1] == pytest.approx(expected[1], abs=0.1)
@@ -176,8 +176,8 @@ class TestB2SHAREProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected = ds["expected_bbox"]
                 assert bbox[0] == pytest.approx(expected[0], abs=0.1)
                 assert bbox[1] == pytest.approx(expected[1], abs=0.1)

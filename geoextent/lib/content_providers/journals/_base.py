@@ -548,22 +548,26 @@ class JournalProvider(_providers.DoiProvider):
         base_url: str,
     ) -> dict | None:
         """Apply the spatial source priority list. Returns
-        ``{"geometry": …, "bbox": [w,s,e,n], "source": …}`` or ``None``.
+        ``{"geometry": …, "envelope": [w,s,e,n], "source": …}`` or ``None``.
         """
         # 1. JSON-LD spatialCoverage / contentLocation
         geom = self._geometry_from_jsonld(jsonld_blocks)
         if geom is not None:
-            bbox = _meta.geometry_bbox(geom)
-            if bbox:
-                return {"geometry": geom, "bbox": bbox, "source": "jsonld"}
+            envelope = _meta.geometry_bbox(geom)
+            if envelope:
+                return {"geometry": geom, "envelope": envelope, "source": "jsonld"}
 
         # 2. <link rel="alternate" type="application/geo+json">
         alt = self._fetch_alternate_geojson(base_url, soup)
         if alt is not None:
-            bbox = _meta.geometry_bbox(alt)
-            if bbox:
+            envelope = _meta.geometry_bbox(alt)
+            if envelope:
                 geom = _flatten_to_geometry(alt)
-                return {"geometry": geom, "bbox": bbox, "source": "alternate-link"}
+                return {
+                    "geometry": geom,
+                    "envelope": envelope,
+                    "source": "alternate-link",
+                }
 
         # 3. DC.SpatialCoverage scheme=GeoJSON
         for content in _values(meta_tags, "dc.spatialcoverage", "GeoJSON"):
@@ -571,11 +575,11 @@ class JournalProvider(_providers.DoiProvider):
                 parsed = json.loads(content)
             except (ValueError, TypeError):
                 continue
-            bbox = _meta.geometry_bbox(parsed)
-            if bbox:
+            envelope = _meta.geometry_bbox(parsed)
+            if envelope:
                 return {
                     "geometry": _flatten_to_geometry(parsed),
-                    "bbox": bbox,
+                    "envelope": envelope,
                     "source": "dc.spatialcoverage:geojson",
                 }
 
@@ -583,31 +587,31 @@ class JournalProvider(_providers.DoiProvider):
         for content in _values(meta_tags, "dc.spatialcoverage", "WKT"):
             geom = _meta.parse_wkt(content)
             if geom is not None:
-                bbox = _meta.geometry_bbox(geom)
-                if bbox:
+                envelope = _meta.geometry_bbox(geom)
+                if envelope:
                     return {
                         "geometry": geom,
-                        "bbox": bbox,
+                        "envelope": envelope,
                         "source": "dc.spatialcoverage:wkt",
                     }
 
         # 5. ISO 19139 inlined snippet
         for content in _values(meta_tags, "iso 19139", None):
-            bbox = _meta.parse_iso19139_bbox(content)
-            if bbox:
+            envelope = _meta.parse_iso19139_bbox(content)
+            if envelope:
                 return {
-                    "geometry": _bbox_polygon_geometry(bbox),
-                    "bbox": bbox,
+                    "geometry": _bbox_polygon_geometry(envelope),
+                    "envelope": envelope,
                     "source": "iso19139",
                 }
 
         # 6. DC.box
         for content in _values(meta_tags, "dc.box", None):
-            bbox = _meta.parse_dc_box(content)
-            if bbox:
+            envelope = _meta.parse_dc_box(content)
+            if envelope:
                 return {
-                    "geometry": _bbox_polygon_geometry(bbox),
-                    "bbox": bbox,
+                    "geometry": _bbox_polygon_geometry(envelope),
+                    "envelope": envelope,
                     "source": "dc.box",
                 }
 
@@ -618,11 +622,11 @@ class JournalProvider(_providers.DoiProvider):
                 parsed = json.loads(content)
             except (ValueError, TypeError):
                 continue
-            bbox = _meta.admin_unit_bbox(parsed)
-            if bbox:
+            envelope = _meta.admin_unit_bbox(parsed)
+            if envelope:
                 return {
-                    "geometry": _bbox_polygon_geometry(bbox),
-                    "bbox": bbox,
+                    "geometry": _bbox_polygon_geometry(envelope),
+                    "envelope": envelope,
                     "source": "ojs.admin-unit",
                 }
 
@@ -633,7 +637,7 @@ class JournalProvider(_providers.DoiProvider):
                 lon, lat = pt
                 return {
                     "geometry": {"type": "Point", "coordinates": [lon, lat]},
-                    "bbox": [lon, lat, lon, lat],
+                    "envelope": [lon, lat, lon, lat],
                     "source": "icbm",
                 }
         for content in _values(meta_tags, "geo.position", None):
@@ -642,7 +646,7 @@ class JournalProvider(_providers.DoiProvider):
                 lon, lat = pt
                 return {
                     "geometry": {"type": "Point", "coordinates": [lon, lat]},
-                    "bbox": [lon, lat, lon, lat],
+                    "envelope": [lon, lat, lon, lat],
                     "source": "geo.position",
                 }
 
@@ -710,7 +714,7 @@ class JournalProvider(_providers.DoiProvider):
             "url": url,
             "doi": doi,
             "geometry": spatial["geometry"] if spatial else None,
-            "bbox": spatial["bbox"] if spatial else None,
+            "envelope": spatial["envelope"] if spatial else None,
             "source_spatial": spatial["source"] if spatial else None,
             "tbox": temporal["tbox"] if temporal else None,
             "source_temporal": temporal["source"] if temporal else None,

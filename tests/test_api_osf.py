@@ -217,9 +217,9 @@ class TestOSFProvider:
 
             # Check for bbox if the dataset contains geospatial data
             if dataset.get("has_shapefiles"):
-                assert "bbox" in result, "Expected bounding box for GIS dataset"
-                assert "crs" in result
-                bbox = result["bbox"]
+                assert "envelope" in result, "Expected bounding box for GIS dataset"
+
+                bbox = result["envelope"]
                 assert len(bbox) == 4, "Bounding box should have 4 coordinates"
                 assert all(
                     isinstance(coord, (int, float)) for coord in bbox
@@ -290,7 +290,7 @@ class TestOSFParameterCombinations:
 
             assert result is not None
             assert "format" in result
-            if "bbox" in result:
+            if "envelope" in result:
                 assert "tbox" not in result or result["tbox"] is None
 
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -320,9 +320,8 @@ class TestOSFParameterCombinations:
             assert result is not None
             assert "format" in result
 
-        except Exception as e:
-            # Timeout or network errors are acceptable for this test
-            pass
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
 
 
 class TestOSFEdgeCases:
@@ -435,8 +434,8 @@ class TestOSFActualBoundingBoxVerification:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -475,10 +474,6 @@ class TestOSFActualBoundingBoxVerification:
                     -75 <= bbox[1] <= -70
                 ), f"West longitude {bbox[1]} should be in Boston area"
 
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
-
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
@@ -496,8 +491,8 @@ class TestOSFActualBoundingBoxVerification:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -536,10 +531,6 @@ class TestOSFActualBoundingBoxVerification:
                     90 <= bbox[1] <= 115
                 ), f"West longitude {bbox[1]} should be in Southeast Asia"
 
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
-
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
@@ -562,8 +553,8 @@ class TestOSFActualBoundingBoxVerification:
                     identifier, bbox=True, download_data=True
                 )
 
-                if result and "bbox" in result:
-                    bbox = result["bbox"]
+                if result and "envelope" in result:
+                    bbox = result["envelope"]
                     bboxes.append((identifier, bbox))
 
             except Exception as e:
@@ -687,8 +678,8 @@ class TestOSFFilteringCapabilities:
                 assert result["format"] == "remote"
 
                 # Should have bounding box since we're downloading geospatial files
-                if "bbox" in result:
-                    bbox = result["bbox"]
+                if "envelope" in result:
+                    bbox = result["envelope"]
                     assert len(bbox) == 4
                     assert all(isinstance(coord, (int, float)) for coord in bbox)
 

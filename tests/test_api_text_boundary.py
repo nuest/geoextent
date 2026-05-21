@@ -55,7 +55,7 @@ def test_boundary_envelope_used_for_areal_hit():
     from geoextent.lib import extent
 
     result = extent.from_text("Field campaign in Saxony", **_kwargs())
-    bbox = result["bbox"]
+    bbox = result["envelope"]
     # Fake Saxony polygon spans [11.87..15.04, 50.17..51.69]
     assert bbox == [11.87, 50.17, 15.04, 51.69]
 
@@ -67,7 +67,7 @@ def test_point_mode_forces_centroid():
     result = extent.from_text(
         "Field campaign in Saxony", place_geometry="point", **_kwargs()
     )
-    bbox = result["bbox"]
+    bbox = result["envelope"]
     # Fake Saxony centroid is (51.05, 13.74) → bbox collapses to that point
     assert bbox == [13.74, 51.05, 13.74, 51.05]
 
@@ -77,7 +77,7 @@ def test_point_only_hit_uses_centroid_in_auto():
     from geoextent.lib import extent
 
     result = extent.from_text("Field campaign in Berlin", **_kwargs())
-    bbox = result["bbox"]
+    bbox = result["envelope"]
     # No boundary fixture for Berlin → point envelope (centroid)
     assert bbox == [13.405, 52.52, 13.405, 52.52]
 
@@ -124,7 +124,7 @@ def test_mixed_boundary_and_point_hits_envelope_union():
     from geoextent.lib import extent
 
     result = extent.from_text("Field campaigns in Saxony and Berlin", **_kwargs())
-    bbox = result["bbox"]
+    bbox = result["envelope"]
     # Saxony polygon east extends to 15.04, Berlin is at 13.405 (inside),
     # Saxony north reaches 51.69, Berlin is at 52.52 (above Saxony).
     # The union envelope must span both.
@@ -169,14 +169,12 @@ def test_convex_hull_single_polygon():
         **_kwargs(),
     )
     assert result.get("convex_hull") is True
-    hull = result["bbox"]
-    # The fake Saxony fixture is a rectangle (already convex), so its hull
-    # equals its outer ring (closed) = 5 vertices.
-    assert isinstance(hull, list) and isinstance(hull[0], list)
+    # ``_kwargs`` runs with legacy=True so coordinates are [lon, lat]. The
+    # fixture is a rectangle (already convex) so its hull is the 5-vertex
+    # closed ring stored in ``geometry``.
+    hull = result["geometry"]["coordinates"][0]
     assert len(hull) == 5
-    # First and last vertices must coincide (closed ring).
     assert hull[0] == hull[-1]
-    # Every vertex is inside the fixture's lon/lat bounds.
     for lon, lat in hull:
         assert 11.86 <= lon <= 15.05
         assert 50.16 <= lat <= 51.70
@@ -191,8 +189,9 @@ def test_convex_hull_polygon_plus_outside_point():
         convex_hull=True,
         **_kwargs(),
     )
-    hull = result["bbox"]
     assert result.get("convex_hull") is True
+    # legacy=True in ``_kwargs``: coords are [lon, lat], lat at index 1.
+    hull = result["geometry"]["coordinates"][0]
     lats = [v[1] for v in hull]
     # Saxony tops out at 51.69 lat; Berlin is at 52.52 — hull must reach Berlin.
     assert max(lats) >= 52.52
@@ -207,12 +206,13 @@ def test_convex_hull_two_points():
         convex_hull=True,
         **_kwargs(),
     )
-    hull = result["bbox"]
-    assert isinstance(hull, list) and isinstance(hull[0], list)
-    assert len(hull) == 2  # line segment
-    coords = sorted([tuple(v) for v in hull])
-    # Berlin and Paris coords from the fixture.
-    assert coords == sorted([(13.405, 52.52), (2.3522, 48.8566)])
+    hull = result["geometry"]["coordinates"][0]
+    # Line-segment hull: 2 unique vertices (line may or may not close back).
+    assert len(hull) in (2, 3)
+    # legacy=True in ``_kwargs``: coords are [lon, lat].
+    coords = {(round(lon, 4), round(lat, 4)) for lon, lat in hull}
+    expected = {(13.405, 52.52), (2.3522, 48.8566)}
+    assert expected.issubset(coords)
 
 
 def test_convex_hull_place_geometry_point_uses_centroids_only():
@@ -225,10 +225,12 @@ def test_convex_hull_place_geometry_point_uses_centroids_only():
         place_geometry="point",
         **_kwargs(),
     )
-    hull = result["bbox"]
-    # Only two centroids → line segment, not a polygon.
-    assert isinstance(hull, list) and isinstance(hull[0], list)
-    assert len(hull) == 2
+    hull = result["geometry"]["coordinates"][0]
+    # Only two centroids → line-segment hull (2 or 3 vertices counting close).
+    assert len(hull) in (2, 3)
+    # legacy=True: coords are [lon, lat].
+    for lon, lat in hull:
+        assert -10 < lon < 30 and 35 < lat < 60
 
 
 def test_cli_place_geometry_auto_uses_polygon(script_runner):

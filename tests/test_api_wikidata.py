@@ -117,7 +117,7 @@ class TestWikidataValidation:
 
         coords = provider._extract_coordinates(sparql_result)
         assert coords is not None
-        bbox = coords["bbox"]
+        bbox = coords["envelope"]
         assert bbox[0] == pytest.approx(13.08825, abs=0.001)  # west
         assert bbox[1] == pytest.approx(52.33859, abs=0.001)  # south
         assert bbox[2] == pytest.approx(13.76104, abs=0.001)  # east
@@ -141,7 +141,7 @@ class TestWikidataValidation:
 
         coords = provider._extract_coordinates(sparql_result)
         assert coords is not None
-        bbox = coords["bbox"]
+        bbox = coords["envelope"]
         # Single point: bbox with zero extent
         assert bbox[0] == pytest.approx(13.38641, abs=0.001)
         assert bbox[1] == pytest.approx(48.99549, abs=0.001)
@@ -172,7 +172,7 @@ class TestWikidataValidation:
 
         coords = provider._extract_coordinates(sparql_result)
         assert coords is not None
-        bbox = coords["bbox"]
+        bbox = coords["envelope"]
         assert bbox[0] == pytest.approx(6.883333, abs=0.001)  # west
         assert bbox[1] == pytest.approx(53.533333, abs=0.001)  # south
         assert bbox[2] == pytest.approx(8.6, abs=0.001)  # east
@@ -227,9 +227,9 @@ class TestWikidataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Berlin bbox in EPSG:4326 native order [minlat, minlon, maxlat, maxlon]
         assert 52.0 <= bbox[0] <= 52.5, f"South latitude {bbox[0]} out of range"
@@ -251,9 +251,9 @@ class TestWikidataExtraction:
         )
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Denmark bbox in EPSG:4326 native order [minlat, minlon, maxlat, maxlon]
         assert 54.0 <= bbox[0] <= 55.0, f"South latitude {bbox[0]} out of range"
@@ -274,9 +274,9 @@ class TestWikidataExtraction:
         )
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Single point creates zero-extent bbox
         # In EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
@@ -296,9 +296,9 @@ class TestWikidataExtraction:
         )
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Multi-point bbox in EPSG:4326 native order [minlat, minlon, maxlat, maxlon]
         assert 53.0 <= bbox[0] <= 54.0, f"South latitude {bbox[0]} out of range"
@@ -316,7 +316,7 @@ class TestWikidataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_wikidata_entity_url_extraction(self):
         """Test extraction using Wikidata entity URI."""
@@ -328,7 +328,7 @@ class TestWikidataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_wikidata_identifier_variants_extraction(self):
         """Test that Q-number and URLs produce the same extraction result."""
@@ -347,8 +347,8 @@ class TestWikidataExtraction:
             )
             assert result is not None, f"Failed for identifier: {identifier}"
             assert result["format"] == "remote", f"Wrong format for: {identifier}"
-            assert "bbox" in result, f"No bbox for identifier: {identifier}"
-            results.append(result["bbox"])
+            assert "envelope" in result, f"No bbox for identifier: {identifier}"
+            results.append(result["envelope"])
 
         # All variants should produce the same bounding box
         for i in range(4):

@@ -22,9 +22,10 @@ Extract from a Local File
 
 Extract spatial extent from a GeoJSON file::
 
-   python -m geoextent -b tests/testdata/geojson/muenster_ring.geojson
+   python -m geoextent -b tests/testdata/geojson/muenster_ring_zeit.geojson
 
-Output:
+Output (the CLI always emits a GeoJSON ``FeatureCollection`` with ``[lon, lat]``
+coordinates per RFC 7946):
 
 .. code-block:: json
 
@@ -34,9 +35,17 @@ Output:
        "type": "Feature",
        "geometry": {
          "type": "Polygon",
-         "coordinates": [[...]]
-       }
-     }]
+         "coordinates": [[
+           [7.601680755615234, 51.94881477206191],
+           [7.647256851196289, 51.94881477206191],
+           [7.647256851196289, 51.974624029877454],
+           [7.601680755615234, 51.974624029877454],
+           [7.601680755615234, 51.94881477206191]
+         ]]
+       },
+       "properties": {}
+     }],
+     "geoextent_extraction": {"format": "geojson", "extent_type": "bounding_box"}
    }
 
 Extract from a Directory
@@ -91,8 +100,14 @@ Single File Extraction
    import geoextent.lib.extent as geoextent
 
    result = geoextent.from_file('data.geojson', bbox=True, tbox=True)
-   print(result['bbox'])  # [minx, miny, maxx, maxy]
-   print(result['tbox'])  # ['2020-01-01', '2020-12-31']
+   print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] (native EPSG:4326)
+   print(result['geometry'])  # GeoJSON Polygon dict
+   print(result['tbox'])      # ['2020-01-01', '2020-12-31']
+
+The result dict uses canonical keys: ``envelope`` (4-tuple), ``geometry`` (GeoJSON
+Polygon), ``convex_hull`` (bool), and ``tbox`` (date strings). Output is always in
+EPSG:4326 so there is no ``crs`` field. Pass ``legacy=True`` to receive the
+envelope in traditional GIS order ``[minlon, minlat, maxlon, maxlat]``.
 
 Directory Extraction
 ^^^^^^^^^^^^^^^^^^^^
@@ -100,7 +115,7 @@ Directory Extraction
 .. code-block:: python
 
    result = geoextent.from_directory('data/', bbox=True, tbox=True)
-   print(result['bbox'])  # Merged bounding box of all files
+   print(result['envelope'])  # Merged envelope covering all files
 
 Remote Repository Extraction
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -113,7 +128,7 @@ Remote Repository Extraction
    # Multiple repositories
    identifiers = ['10.5281/zenodo.4593540', '10.25532/OPARA-581']
    result = geoextent.from_remote(identifiers, bbox=True, tbox=True)
-   print(result['bbox'])  # Merged bounding box covering all resources
+   print(result['envelope'])  # Merged envelope covering all resources
 
 Common Options
 --------------

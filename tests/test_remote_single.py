@@ -27,7 +27,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
         self.assertIn("bbox", result)
         self.assertIn("tbox", result)
         self.assertEqual(result["format"], "remote")  # Should preserve 'remote' format
-        self.assertEqual(result["bbox"], [5.0, 50.0, 6.0, 51.0])
+        self.assertEqual(result["envelope"], [5.0, 50.0, 6.0, 51.0])
 
     @patch("geoextent.lib.extent._extract_from_remote")
     def test_from_remote_raises_exception_on_error(self, mock_extract):
@@ -61,7 +61,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         # Verify the instance method was called with correct parameters
         call_kwargs = mock_extract.call_args[1]
-        self.assertTrue(call_kwargs["bbox"])
+        self.assertTrue(call_kwargs["envelope"])
         self.assertTrue(call_kwargs["tbox"])
         self.assertTrue(call_kwargs["convex_hull"])
         self.assertTrue(call_kwargs["details"])
@@ -87,8 +87,8 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         # Verify the structure is backward compatible
         self.assertEqual(result["format"], "remote")
-        self.assertIsInstance(result["bbox"], list)
-        self.assertEqual(len(result["bbox"]), 4)
+        self.assertIsInstance(result["envelope"], list)
+        self.assertEqual(len(result["envelope"]), 4)
         self.assertIsInstance(result["tbox"], list)
         self.assertEqual(len(result["tbox"]), 2)
 
@@ -97,13 +97,14 @@ class TestFromRemoteWrapper(unittest.TestCase):
     def test_from_remote_unwraps_geojson_polygon_dict_for_placename(
         self, mock_extract, mock_gazetteer
     ):
-        """Regression: convex_hull_merge emits ``bbox`` as a GeoJSON Polygon
-        dict, not a list. The placename lookup must unwrap it to the outer
-        ring before calling the gazetteer; previously the dict went straight
-        to ``extract_placename_from_bbox`` which complained "Invalid bounding
-        box format" because ``len(<dict>) != 4``. Hits every
-        ``--convex-hull --placename`` use on remote sources.
+        """Regression: ``--convex-hull --placename`` on a remote source must
+        feed the convex-hull ring (not the rectangle envelope) to the
+        gazetteer. Previously the GeoJSON Polygon dict went straight to
+        ``extract_placename_from_bbox`` which rejected it as a "non-4-element
+        bbox". Hits every ``--convex-hull --placename`` use on remote sources.
         """
+        from geoextent.lib.geospatial_extent import make_extent
+
         ring = [
             [8.818816, 54.260189],
             [8.818816, 54.268402],
@@ -111,11 +112,10 @@ class TestFromRemoteWrapper(unittest.TestCase):
             [8.860301, 54.260189],
             [8.818816, 54.260189],
         ]
-        mock_extract.return_value = {
-            "bbox": {"type": "Polygon", "coordinates": [ring]},
-            "crs": "4326",
-            "convex_hull": True,
-        }
+        mock_extract.return_value = make_extent(
+            geometry={"type": "Polygon", "coordinates": [ring]},
+            convex_hull=True,
+        )
         mock_gazetteer.return_value = "Schleswig-Holstein, Deutschland"
 
         result = extent.from_remote(
@@ -127,7 +127,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         mock_gazetteer.assert_called_once()
         gaz_kwargs = mock_gazetteer.call_args.kwargs
-        self.assertIsNone(gaz_kwargs["bbox"])
+        self.assertIsNone(gaz_kwargs["envelope"])
         self.assertEqual(gaz_kwargs["convex_hull_coords"], ring)
         self.assertEqual(result["placename"], "Schleswig-Holstein, Deutschland")
 
@@ -159,7 +159,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         mock_gazetteer.assert_called_once()
         gaz_kwargs = mock_gazetteer.call_args.kwargs
-        self.assertEqual(gaz_kwargs["bbox"], [13.45, 53.29, 13.88, 53.44])
+        self.assertEqual(gaz_kwargs["envelope"], [13.45, 53.29, 13.88, 53.44])
         self.assertEqual(gaz_kwargs["service_name"], "nominatim")
 
         self.assertEqual(result["placename"], "Deutschland, Uckermark, Brandenburg")

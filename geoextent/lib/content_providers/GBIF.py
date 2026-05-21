@@ -168,7 +168,7 @@ class GBIF(DoiProvider):
         """Merge all geographicCoverages into a single bounding envelope.
 
         Returns:
-            dict or None: ``{"bbox": [W, S, E, N], "crs": "4326"}``
+            dict or None: ``{"envelope": [W, S, E, N]}``
         """
         if not self.metadata:
             self._get_metadata()
@@ -195,7 +195,7 @@ class GBIF(DoiProvider):
         if min_lon == float("inf"):
             return None
 
-        return {"bbox": [min_lon, min_lat, max_lon, max_lat], "crs": "4326"}
+        return {"envelope": [min_lon, min_lat, max_lon, max_lat]}
 
     def _extract_temporal_metadata(self):
         """Parse temporalCoverages into ``[start_date, end_date]``.
@@ -289,7 +289,7 @@ class GBIF(DoiProvider):
 
     def _create_geojson_from_metadata(self, target_folder, spatial, temporal):
         """Create a GeoJSON file from GBIF metadata for geoextent processing."""
-        bbox = spatial["bbox"]
+        bbox = spatial["envelope"]
         min_lon, min_lat, max_lon, max_lat = bbox
 
         properties = {
@@ -381,7 +381,7 @@ class GBIF(DoiProvider):
 
         if not download_data:
             # Metadata-only extraction
-            if spatial and "bbox" in spatial:
+            if spatial and "envelope" in spatial:
                 self._create_geojson_from_metadata(folder, spatial, temporal)
             else:
                 logger.warning(
@@ -399,7 +399,7 @@ class GBIF(DoiProvider):
                 "Falling back to metadata-only extraction.",
                 self.dataset_key,
             )
-            if spatial and "bbox" in spatial:
+            if spatial and "envelope" in spatial:
                 self._create_geojson_from_metadata(folder, spatial, temporal)
             return folder
 
@@ -437,7 +437,7 @@ class GBIF(DoiProvider):
             )
             if os.path.exists(zip_path):
                 os.remove(zip_path)
-            if spatial and "bbox" in spatial:
+            if spatial and "envelope" in spatial:
                 self._create_geojson_from_metadata(folder, spatial, temporal)
             return folder
 

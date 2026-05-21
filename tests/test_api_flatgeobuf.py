@@ -7,20 +7,19 @@ def test_flatgeobuf_extract_bbox():
     result = geoextent.from_file(
         "tests/testdata/flatgeobuf/countries.fgb", bbox=True, tbox=False
     )
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [-85.609038, -180.0, 83.645130, 180.0], abs=tolerance
     )
-    assert result["crs"] == "4326"
 
 
 def test_flatgeobuf_extract_only_bbox():
     result = geoextent.from_file(
         "tests/testdata/flatgeobuf/countries.fgb", bbox=True, tbox=False
     )
-    assert "bbox" in result
-    assert "crs" in result
+    assert "envelope" in result
+
     assert "tbox" not in result
 
 
@@ -39,12 +38,12 @@ def test_flatgeobuf_extract_both():
     result = geoextent.from_file(
         "tests/testdata/flatgeobuf/countries.fgb", bbox=True, tbox=True
     )
-    assert "bbox" in result
-    assert "crs" in result
-    assert result["bbox"] == pytest.approx(
+    assert "envelope" in result
+
+    assert result["envelope"] == pytest.approx(
         [-85.609038, -180.0, 83.645130, 180.0], abs=tolerance
     )
-    assert result["crs"] == "4326"
+
     # Countries file now has extractable temporal attributes
     assert "tbox" in result
     assert result["tbox"] == ["2023-03-23", "2025-09-21"]

@@ -140,8 +140,8 @@ class TestGitHubExtraction:
         assert result["format"] == "remote"
 
         # Spatial: tectonic plates cover the entire globe
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
         # Global coverage: roughly [-90, -180, 90, 180]
@@ -164,7 +164,7 @@ class TestGitHubExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None
 
     def test_github_download_skip_nogeo(self):
         """Verify --download-skip-nogeo filters non-geospatial files."""
@@ -180,7 +180,7 @@ class TestGitHubExtraction:
 
         # Should still get a result since there are GeoJSON files
         assert result is not None
-        assert result.get("bbox") is not None
+        assert result.get("envelope") is not None
 
     def test_github_spdatalarge_raster_extraction(self):
         """Nowosad/spDataLarge raster subdirectory — GeoTIFF + GeoPackage.
@@ -213,8 +213,8 @@ class TestGitHubExtraction:
 
         # Spatial: merged bbox across Utah, Peru, Ecuador, and New Zealand
         # EPSG:4326 native order: [minlat, minlon, maxlat, maxlon]
-        assert result.get("bbox") is not None
-        bbox = result["bbox"]
+        assert result.get("envelope") is not None
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # minlat: ~-47 (New Zealand, southernmost extent)

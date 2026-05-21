@@ -390,116 +390,56 @@ def extract_from_text(
     return result
 
 
-def get_bounding_box(
-    filepath,
-    *,
-    text_method=None,
-    ner_model=None,
-    ner_labels=None,
-    ner_score_threshold=None,
-    ner_gazetteer=None,
-    ner_ambiguity=None,
-    ner_auto_download=True,
-    gazetteer_cache=None,
-    period_gazetteer=None,
-    period_ambiguity=None,
-    period_resolution: bool = True,
-    period_cache=None,
-    include_source_text: bool = True,
-    place_geometry: str = "auto",
-    **_kwargs,
-):
-    if not _is_active(text_method):
-        return None
-    text = _read_text(filepath)
-    res = extract_from_text(
-        text,
-        text_method=text_method,
-        ner_model=ner_model,
-        ner_labels=ner_labels,
-        ner_score_threshold=ner_score_threshold,
-        ner_gazetteer=ner_gazetteer or "nominatim",
-        ner_ambiguity=ner_ambiguity or "drop",
-        ner_auto_download=ner_auto_download,
-        gazetteer_cache=gazetteer_cache,
-        period_gazetteer=period_gazetteer or "bundled",
-        period_ambiguity=period_ambiguity or "drop",
-        period_resolution=period_resolution,
-        period_cache=period_cache,
-        include_source_text=include_source_text,
-        place_geometry=place_geometry or "auto",
-    )
+def _extent_from_extraction(res, *, convex_hull, place_geometry):
+    """Build a canonical extent dict (with text-handler provenance) from a
+    raw :func:`extract_from_text` result.
+
+    Returns ``None`` when the extraction produced no spatial extent.
+    Used by :func:`get_bounding_box`, :func:`get_convex_hull`, and
+    :func:`geoextent.lib.extent.from_text` so the three flows share one
+    implementation of the "extraction result → canonical extent" step.
+
+    When ``convex_hull=True`` and a hull is computable, the result carries
+    ``convex_hull=True`` plus the hull as ``geometry``; otherwise the
+    rectangle envelope is used. The handler emits the boundary polygon on
+    each matched ``place_names`` record for callers that want it, but
+    drops it once consumed for a hull (a single admin polygon can be
+    hundreds of KB; see :pr:`118` for the geojson.io URL-fragment
+    motivation).
+    """
+    from .geospatial_extent import _close_ring, make_extent
+
     if "bbox" not in res:
         return None
-    out = {"bbox": res["bbox"], "crs": res["crs"]}
-    # Forward provenance via a private side-channel attribute on the dict.
-    out["place_names"] = res["place_names"]
-    out["date_entities"] = res.get("date_entities", [])
-    out["ner_model"] = res["ner_model"]
-    out["ner_gazetteer"] = res["ner_gazetteer"]
-    out["extraction_method"] = res["extraction_method"]
-    for key in ("source_text", "source_offset_unit", "source_normalisation"):
-        if key in res:
-            out[key] = res[key]
-    return out
 
+    envelope = list(res["bbox"])
+    crs = res["crs"]
+    hull = None
+    if convex_hull:
+        matched_hits = []
+        for rec in res["place_names"]:
+            if not rec.get("matched"):
+                continue
+            hit = {"lat": rec["lat"], "lon": rec["lon"]}
+            if rec.get("boundary") is not None:
+                hit["boundary"] = rec["boundary"]
+            matched_hits.append(hit)
+        hull = _convex_hull_from_hits(
+            matched_hits, place_geometry=place_geometry or "auto"
+        )
 
-def get_convex_hull(
-    filepath,
-    *,
-    text_method=None,
-    ner_model=None,
-    ner_labels=None,
-    ner_score_threshold=None,
-    ner_gazetteer=None,
-    ner_ambiguity=None,
-    ner_auto_download=True,
-    gazetteer_cache=None,
-    period_gazetteer=None,
-    period_ambiguity=None,
-    period_resolution: bool = True,
-    period_cache=None,
-    include_source_text: bool = True,
-    place_geometry: str = "auto",
-    **_kwargs,
-):
-    if not _is_active(text_method):
-        return None
-    text = _read_text(filepath)
-    res = extract_from_text(
-        text,
-        text_method=text_method,
-        ner_model=ner_model,
-        ner_labels=ner_labels,
-        ner_score_threshold=ner_score_threshold,
-        ner_gazetteer=ner_gazetteer or "nominatim",
-        ner_ambiguity=ner_ambiguity or "drop",
-        ner_auto_download=ner_auto_download,
-        gazetteer_cache=gazetteer_cache,
-        period_gazetteer=period_gazetteer or "bundled",
-        period_ambiguity=period_ambiguity or "drop",
-        period_resolution=period_resolution,
-        period_cache=period_cache,
-        include_source_text=include_source_text,
-        place_geometry=place_geometry or "auto",
-    )
-    if "bbox" not in res:
-        return None
-    matched_hits = []
-    for rec in res["place_names"]:
-        if not rec.get("matched"):
-            continue
-        hit = {"lat": rec["lat"], "lon": rec["lon"]}
-        if rec.get("boundary") is not None:
-            hit["boundary"] = rec["boundary"]
-        matched_hits.append(hit)
-    hull = _convex_hull_from_hits(matched_hits, place_geometry=place_geometry or "auto")
-    out = {"bbox": res["bbox"], "crs": res["crs"]}
     if hull is not None:
-        out["convex_hull_coords"] = hull
-    # Drop boundary polygons from provenance once consumed by the hull —
-    # see geoextent/lib/extent.py:from_text for the rationale (geojson.io
-    # URL-fragment limit, admin polygons can be hundreds of KB).
+        out = dict(
+            make_extent(
+                envelope=envelope,
+                geometry={"type": "Polygon", "coordinates": [_close_ring(hull)]},
+                convex_hull=True,
+                crs=crs,
+            )
+        )
+    else:
+        out = dict(make_extent(envelope=envelope, crs=crs))
+
     place_names = res["place_names"]
     if hull is not None:
         for rec in place_names:
@@ -513,6 +453,49 @@ def get_convex_hull(
         if key in res:
             out[key] = res[key]
     return out
+
+
+def _run_extraction(text, **kwargs):
+    """Run ``extract_from_text`` with handler-default fallbacks for the
+    optional gazetteer / ambiguity knobs.
+    """
+    return extract_from_text(
+        text,
+        text_method=kwargs.get("text_method"),
+        ner_model=kwargs.get("ner_model"),
+        ner_labels=kwargs.get("ner_labels"),
+        ner_score_threshold=kwargs.get("ner_score_threshold"),
+        ner_gazetteer=kwargs.get("ner_gazetteer") or "nominatim",
+        ner_ambiguity=kwargs.get("ner_ambiguity") or "drop",
+        ner_auto_download=kwargs.get("ner_auto_download", True),
+        gazetteer_cache=kwargs.get("gazetteer_cache"),
+        period_gazetteer=kwargs.get("period_gazetteer") or "bundled",
+        period_ambiguity=kwargs.get("period_ambiguity") or "drop",
+        period_resolution=kwargs.get("period_resolution", True),
+        period_cache=kwargs.get("period_cache"),
+        include_source_text=kwargs.get("include_source_text", True),
+        place_geometry=kwargs.get("place_geometry") or "auto",
+    )
+
+
+def get_bounding_box(filepath, *, text_method=None, **kwargs):
+    if not _is_active(text_method):
+        return None
+    text = _read_text(filepath)
+    res = _run_extraction(text, text_method=text_method, **kwargs)
+    return _extent_from_extraction(
+        res, convex_hull=False, place_geometry=kwargs.get("place_geometry")
+    )
+
+
+def get_convex_hull(filepath, *, text_method=None, **kwargs):
+    if not _is_active(text_method):
+        return None
+    text = _read_text(filepath)
+    res = _run_extraction(text, text_method=text_method, **kwargs)
+    return _extent_from_extraction(
+        res, convex_hull=True, place_geometry=kwargs.get("place_geometry")
+    )
 
 
 def _resolve_temporal_mentions(

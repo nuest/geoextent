@@ -29,8 +29,8 @@ class TestParallelMatchesSequential:
         sequential = extent.from_directory(path, bbox=True, tbox=True, workers=1)
         parallel = extent.from_directory(path, bbox=True, tbox=True, workers=2)
 
-        assert sequential["bbox"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
-        assert parallel["bbox"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
+        assert sequential["envelope"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
+        assert parallel["envelope"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
         assert sequential["tbox"] == FOLDER_TWO_FILES_TBOX
         assert parallel["tbox"] == FOLDER_TWO_FILES_TBOX
 
@@ -39,7 +39,7 @@ class TestParallelMatchesSequential:
         path = "tests/testdata/folders/folder_one_file"
         result = extent.from_directory(path, bbox=True, tbox=True, workers=4)
 
-        assert result["bbox"] == _approx_bbox(FOLDER_ONE_FILE_BBOX)
+        assert result["envelope"] == _approx_bbox(FOLDER_ONE_FILE_BBOX)
         assert result["tbox"] == FOLDER_ONE_FILE_TBOX
 
     def test_parallel_nested_folder(self):
@@ -48,7 +48,7 @@ class TestParallelMatchesSequential:
             path, bbox=True, tbox=True, workers=2, show_progress=False
         )
 
-        assert result["bbox"] == _approx_bbox(NESTED_FOLDER_BBOX)
+        assert result["envelope"] == _approx_bbox(NESTED_FOLDER_BBOX)
         assert result["tbox"] == NESTED_FOLDER_TBOX
 
 
@@ -73,8 +73,8 @@ class TestParallelDetails:
             path, bbox=True, convex_hull=True, workers=2, show_progress=False
         )
 
-        assert "bbox" in result
-        assert result["bbox"] is not None
+        assert "envelope" in result
+        assert result["envelope"] is not None
 
 
 class TestParallelWorkersZero:
@@ -86,7 +86,7 @@ class TestParallelWorkersZero:
             path, bbox=True, tbox=True, workers=0, show_progress=False
         )
 
-        assert result["bbox"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
+        assert result["envelope"] == _approx_bbox(FOLDER_TWO_FILES_BBOX)
         assert result["tbox"] == FOLDER_TWO_FILES_TBOX
 
 

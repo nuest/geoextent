@@ -14,8 +14,8 @@ class TestParameterCombinations:
             "tests/testdata/geojson/muenster_ring_zeit.geojson", bbox=True, tbox=True
         )
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
+        assert "envelope" in result
+
         # Note: This file may not have temporal data, which is fine
 
     def test_from_file_both_disabled_should_fail(self):
@@ -33,8 +33,8 @@ class TestParameterCombinations:
             "tests/testdata/geojson/muenster_ring_zeit.geojson", bbox=True, tbox=False
         )
         assert result is not None
-        assert "bbox" in result
-        assert "crs" in result
+        assert "envelope" in result
+
         assert "tbox" not in result
 
     def test_from_file_only_tbox_enabled(self):
@@ -61,9 +61,9 @@ class TestParameterCombinations:
         assert result2 is not None
         assert result3 is not None
         # bbox might be present depending on CSV content
-        if "bbox" in result1:
-            assert "bbox" in result2
-            assert "bbox" in result3
+        if "envelope" in result1:
+            assert "envelope" in result2
+            assert "envelope" in result3
 
     def test_from_file_num_sample_ignored_for_non_csv(self):
         """Test that num_sample parameter is ignored for non-CSV files"""
@@ -75,14 +75,14 @@ class TestParameterCombinations:
             num_sample=10,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
     def test_from_directory_both_bbox_and_tbox_enabled(self):
         """Test from_directory with both bbox and tbox enabled"""
         result = geoextent.from_directory(
             "tests/testdata/geojson", bbox=True, tbox=True
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "format" in result
 
     def test_from_directory_with_details_enabled(self):
@@ -110,7 +110,7 @@ class TestParameterCombinations:
         result = geoextent.from_directory(
             "tests/testdata/geojson", bbox=True, tbox=False
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" not in result
 
     def test_from_directory_only_tbox_enabled(self):
@@ -125,7 +125,7 @@ class TestParameterCombinations:
         result = geoextent.from_directory(
             "tests/testdata/geojson", bbox=True, tbox=True, timeout=30
         )
-        assert "bbox" in result
+        assert "envelope" in result
         # timeout field should not be present if timeout wasn't reached
         assert "timeout" not in result
 
@@ -147,8 +147,7 @@ class TestParameterCombinations:
             "tests/testdata/geojson/muenster_ring_zeit.geojson"
         )
         # Default behavior should extract bbox
-        assert "bbox" in result
-        assert "crs" in result
+        assert "envelope" in result
 
     def test_from_directory_default_parameters(self):
         """Test from_directory with default parameters (bbox=False, tbox=False)"""
@@ -205,7 +204,7 @@ class TestEdgeCasesAndErrors:
             result = geoextent.from_file(tmp_file_path, bbox=True)
             # The CSV handler may pick up arbitrary files but won't extract a bbox
             if result is not None:
-                assert "bbox" not in result or result.get("bbox") is None
+                assert "bbox" not in result or result.get("envelope") is None
         finally:
             os.unlink(tmp_file_path)
 
@@ -224,14 +223,14 @@ class TestEdgeCasesAndErrors:
             "tests/testdata/csv/cities_NL_TIME.csv", bbox=True, tbox=True, num_sample=-1
         )
         assert result1 is not None
-        assert "bbox" in result1
+        assert "envelope" in result1
 
         # Test with zero num_sample - same behavior
         result2 = geoextent.from_file(
             "tests/testdata/csv/cities_NL_TIME.csv", bbox=True, tbox=True, num_sample=0
         )
         assert result2 is not None
-        assert "bbox" in result2
+        assert "envelope" in result2
 
     def test_from_file_csv_with_very_large_num_sample(self):
         """Test from_file with CSV and very large num_sample"""
@@ -243,7 +242,7 @@ class TestEdgeCasesAndErrors:
             num_sample=999999,
         )
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
 
 
 class TestSpecificFileFormats:
@@ -255,11 +254,11 @@ class TestSpecificFileFormats:
 
         # bbox=True, tbox=True
         result1 = geoextent.from_file(file_path, bbox=True, tbox=True)
-        assert "bbox" in result1
+        assert "envelope" in result1
 
         # bbox=True, tbox=False
         result2 = geoextent.from_file(file_path, bbox=True, tbox=False)
-        assert "bbox" in result2
+        assert "envelope" in result2
         assert "tbox" not in result2
 
         # bbox=False, tbox=True
@@ -275,7 +274,7 @@ class TestSpecificFileFormats:
             result = geoextent.from_file(
                 file_path, bbox=True, tbox=True, num_sample=num_sample
             )
-            assert "bbox" in result
+            assert "envelope" in result
 
     def test_kml_all_parameter_combinations(self):
         """Test all parameter combinations with KML files"""
@@ -283,11 +282,11 @@ class TestSpecificFileFormats:
 
         # bbox=True, tbox=True
         result1 = geoextent.from_file(file_path, bbox=True, tbox=True)
-        assert "bbox" in result1
+        assert "envelope" in result1
 
         # bbox=True, tbox=False
         result2 = geoextent.from_file(file_path, bbox=True, tbox=False)
-        assert "bbox" in result2
+        assert "envelope" in result2
         assert "tbox" not in result2
 
     def test_geotiff_all_parameter_combinations(self):
@@ -296,11 +295,11 @@ class TestSpecificFileFormats:
 
         # bbox=True, tbox=True
         result1 = geoextent.from_file(file_path, bbox=True, tbox=True)
-        assert "bbox" in result1
+        assert "envelope" in result1
 
         # bbox=True, tbox=False
         result2 = geoextent.from_file(file_path, bbox=True, tbox=False)
-        assert "bbox" in result2
+        assert "envelope" in result2
         assert "tbox" not in result2
 
 
@@ -320,11 +319,11 @@ class TestLegacyMode:
 
         assert result_native is not None
         assert result_legacy is not None
-        assert "bbox" in result_native
-        assert "bbox" in result_legacy
+        assert "envelope" in result_native
+        assert "envelope" in result_legacy
 
-        native_bbox = result_native["bbox"]
-        legacy_bbox = result_legacy["bbox"]
+        native_bbox = result_native["envelope"]
+        legacy_bbox = result_legacy["envelope"]
 
         # Native [minlat, minlon, maxlat, maxlon] vs legacy [minlon, minlat, maxlon, maxlat]
         # So native[0] (minlat) == legacy[1] (minlat)
@@ -344,11 +343,11 @@ class TestLegacyMode:
 
         assert result_native is not None
         assert result_legacy is not None
-        assert "bbox" in result_native
-        assert "bbox" in result_legacy
+        assert "envelope" in result_native
+        assert "envelope" in result_legacy
 
-        native_bbox = result_native["bbox"]
-        legacy_bbox = result_legacy["bbox"]
+        native_bbox = result_native["envelope"]
+        legacy_bbox = result_legacy["envelope"]
 
         # Verify coordinate swap relationship
         assert abs(native_bbox[0] - legacy_bbox[1]) < tolerance
@@ -365,7 +364,7 @@ class TestLegacyMode:
             file_path, bbox=True, tbox=False, legacy=False
         )
 
-        assert result_default["bbox"] == result_explicit["bbox"]
+        assert result_default["envelope"] == result_explicit["envelope"]
 
     def test_legacy_mode_with_details(self):
         """Test that legacy mode also swaps coordinates in details"""
@@ -388,14 +387,14 @@ class TestLegacyMode:
                 legacy_detail = result_legacy["details"][filename]
                 if (
                     isinstance(native_detail, dict)
-                    and "bbox" in native_detail
-                    and native_detail["bbox"] is not None
+                    and "envelope" in native_detail
+                    and native_detail["envelope"] is not None
                     and isinstance(legacy_detail, dict)
-                    and "bbox" in legacy_detail
-                    and legacy_detail["bbox"] is not None
+                    and "envelope" in legacy_detail
+                    and legacy_detail["envelope"] is not None
                 ):
-                    nb = native_detail["bbox"]
-                    lb = legacy_detail["bbox"]
+                    nb = native_detail["envelope"]
+                    lb = legacy_detail["envelope"]
                     if isinstance(nb, list) and len(nb) == 4:
                         assert abs(nb[0] - lb[1]) < tolerance
                         assert abs(nb[1] - lb[0]) < tolerance

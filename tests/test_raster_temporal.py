@@ -71,7 +71,7 @@ class TestGeoTIFFTemporalExtent:
         result = geoextent.from_file(
             "tests/testdata/tif/tif_tifftag_datetime.tif", bbox=True, tbox=True
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
         assert result["tbox"] == ["2019-03-21", "2019-03-21"]
 
@@ -129,7 +129,7 @@ class TestRasterTemporalErrorHandling:
         result = geoextent.from_file(
             "tests/testdata/tif/tif_tifftag_invalid.tif", bbox=True, tbox=True
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" not in result
 
     def test_invalid_tifftag_logs_debug(self, caplog):
@@ -143,12 +143,12 @@ class TestRasterTemporalErrorHandling:
         result = geoextent.from_file(
             "tests/testdata/tif/tif_acq_invalid.tif", bbox=True, tbox=True
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" not in result
 
     def test_nc_no_temporal_still_returns_bbox(self):
         result = geoextent.from_file(
             "tests/testdata/nc/nc_no_temporal.nc", bbox=True, tbox=True
         )
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" not in result

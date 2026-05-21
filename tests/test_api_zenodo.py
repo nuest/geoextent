@@ -68,8 +68,8 @@ class TestZenodoProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -101,12 +101,8 @@ class TestZenodoProvider:
                 assert -180 <= bbox[1] <= 180, "West longitude should be valid"
                 assert -180 <= bbox[3] <= 180, "East longitude should be valid"
 
-            # Check CRS
-            if "crs" in result:
-                assert result["crs"] == "4326", "CRS should be WGS84"
-
             # Validate GeoJSON output format as returned by the library
-            if "bbox" in result:
+            if "envelope" in result:
                 # Get GeoJSON format as returned by geoextent library
                 geojson_output = hf.format_extent_output(result, "geojson")
 
@@ -355,12 +351,9 @@ class TestZenodoEdgeCases:
             assert (
                 extraction_metadata["format"] == "remote"
             ), "Format should be 'remote'"
-            assert (
-                "crs" in extraction_metadata
-            ), "Extraction metadata should contain CRS field"
-            assert (
-                extraction_metadata["crs"] == "4326"
-            ), "CRS should be WGS84 (EPSG:4326)"
+            # Per RFC 7946 the GeoJSON output is always EPSG:4326; the
+            # extraction metadata no longer surfaces a `crs` field.
+            assert "crs" not in extraction_metadata
 
         except subprocess.TimeoutExpired:
             pytest.skip("CLI test skipped due to timeout (network issues)")
@@ -405,8 +398,8 @@ class TestZenodoZIPFileHandling:
             assert result["format"] == "remote", "Format should be 'remote'"
 
             # Verify bounding box was extracted from ZIP contents
-            assert "bbox" in result, "Should have extracted bbox from ZIP contents"
-            bbox = result["bbox"]
+            assert "envelope" in result, "Should have extracted bbox from ZIP contents"
+            bbox = result["envelope"]
 
             # Verify bbox is valid
             assert len(bbox) == 4, "Bbox should have 4 coordinates"
@@ -418,10 +411,6 @@ class TestZenodoZIPFileHandling:
             assert -90 <= bbox[2] <= 90, "North latitude should be valid"
             assert -180 <= bbox[1] <= 180, "West longitude should be valid"
             assert -180 <= bbox[3] <= 180, "East longitude should be valid"
-
-            # Verify CRS
-            assert "crs" in result, "Should have CRS"
-            assert result["crs"] == "4326", "CRS should be WGS84"
 
             # Verify GeoJSON output format
             geojson_output = hf.format_extent_output(result, "geojson")
@@ -452,7 +441,7 @@ class TestZenodoZIPFileHandling:
             )
 
             assert result is not None
-            assert "bbox" in result
+            assert "envelope" in result
 
             # If details are available, verify multiple files were processed
             if "details" in result:

@@ -154,29 +154,25 @@ def save_map(output, map_path=None, dimensions=(600, 400), native_order=False):
     str
         The file path where the map image was saved.
     """
-    bbox_raw = output.get("bbox")
+    envelope_raw = output.get("envelope")
+    geometry = output.get("geometry")
     is_convex_hull = output.get("convex_hull", False)
 
     convex_hull_coords = None
     bbox = None
 
-    if (
-        is_convex_hull
-        and isinstance(bbox_raw, list)
-        and len(bbox_raw) > 0
-        and isinstance(bbox_raw[0], list)
-    ):
-        # Convex hull: list of coordinate pairs
+    if is_convex_hull and isinstance(geometry, dict):
+        ring = geometry.get("coordinates", [[]])[0]
         if native_order:
-            convex_hull_coords = [[c[1], c[0]] for c in bbox_raw]
+            convex_hull_coords = [[c[1], c[0]] for c in ring]
         else:
-            convex_hull_coords = bbox_raw
-    elif isinstance(bbox_raw, list) and len(bbox_raw) == 4:
+            convex_hull_coords = list(ring)
+    elif isinstance(envelope_raw, list) and len(envelope_raw) == 4:
         if native_order:
             # Swap from [minlat, minlon, maxlat, maxlon] to [minlon, minlat, maxlon, maxlat]
-            bbox = [bbox_raw[1], bbox_raw[0], bbox_raw[3], bbox_raw[2]]
+            bbox = [envelope_raw[1], envelope_raw[0], envelope_raw[3], envelope_raw[2]]
         else:
-            bbox = bbox_raw
+            bbox = list(envelope_raw)
     else:
         raise ValueError("No valid spatial extent found in output")
 

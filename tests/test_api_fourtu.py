@@ -116,8 +116,8 @@ class TestFourTUProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert isinstance(bbox, list)
                 assert len(bbox) == 4
                 # Rhine basin roughly: lat 46-52, lon 6-12
@@ -125,9 +125,6 @@ class TestFourTUProvider:
                 # Combined bbox should span both
                 assert bbox[0] < bbox[2]  # minlat < maxlat
                 assert bbox[1] < bbox[3]  # minlon < maxlon
-
-            if "crs" in result:
-                assert result["crs"] == "4326"
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -166,8 +163,8 @@ class TestFourTUProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert isinstance(bbox, list)
                 assert len(bbox) == 4
 
@@ -191,8 +188,8 @@ class TestFourTUProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert isinstance(bbox, list)
                 assert len(bbox) == 4
 
@@ -222,7 +219,7 @@ class TestFourTUProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            bbox = result.get("bbox")
+            bbox = result.get("envelope")
             assert bbox is not None
             assert len(bbox) == 4
             # Dresden area roughly: lat 50.9-51.2, lon 13.5-13.9
@@ -265,8 +262,8 @@ class TestFourTUProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result:
-                bbox = result["bbox"]
+            if "envelope" in result:
+                bbox = result["envelope"]
                 assert isinstance(bbox, list)
                 assert len(bbox) == 4
 
@@ -295,9 +292,9 @@ class TestFourTUProvider:
 
             # 4TU exposes geolocation via custom_fields
             assert (
-                result.get("bbox") is not None
+                result.get("envelope") is not None
             ), "4TU metadata-only should yield a bbox from custom_fields geolocation"
-            bbox = result["bbox"]
+            bbox = result["envelope"]
             assert len(bbox) == 4
             # Point location: Dresden (lat=51.050407, lon=13.737262)
             # Default output order is [minlat, minlon, maxlat, maxlon]

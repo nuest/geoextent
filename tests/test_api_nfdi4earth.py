@@ -125,11 +125,11 @@ class TestNFDI4EarthExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        assert result["crs"] == "4326"
+        assert "envelope" in result
+
         # WKT: POLYGON((3 60, 3 53, 15 53, 15 60, 3 60))
         # Default output is [minlat, minlon, maxlat, maxlon]
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(53, abs=_TOL)  # minlat
         assert bbox[1] == pytest.approx(3, abs=_TOL)  # minlon
         assert bbox[2] == pytest.approx(60, abs=_TOL)  # maxlat
@@ -147,9 +147,9 @@ class TestNFDI4EarthExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         # Berlin area: lat ~[52.33, 52.69], lon ~[13.08, 13.77]
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(52.33, abs=_TOL)  # minlat
         assert bbox[1] == pytest.approx(13.08, abs=_TOL)  # minlon
         assert bbox[2] == pytest.approx(52.69, abs=_TOL)  # maxlat
@@ -167,7 +167,7 @@ class TestNFDI4EarthExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "tbox" in result
         assert result["tbox"][0].startswith("1994")
         assert result["tbox"][1].startswith("2021")
@@ -184,8 +184,8 @@ class TestNFDI4EarthExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(53, abs=_TOL)
         assert bbox[1] == pytest.approx(3, abs=_TOL)
 
@@ -202,5 +202,5 @@ class TestNFDI4EarthExtraction:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
+        assert "envelope" in result
         assert "followed" not in result

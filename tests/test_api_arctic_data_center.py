@@ -98,7 +98,7 @@ class TestArcticDataCenterProvider:
                 pytest.skip(f"Arctic Data Center unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from Arctic Data Center metadata"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -125,7 +125,7 @@ class TestArcticDataCenterProvider:
                 pytest.skip(f"Arctic Data Center unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from Arctic Data Center dataset"
         # Default output order: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -153,7 +153,7 @@ class TestArcticDataCenterProvider:
                 pytest.skip(f"Arctic Data Center unreachable: {e}")
             raise
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from Arctic Data Center URN UUID"
 
     def test_adc_temporal_extraction(self):

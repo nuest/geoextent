@@ -127,7 +127,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from SEANOE metadata"
         # Default output: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -158,7 +158,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         # Default: [minlat, minlon, maxlat, maxlon]
         minlat, minlon, maxlat, maxlon = bbox
@@ -191,7 +191,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -218,7 +218,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -248,7 +248,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -275,7 +275,7 @@ class TestSeanoeProvider:
             raise
 
         assert result is not None
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None
         minlat, minlon, maxlat, maxlon = bbox
         eb = ds["expected_bbox"]
@@ -342,7 +342,7 @@ class TestSeanoeProvider:
         assert result is not None
         assert result.get("convex_hull") is True, "Expected convex_hull flag"
 
-        bbox = result.get("bbox")
+        bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from merged extents"
         # In convex hull mode, bbox is a GeoJSON Polygon dict
         assert isinstance(

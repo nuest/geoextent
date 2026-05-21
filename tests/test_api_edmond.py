@@ -201,9 +201,9 @@ class TestEdmondExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Eastern Colombia: roughly -4 to 7°N, -77 to -67°W
         assert -6.0 <= bbox[0] <= 0.0, f"South latitude {bbox[0]} out of range"
@@ -230,9 +230,9 @@ class TestEdmondExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Colombia: roughly -2 to 13°N, -81 to -66°W
         assert -5.0 <= bbox[0] <= 0.0, f"South latitude {bbox[0]} out of range"
@@ -259,8 +259,8 @@ class TestEdmondExtraction:
             )
             assert result is not None, f"Failed for identifier: {identifier}"
             assert result["format"] == "remote", f"Wrong format for: {identifier}"
-            assert "bbox" in result, f"No bbox for identifier: {identifier}"
-            results.append(result["bbox"])
+            assert "envelope" in result, f"No bbox for identifier: {identifier}"
+            results.append(result["envelope"])
 
         # Both variants should produce the same bounding box
         for i in range(4):

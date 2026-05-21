@@ -195,8 +195,8 @@ class TestGenericCKANProvider:
         assert result.get("format") == "remote"
 
         # GeoKur cropland-extent has spatial metadata (global extent)
-        assert "bbox" in result, "Should extract spatial extent from CKAN metadata"
-        bbox = result["bbox"]
+        assert "envelope" in result, "Should extract spatial extent from CKAN metadata"
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # Verify temporal extent
@@ -220,8 +220,8 @@ class TestGenericCKANProvider:
         assert result.get("format") == "remote"
 
         # UK instance uses bbox-* extras pattern
-        if "bbox" in result:
-            bbox = result["bbox"]
+        if "envelope" in result:
+            bbox = result["envelope"]
             assert len(bbox) == 4
             expected = dataset["expected_bbox_approx"]
             # bbox is [minlat, minlon, maxlat, maxlon] in output (EPSG:4326 native)
@@ -255,8 +255,10 @@ class TestGenericCKANProvider:
         assert result.get("format") == "remote"
 
         # GovData uses top-level spatial GeoJSON field
-        assert "bbox" in result, "Should extract spatial extent from GovData metadata"
-        bbox = result["bbox"]
+        assert (
+            "envelope" in result
+        ), "Should extract spatial extent from GovData metadata"
+        bbox = result["envelope"]
         assert len(bbox) == 4
 
         # Rhine region should be roughly in Germany
@@ -298,8 +300,10 @@ class TestGenericCKANProvider:
         assert result.get("format") == "remote"
 
         # Should extract bbox from downloaded Shapefile (8 library locations near Dublin)
-        assert "bbox" in result, "Should extract spatial extent from downloaded data"
-        bbox = result["bbox"]
+        assert (
+            "envelope" in result
+        ), "Should extract spatial extent from downloaded data"
+        bbox = result["envelope"]
         assert len(bbox) == 4
         expected = dataset["expected_bbox_approx"]
         # bbox output is [minlat, minlon, maxlat, maxlon] (EPSG:4326 native)
@@ -328,8 +332,10 @@ class TestGenericCKANProvider:
         assert result.get("format") == "remote"
 
         # Should extract bbox from downloaded GeoJSON (34 MultiPolygon features near Melbourne)
-        assert "bbox" in result, "Should extract spatial extent from downloaded data"
-        bbox = result["bbox"]
+        assert (
+            "envelope" in result
+        ), "Should extract spatial extent from downloaded data"
+        bbox = result["envelope"]
         assert len(bbox) == 4
         expected = dataset["expected_bbox_approx"]
         # bbox output is [minlat, minlon, maxlat, maxlon] (EPSG:4326 native)
@@ -356,9 +362,8 @@ class TestGenericCKANProvider:
             pytest.skip(f"Network error: {e}")
 
         assert spatial is not None, "Should extract spatial metadata"
-        assert "bbox" in spatial
-        assert "crs" in spatial
-        assert spatial["crs"] == "4326"
+        assert "envelope" in spatial
+
         # GeoKur cropland-extent has a MultiPolygon — geometry should be preserved
         assert "geometry" in spatial, "Original GeoJSON geometry should be preserved"
         assert spatial["geometry"]["type"] in (

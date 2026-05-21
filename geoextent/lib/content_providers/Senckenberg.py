@@ -220,10 +220,7 @@ class Senckenberg(CKANProvider):
                 if geo_description:
                     self.log.info(f"Found spatial extent for: {geo_description}")
 
-                return {
-                    "bbox": bbox,
-                    "crs": "4326",
-                }
+                return {"envelope": bbox}
             except (ValueError, TypeError) as e:
                 self.log.debug(f"Could not parse bounding coordinates: {e}")
 

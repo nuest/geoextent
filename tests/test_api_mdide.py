@@ -140,8 +140,8 @@ class TestMDIDEMetadata:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -177,8 +177,8 @@ class TestMDIDEMetadata:
                 )
 
                 # Check bounding box [minlon, minlat, maxlon, maxlat] (internal order)
-                assert metadata["bbox"] is not None, f"No bbox for {name}"
-                bbox = metadata["bbox"]
+                assert metadata["envelope"] is not None, f"No bbox for {name}"
+                bbox = metadata["envelope"]
                 # expected_bbox is [S, W, N, E] → internal [W, S, E, N]
                 expected = dataset["expected_bbox"]
                 tol = dataset["bbox_tolerance"]
@@ -216,7 +216,7 @@ class TestMDIDEMetadata:
             metadata = provider._fetch_record()
 
             assert metadata is not None
-            assert metadata["bbox"] is not None
+            assert metadata["envelope"] is not None
             assert metadata["temporal_extent"] is None
 
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -237,8 +237,8 @@ class TestMDIDEMetadata:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
                 tol = dataset["bbox_tolerance"]
 
@@ -267,8 +267,8 @@ class TestMDIDEDirectDownload:
             assert result["format"] == "remote"
 
             # Should have bbox from downloaded data or metadata
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
                 tol = dataset["bbox_tolerance"]
 

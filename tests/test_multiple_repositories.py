@@ -65,8 +65,7 @@ class TestMultipleRepositories:
             first_repo_result = result["details"][
                 "https://doi.org/10.1594/PANGAEA.918707"
             ]
-            assert first_repo_result["bbox"] == [76.5, -21.5, 76.5, -21.5]
-            assert first_repo_result["crs"] == "4326"
+            assert first_repo_result["envelope"] == [76.5, -21.5, 76.5, -21.5]
 
     def test_mixed_file_and_repository_inputs(self):
         """Test processing mix of files and repository identifiers"""
@@ -181,13 +180,11 @@ class TestMultipleRepositories:
         mock_details = {
             "https://doi.org/10.1594/PANGAEA.918707": {
                 "format": "remote",
-                "bbox": [76.5, -21.5, 76.5, -21.5],
-                "crs": "4326",
+                "envelope": [76.5, -21.5, 76.5, -21.5],
             },
             "test.geojson": {
                 "format": "geojson",
-                "bbox": [1.0, 1.0, 1.0, 1.0],
-                "crs": "4326",
+                "envelope": [1.0, 1.0, 1.0, 1.0],
             },
         }
 
@@ -195,10 +192,9 @@ class TestMultipleRepositories:
         merged_bbox = hf.bbox_merge(mock_details, "multiple_files")
 
         assert merged_bbox is not None
-        assert merged_bbox["crs"] == "4326"
 
         # The merged bounding box should encompass both points
-        bbox = merged_bbox["bbox"]
+        bbox = merged_bbox["envelope"]
         assert bbox[0] <= 1.0  # min latitude
         assert bbox[1] <= -21.5  # min longitude
         assert bbox[2] >= 76.5  # max latitude

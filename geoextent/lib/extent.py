@@ -149,31 +149,33 @@ def _identifier_for_enrichment(identifier, details_entry):
 def _swap_coordinate_order(metadata):
     """Swap coordinate order from internal [lon, lat] to EPSG:4326 native [lat, lon].
 
-    Transforms bbox [minlon, minlat, maxlon, maxlat] → [minlat, minlon, maxlat, maxlon]
-    and convex hull coords [[lon, lat], ...] → [[lat, lon], ...].
+    Transforms the canonical fields of a ``GeospatialExtent``:
+    ``envelope`` ``[minlon, minlat, maxlon, maxlat]`` → ``[minlat, minlon, maxlat, maxlon]``
+    and every coordinate pair inside ``geometry.coordinates`` rings.
 
-    Recursively processes 'details' dicts for directory/remote results.
+    Recursively processes ``details`` dicts for directory/remote results.
     """
     if not isinstance(metadata, dict):
         return metadata
 
     result = dict(metadata)
 
-    if "bbox" in result and result["bbox"] is not None:
-        bbox = result["bbox"]
-        if isinstance(bbox, dict) and bbox.get("type") == "Polygon":
-            # GeoJSON Polygon format: swap each coordinate pair in the ring(s)
-            new_coords = []
-            for ring in bbox.get("coordinates", []):
-                new_coords.append([[coord[1], coord[0]] for coord in ring])
-            result["bbox"] = {"type": "Polygon", "coordinates": new_coords}
-        elif isinstance(bbox, list) and len(bbox) > 0:
-            if isinstance(bbox[0], list):
-                # Convex hull coords: [[lon, lat], ...] → [[lat, lon], ...]
-                result["bbox"] = [[coord[1], coord[0]] for coord in bbox]
-            elif len(bbox) == 4:
-                # Bbox: [minlon, minlat, maxlon, maxlat] → [minlat, minlon, maxlat, maxlon]
-                result["bbox"] = [bbox[1], bbox[0], bbox[3], bbox[2]]
+    if (
+        "envelope" in result
+        and isinstance(result["envelope"], list)
+        and len(result["envelope"]) == 4
+    ):
+        env = result["envelope"]
+        result["envelope"] = [env[1], env[0], env[3], env[2]]
+
+    if "geometry" in result and isinstance(result["geometry"], dict):
+        geom = result["geometry"]
+        if geom.get("type") == "Polygon":
+            new_coords = [
+                [[coord[1], coord[0]] for coord in ring]
+                for ring in geom.get("coordinates", [])
+            ]
+            result["geometry"] = {"type": "Polygon", "coordinates": new_coords}
 
     if "details" in result and isinstance(result["details"], dict):
         result["details"] = {
@@ -184,11 +186,17 @@ def _swap_coordinate_order(metadata):
 
 
 def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
-    """
-    Extract and transform bounding box to WGS84.
+    """Extract and transform a bounding box to WGS84.
 
-    Trusts GDAL/OGR coordinate order from transformations. For data already in WGS84,
-    uses coordinates as provided by the handler without modification.
+    Accepts either a canonical ``GeospatialExtent`` (with optional internal
+    ``crs`` / ``crs_wkt`` for the source CRS) or any of the legacy shapes
+    via ``to_canonical``. Returns a canonical ``GeospatialExtent`` in
+    EPSG:4326 with no ``crs`` / ``crs_wkt`` (those are stripped after
+    transformation).
+
+    Trusts GDAL/OGR coordinate order from transformations. For data already
+    in WGS84, uses coordinates as provided by the handler without
+    modification.
 
     Args:
         module: Handler module (handle_csv, handle_vector, handle_raster, handle_text)
@@ -196,107 +204,83 @@ def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
         assume_wgs84: If True, assume WGS84 for ungeoreferenced rasters (default False)
         handler_kwargs: Optional dict of extra kwargs passed to the handler functions
             (used by handle_text to receive NER/gazetteer configuration).
-
-    Returns:
-        dict: {"bbox": [minlon, minlat, maxlon, maxlat], "crs": "4326"}
-              Coordinates are always in [longitude, latitude] order per GeoJSON spec.
     """
+    from .geospatial_extent import make_extent, to_canonical
+
     logger.debug("compute_bbox_wgs84: {}".format(path))
     handler_kwargs = handler_kwargs or {}
     if module.get_handler_name() == "handle_raster":
-        spatial_extent_origin = module.get_bounding_box(
+        origin = module.get_bounding_box(
             path, assume_wgs84=assume_wgs84, **handler_kwargs
         )
     else:
-        spatial_extent_origin = module.get_bounding_box(path, **handler_kwargs)
+        origin = module.get_bounding_box(path, **handler_kwargs)
 
-    if spatial_extent_origin is None:
+    if origin is None:
         return None
 
+    canonical = to_canonical(origin)
+    if canonical is None or "envelope" not in canonical:
+        return None
+    envelope = canonical["envelope"]
+    wgs84 = str(hf.WGS84_EPSG_ID)
+
     try:
-        if "crs_wkt" in spatial_extent_origin:
-            # CRS defined by WKT (e.g. from PRJ sidecar where EPSG identification failed)
+        if "crs_wkt" in canonical:
             logger.debug("Transforming bbox from WKT CRS to WGS84 for {}".format(path))
-            spatial_extent = {
-                "bbox": hf.transform_array_to_wgs84_from_wkt(
-                    spatial_extent_origin["crs_wkt"],
-                    spatial_extent_origin["bbox"],
-                ),
-                "crs": str(hf.WGS84_EPSG_ID),
-            }
-            logger.debug(
-                "WKT transformation complete, bbox in WGS84: {}".format(
-                    spatial_extent["bbox"]
-                )
+            new_envelope = hf.transform_array_to_wgs84_from_wkt(
+                canonical["crs_wkt"], envelope
             )
-        elif spatial_extent_origin.get("crs") == str(hf.WGS84_EPSG_ID):
-            # Data claims to be in WGS84 - check for clearly projected coordinates
-            bbox = spatial_extent_origin["bbox"]
-            if any(abs(c) > 360 for c in bbox):
+        elif canonical.get("crs", wgs84) == wgs84:
+            if any(abs(c) > 360 for c in envelope):
                 logger.warning(
                     "{}: Reported CRS is WGS84 but coordinates {} are clearly outside "
                     "geographic range (values > 360). This typically indicates a file "
                     "with projected coordinates but no CRS declaration. Skipping.".format(
-                        path, bbox
+                        path, envelope
                     )
                 )
                 return None
-            spatial_extent = spatial_extent_origin
-            logger.debug(
-                "Bbox already in WGS84, using coordinates as-is: {}".format(
-                    spatial_extent["bbox"]
-                )
-            )
+            new_envelope = envelope
         else:
-            # Transform to WGS84 - trust GDAL transformation result
             logger.debug(
-                "Transforming bbox from EPSG:{} to WGS84".format(
-                    spatial_extent_origin["crs"]
-                )
+                "Transforming bbox from EPSG:{} to WGS84".format(canonical["crs"])
             )
-            spatial_extent = {
-                "bbox": hf.transform_array_to_wgs84(
-                    spatial_extent_origin["crs"], spatial_extent_origin["bbox"]
-                ),
-                "crs": str(hf.WGS84_EPSG_ID),
-            }
-            logger.debug(
-                "Transformation complete, bbox in WGS84: {}".format(
-                    spatial_extent["bbox"]
-                )
-            )
+            new_envelope = hf.transform_array_to_wgs84(canonical["crs"], envelope)
     except Exception as e:
         raise Exception(
             "The bounding box could not be transformed to the target CRS epsg:{} \n error {}".format(
-                hf.WGS84_EPSG_ID, e
+                wgs84, e
             )
         )
 
-    return spatial_extent
+    logger.debug("Transformation complete, bbox in WGS84: {}".format(new_envelope))
+    result = make_extent(envelope=list(new_envelope))
+    # Forward NER provenance and other side-channel fields the handler may
+    # have attached (place_names, date_entities, source_text, etc.).
+    _PASSTHROUGH = {"envelope", "geometry", "convex_hull", "crs", "crs_wkt"}
+    for key, value in (origin if isinstance(origin, dict) else {}).items():
+        if key not in _PASSTHROUGH and key not in result:
+            result[key] = value
+    return result
 
 
 def compute_convex_hull_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
+    """Extract and transform a convex hull to WGS84.
+
+    Like :func:`compute_bbox_wgs84` but for the convex-hull handler path.
+    Accepts canonical or legacy input via ``to_canonical``; returns a
+    canonical ``GeospatialExtent`` with ``convex_hull=True`` in EPSG:4326.
+
+    Falls back to ``compute_bbox_wgs84`` when the handler does not provide
+    a ``get_convex_hull``.
     """
-    Extract and transform convex hull to WGS84.
+    from .geospatial_extent import _close_ring, make_extent, to_canonical
 
-    Trusts GDAL/OGR coordinate order from transformations. For data already in WGS84,
-    uses coordinates as provided by the handler without modification.
-
-    Args:
-        module: Handler module (handle_csv, handle_vector, handle_raster)
-        path: File path
-        assume_wgs84: If True, assume WGS84 for ungeoreferenced rasters (default False)
-
-    Returns:
-        dict: {"bbox": [minlon, minlat, maxlon, maxlat], "crs": "4326",
-               "convex_hull_coords": [[lon1, lat1], [lon2, lat2], ...]}
-              Coordinates are always in [longitude, latitude] order per GeoJSON spec.
-    """
     logger.debug("compute_convex_hull_wgs84: {}".format(path))
 
     handler_kwargs = handler_kwargs or {}
 
-    # Check if module has convex hull support
     if not hasattr(module, "get_convex_hull"):
         logger.debug(
             "Module {} does not support convex hull calculation, falling back to bounding box".format(
@@ -307,60 +291,34 @@ def compute_convex_hull_wgs84(module, path, assume_wgs84=False, handler_kwargs=N
             module, path, assume_wgs84=assume_wgs84, handler_kwargs=handler_kwargs
         )
 
-    spatial_extent_origin = module.get_convex_hull(path, **handler_kwargs)
+    origin = module.get_convex_hull(path, **handler_kwargs)
 
-    if spatial_extent_origin is None:
+    if origin is None:
         return None
 
+    canonical = to_canonical(origin)
+    if canonical is None or "envelope" not in canonical:
+        return None
+
+    envelope = canonical["envelope"]
+    ring = canonical["geometry"]["coordinates"][0]
+    wgs84 = str(hf.WGS84_EPSG_ID)
+
     try:
-        if "crs_wkt" in spatial_extent_origin:
-            # CRS defined by WKT (e.g. from PRJ sidecar where EPSG identification failed)
-            crs_wkt = spatial_extent_origin["crs_wkt"]
+        if "crs_wkt" in canonical:
             logger.debug(
                 "Transforming convex hull from WKT CRS to WGS84 for {}".format(path)
             )
-            spatial_extent = {
-                "bbox": hf.transform_array_to_wgs84_from_wkt(
-                    crs_wkt, spatial_extent_origin["bbox"]
-                ),
-                "crs": str(hf.WGS84_EPSG_ID),
-            }
-
-            # Transform convex hull coordinates if they exist
-            if (
-                "convex_hull_coords" in spatial_extent_origin
-                and spatial_extent_origin["convex_hull_coords"]
-            ):
-                transformed_coords = []
-                for coord in spatial_extent_origin["convex_hull_coords"]:
-                    transformed_point = hf.transform_array_to_wgs84_from_wkt(
-                        crs_wkt,
-                        [coord[0], coord[1], coord[0], coord[1]],
-                    )
-                    transformed_coords.append(
-                        [transformed_point[0], transformed_point[1]]
-                    )
-                spatial_extent["convex_hull_coords"] = transformed_coords
-
-            if "convex_hull" in spatial_extent_origin:
-                spatial_extent["convex_hull"] = spatial_extent_origin["convex_hull"]
-                spatial_extent["convex_hull_geom"] = spatial_extent_origin[
-                    "convex_hull"
+            crs_wkt = canonical["crs_wkt"]
+            new_envelope = hf.transform_array_to_wgs84_from_wkt(crs_wkt, envelope)
+            new_ring = [
+                hf.transform_array_to_wgs84_from_wkt(crs_wkt, [c[0], c[1], c[0], c[1]])[
+                    :2
                 ]
-
-            logger.debug(
-                "WKT transformation complete, convex hull bbox in WGS84: {}".format(
-                    spatial_extent["bbox"]
-                )
-            )
-        elif spatial_extent_origin.get("crs") == str(hf.WGS84_EPSG_ID):
-            # Data claims to be in WGS84 - check for clearly projected coordinates
-            bbox = spatial_extent_origin["bbox"]
-            # For convex hull, bbox may be a list of coordinate pairs — extract the envelope
-            if isinstance(bbox, list) and len(bbox) > 0 and isinstance(bbox[0], list):
-                all_coords = [c for p in bbox for c in p]
-            else:
-                all_coords = bbox
+                for c in ring
+            ]
+        elif canonical.get("crs", wgs84) == wgs84:
+            all_coords = [c for p in ring for c in p]
             if any(abs(c) > 360 for c in all_coords):
                 logger.warning(
                     "{}: Reported CRS is WGS84 but coordinates are clearly outside "
@@ -370,65 +328,42 @@ def compute_convex_hull_wgs84(module, path, assume_wgs84=False, handler_kwargs=N
                     )
                 )
                 return None
-            spatial_extent = spatial_extent_origin
-            logger.debug(
-                "Convex hull already in WGS84, using coordinates as-is: {}".format(
-                    spatial_extent["bbox"]
-                )
-            )
+            new_envelope = envelope
+            new_ring = ring
         else:
-            # Transform to WGS84 - trust GDAL transformation result
             logger.debug(
                 "Transforming convex hull from EPSG:{} to WGS84".format(
-                    spatial_extent_origin["crs"]
+                    canonical["crs"]
                 )
             )
-            spatial_extent = {
-                "bbox": hf.transform_array_to_wgs84(
-                    spatial_extent_origin["crs"], spatial_extent_origin["bbox"]
-                ),
-                "crs": str(hf.WGS84_EPSG_ID),
-            }
-
-            # Transform convex hull coordinates if they exist
-            if (
-                "convex_hull_coords" in spatial_extent_origin
-                and spatial_extent_origin["convex_hull_coords"]
-            ):
-                transformed_coords = []
-                for coord in spatial_extent_origin["convex_hull_coords"]:
-                    # Transform each coordinate point
-                    transformed_point = hf.transform_array_to_wgs84(
-                        spatial_extent_origin["crs"],
-                        [coord[0], coord[1], coord[0], coord[1]],
-                    )
-                    # Take the first two values (x, y)
-                    transformed_coords.append(
-                        [transformed_point[0], transformed_point[1]]
-                    )
-                spatial_extent["convex_hull_coords"] = transformed_coords
-
-            # Preserve convex hull flag and geometry
-            if "convex_hull" in spatial_extent_origin:
-                spatial_extent["convex_hull"] = spatial_extent_origin["convex_hull"]
-            if "convex_hull" in spatial_extent_origin:  # Geometry reference
-                spatial_extent["convex_hull_geom"] = spatial_extent_origin[
-                    "convex_hull"
-                ]
-
-            logger.debug(
-                "Transformation complete, convex hull bbox in WGS84: {}".format(
-                    spatial_extent["bbox"]
-                )
-            )
+            crs = canonical["crs"]
+            new_envelope = hf.transform_array_to_wgs84(crs, envelope)
+            new_ring = [
+                hf.transform_array_to_wgs84(crs, [c[0], c[1], c[0], c[1]])[:2]
+                for c in ring
+            ]
     except Exception as e:
         raise Exception(
             "The convex hull could not be transformed to the target CRS epsg:{} \n error {}".format(
-                hf.WGS84_EPSG_ID, e
+                wgs84, e
             )
         )
 
-    return spatial_extent
+    new_ring = _close_ring([list(p) for p in new_ring])
+    logger.debug(
+        "Transformation complete, convex hull bbox in WGS84: {}".format(new_envelope)
+    )
+    result = make_extent(
+        envelope=list(new_envelope),
+        geometry={"type": "Polygon", "coordinates": [new_ring]},
+        convex_hull=True,
+    )
+    # Forward NER provenance and other side-channel fields.
+    _PASSTHROUGH = {"envelope", "geometry", "convex_hull", "crs", "crs_wkt"}
+    for key, value in (origin if isinstance(origin, dict) else {}).items():
+        if key not in _PASSTHROUGH and key not in result:
+            result[key] = value
+    return result
 
 
 # Set of auxiliary file extensions to skip (defined at module level for efficiency)
@@ -442,54 +377,34 @@ _AUXILIARY_EXTENSIONS = {
 
 
 def _apply_placename(extent_dict, service_name, escape_unicode, context):
-    """Look up a placename for ``extent_dict``'s spatial extent and assign it.
+    """Look up a placename for ``extent_dict``'s canonical spatial extent.
 
-    Normalises the four shapes the spatial extent can have at this point:
-
-    * 4-tuple bbox ``[minx, miny, maxx, maxy]`` — bbox reverse-geocode
-    * list of ``[lon, lat]`` pairs with ``convex_hull=True`` — convex-hull path
-    * GeoJSON Polygon dict ``{"type": "Polygon", "coordinates": [[[lon, lat], ...]]}``
-      produced by ``convex_hull_merge`` — unwrapped to its outer ring and
-      sent through the convex-hull path
-    * separate ``convex_hull_coords`` field (emitted by ``handle_vector`` for
-      single-layer hulls) — preferred over ``bbox`` when present
+    Reads ``envelope`` (4-tuple lon/lat) and, when ``convex_hull`` is True,
+    the outer ring of ``geometry``. Routes the right kwargs to
+    ``get_placename_for_geometry``: convex-hull coords for hulls, envelope
+    otherwise.
 
     ``context`` is a short human-readable phrase used in the "no placename
     found" warning (e.g. ``"extracted geometry"`` or ``"merged remote extent"``).
     """
     from .gazetteer import get_placename_for_geometry
 
-    bbox_value = extent_dict.get("bbox")
-    if not bbox_value:
+    envelope = extent_dict.get("envelope")
+    geometry = extent_dict.get("geometry")
+    if not envelope and not geometry:
         return
 
-    convex_hull_coords = extent_dict.get("convex_hull_coords")
     bbox_for_gazetteer = None
-
-    if not convex_hull_coords and isinstance(bbox_value, dict):
-        if (
-            bbox_value.get("type") == "Polygon"
-            and isinstance(bbox_value.get("coordinates"), list)
-            and bbox_value["coordinates"]
-        ):
-            convex_hull_coords = bbox_value["coordinates"][0]
-
-    if not convex_hull_coords and isinstance(bbox_value, list):
-        if (
-            extent_dict.get("convex_hull")
-            and bbox_value
-            and isinstance(bbox_value[0], list)
-        ):
-            convex_hull_coords = bbox_value
-        elif len(bbox_value) == 4:
-            bbox_for_gazetteer = bbox_value
+    convex_hull_coords = None
+    if extent_dict.get("convex_hull") and geometry:
+        convex_hull_coords = geometry["coordinates"][0]
+    elif envelope and len(envelope) == 4:
+        bbox_for_gazetteer = list(envelope)
 
     if not bbox_for_gazetteer and not convex_hull_coords:
         logger.warning(
-            "Could not derive a usable geometry for placename lookup from %s "
-            "(unexpected bbox shape: %r)",
+            "Could not derive a usable geometry for placename lookup from %s",
             context,
-            type(bbox_value).__name__,
         )
         return
 
@@ -917,49 +832,21 @@ def from_directory(
     metadata["format"] = file_format
 
     if bbox:
-        from .geospatial_extent import to_legacy
-
         if convex_hull:
-            bbox_ext = to_legacy(hf.convex_hull_merge(metadata_directory, path))
-            # If convex hull fails, fall back to regular bounding box
+            bbox_ext = hf.convex_hull_merge(metadata_directory, path)
             if bbox_ext is None:
                 logger.warning(
                     "Convex hull calculation failed for {} {} - insufficient data points or geometric constraints. Falling back to bounding box.".format(
                         file_format, path
                     )
                 )
-                # Recompute metadata with regular bbox format for fallback
-                fallback_metadata = {}
-                for filename, file_metadata in metadata_directory.items():
-                    if isinstance(file_metadata, dict) and "bbox" in file_metadata:
-                        fallback_file_metadata = file_metadata.copy()
-
-                        # Convert convex hull coordinates back to [W,S,E,N] format if needed
-                        bbox = file_metadata["bbox"]
-                        if (
-                            isinstance(bbox, list)
-                            and len(bbox) >= 3
-                            and isinstance(bbox[0], list)
-                        ):
-                            # This is coordinate array format, convert to envelope
-                            x_coords = [coord[0] for coord in bbox if len(coord) >= 2]
-                            y_coords = [coord[1] for coord in bbox if len(coord) >= 2]
-                            if x_coords and y_coords:
-                                fallback_file_metadata["bbox"] = [
-                                    min(x_coords),
-                                    min(y_coords),
-                                    max(x_coords),
-                                    max(y_coords),
-                                ]
-
-                        # Remove convex hull flag for fallback
-                        if "convex_hull" in fallback_file_metadata:
-                            del fallback_file_metadata["convex_hull"]
-
-                        fallback_metadata[filename] = fallback_file_metadata
-
-                bbox_ext = to_legacy(hf.bbox_merge(fallback_metadata, path))
-                # If fallback succeeds, we still have a valid spatial extent, just not convex hull
+                # Reuse the same metadata_directory for fallback — bbox_merge
+                # reads ``envelope`` (canonical) or ``bbox`` (legacy) and is
+                # agnostic to per-file ``convex_hull`` flags. The historical
+                # "rebuild file_metadata to strip convex_hull_coords" dance
+                # is no longer needed since canonical entries always carry
+                # their envelope alongside the (now optional) geometry.
+                bbox_ext = hf.bbox_merge(metadata_directory, path)
                 if bbox_ext is not None:
                     logger.info(
                         "Successfully generated bounding box as fallback for {} {}".format(
@@ -967,15 +854,12 @@ def from_directory(
                         )
                     )
         else:
-            bbox_ext = to_legacy(hf.bbox_merge(metadata_directory, path))
+            bbox_ext = hf.bbox_merge(metadata_directory, path)
 
         if bbox_ext is not None:
-            if len(bbox_ext) != 0:
-                metadata["crs"] = bbox_ext["crs"]
-                metadata["bbox"] = bbox_ext["bbox"]
-                # Mark if this is from convex hull calculation
-                if convex_hull and "convex_hull" in bbox_ext:
-                    metadata["convex_hull"] = bbox_ext["convex_hull"]
+            metadata["envelope"] = bbox_ext["envelope"]
+            metadata["geometry"] = bbox_ext["geometry"]
+            metadata["convex_hull"] = bbox_ext.get("convex_hull", False)
         else:
             hull_type = "convex hull" if convex_hull else "bbox"
             logger.warning(
@@ -1003,7 +887,7 @@ def from_directory(
     # Skip when this is a child call (_internal=True): per-file/per-subdir
     # placenames would be redundant and often wrong — the top-level caller
     # runs placename once on the merged bbox/convex hull.
-    if placename and metadata.get("bbox") and not _internal:
+    if placename and metadata.get("envelope") and not _internal:
         _apply_placename(metadata, placename, placename_escape, "extracted geometry")
 
     # Calculate total size for directory (sum of all processed files in details)
@@ -1016,7 +900,7 @@ def from_directory(
             metadata["file_size_bytes"] = total_size
 
     # Add geojson.io URL if requested and spatial extent is available
-    if include_geojsonio and metadata.get("bbox"):
+    if include_geojsonio and metadata.get("envelope"):
         geojsonio_url = hf.generate_geojsonio_url(metadata)
         if geojsonio_url:
             metadata["geojsonio_url"] = geojsonio_url
@@ -1182,14 +1066,16 @@ def from_file(
                             )
 
                         if spatial_extent is not None:
-                            # For convex hull, use the actual convex hull coordinates, not the envelope
-                            if convex_hull and "convex_hull_coords" in spatial_extent:
-                                metadata["bbox"] = spatial_extent["convex_hull_coords"]
-                                metadata["convex_hull"] = True
-                            else:
-                                metadata["bbox"] = spatial_extent["bbox"]
-
-                            metadata["crs"] = spatial_extent["crs"]
+                            # spatial_extent is a canonical GeospatialExtent
+                            # in EPSG:4326 (compute_*_wgs84 already transformed
+                            # and stripped the source CRS). Store the canonical
+                            # fields directly; merges and downstream consumers
+                            # read envelope / geometry / convex_hull.
+                            metadata["envelope"] = spatial_extent["envelope"]
+                            metadata["geometry"] = spatial_extent["geometry"]
+                            metadata["convex_hull"] = spatial_extent.get(
+                                "convex_hull", False
+                            )
 
                             # Forward NER provenance if the handler emitted it.
                             for key in (
@@ -1310,11 +1196,11 @@ def from_file(
     # Add placename if requested and spatial extent is available.
     # Skip when this is a child call (_internal=True): the parent
     # from_directory runs placename once on the merged extent.
-    if placename and metadata.get("bbox") and not _internal:
+    if placename and metadata.get("envelope") and not _internal:
         _apply_placename(metadata, placename, placename_escape, "extracted geometry")
 
     # Add geojson.io URL if requested and spatial extent is available
-    if include_geojsonio and metadata.get("bbox"):
+    if include_geojsonio and metadata.get("envelope"):
         geojsonio_url = hf.generate_geojsonio_url(metadata)
         if geojsonio_url:
             metadata["geojsonio_url"] = geojsonio_url
@@ -1390,35 +1276,19 @@ def from_text(
         if key in res:
             metadata[key] = res[key]
 
-    if bbox and "bbox" in res:
-        metadata["crs"] = res["crs"]
-        if convex_hull:
-            matched_hits = []
-            for rec in res["place_names"]:
-                if not rec.get("matched"):
-                    continue
-                hit = {"lat": rec["lat"], "lon": rec["lon"]}
-                if rec.get("boundary") is not None:
-                    hit["boundary"] = rec["boundary"]
-                matched_hits.append(hit)
-            hull = handle_text._convex_hull_from_hits(
-                matched_hits, place_geometry=place_geometry or "auto"
-            )
-            if hull is not None:
-                metadata["bbox"] = hull
-                metadata["convex_hull"] = True
-                # The convex hull already encodes the spatial extent. Carrying
-                # the full administrative boundary polygons in place_names
-                # provenance just bloats the output — a single admin polygon
-                # can be hundreds of KB and push the GeoJSON past geojson.io's
-                # URL-fragment limit (~27 KB), forcing the now-401 gist
-                # fallback. Drop them once we've consumed them for the hull.
-                for rec in metadata["place_names"]:
-                    rec.pop("boundary", None)
-            else:
-                metadata["bbox"] = res["bbox"]
-        else:
-            metadata["bbox"] = res["bbox"]
+    if bbox:
+        ext = handle_text._extent_from_extraction(
+            res, convex_hull=convex_hull, place_geometry=place_geometry
+        )
+        if ext is not None:
+            metadata["envelope"] = ext["envelope"]
+            metadata["geometry"] = ext["geometry"]
+            metadata["convex_hull"] = ext.get("convex_hull", False)
+            # ``_extent_from_extraction`` strips ``boundary`` from
+            # ``place_names`` records when the hull consumed them; mirror
+            # that mutation onto the metadata's place_names list, which is
+            # a separate reference but holds the same dict objects.
+            metadata["place_names"] = ext["place_names"]
 
     if tbox and "tbox" in res:
         metadata["tbox"] = res["tbox"]
@@ -1651,16 +1521,15 @@ def from_remote(
 
     # Merge spatial extents if bbox is requested
     if bbox:
-        from .geospatial_extent import to_legacy
-
         if convex_hull:
-            merged_extent = to_legacy(hf.convex_hull_merge(output["details"], "remote"))
+            merged_extent = hf.convex_hull_merge(output["details"], "remote")
         else:
-            merged_extent = to_legacy(hf.bbox_merge(output["details"], "remote"))
+            merged_extent = hf.bbox_merge(output["details"], "remote")
 
         if merged_extent:
-            output["bbox"] = merged_extent.get("bbox")
-            output["crs"] = merged_extent.get("crs")
+            output["envelope"] = merged_extent["envelope"]
+            output["geometry"] = merged_extent["geometry"]
+            output["convex_hull"] = merged_extent.get("convex_hull", False)
 
     # Merge temporal extents if tbox is requested
     if tbox:
@@ -1676,7 +1545,7 @@ def from_remote(
     # gazetteer call — from_remote is the real top-level caller and must
     # run it here so the result reaches the single-resource return and the
     # geojson.io URL builder (which reads output["placename"]).
-    if placename and output.get("bbox"):
+    if placename and output.get("envelope"):
         _apply_placename(output, placename, placename_escape, "merged remote extent")
 
     # Add geojson.io URL if requested
@@ -1721,17 +1590,17 @@ def from_remote(
                     raise original
                 raise Exception(result["error"])
 
-            # Add merged extents
-            if "bbox" in output:
-                result["bbox"] = output["bbox"]
-            if "crs" in output:
-                result["crs"] = output["crs"]
-            if "tbox" in output:
-                result["tbox"] = output["tbox"]
-            if "placename" in output:
-                result["placename"] = output["placename"]
-            if "geojsonio_url" in output:
-                result["geojsonio_url"] = output["geojsonio_url"]
+            # Add merged extents (canonical fields)
+            for key in (
+                "envelope",
+                "geometry",
+                "convex_hull",
+                "tbox",
+                "placename",
+                "geojsonio_url",
+            ):
+                if key in output:
+                    result[key] = output[key]
 
             # Retrieve external metadata if requested
             if ext_metadata:
@@ -1951,7 +1820,7 @@ def _process_remote_download(
         and download_data
         and metadata_fallback
         and repository.supports_metadata_extraction
-        and not metadata.get("bbox")
+        and not metadata.get("envelope")
         and not metadata.get("tbox")
     ):
         logger.warning(
@@ -2011,7 +1880,7 @@ def _process_remote_download(
 
     if _used_metadata_fallback:
         metadata["extraction_method"] = "metadata_fallback"
-        if metadata.get("bbox") or metadata.get("tbox"):
+        if metadata.get("envelope") or metadata.get("tbox"):
             logger.warning(
                 "Metadata fallback succeeded for %s. "
                 "The reported extent is based on catalogue metadata, not file contents.",
@@ -2108,7 +1977,7 @@ def _metadata_first_extract(
                 )
 
                 # Check whether metadata extraction yielded the requested extents
-                has_bbox = metadata and metadata.get("bbox") is not None
+                has_bbox = metadata and metadata.get("envelope") is not None
                 has_tbox = metadata and metadata.get("tbox") is not None
                 has_requested = (has_bbox if bbox else True) and (
                     has_tbox if tbox else True

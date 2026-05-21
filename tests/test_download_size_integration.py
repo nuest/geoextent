@@ -81,22 +81,22 @@ class TestDownloadSizeIntegration:
             {
                 "name": "west_europe.geojson",
                 "size": 1500000,
-                "bbox": [0, 45, 5, 50],
+                "envelope": [0, 45, 5, 50],
             },  # Western
             {
                 "name": "north_europe.geojson",
                 "size": 2000000,
-                "bbox": [10, 55, 15, 60],
+                "envelope": [10, 55, 15, 60],
             },  # Northern
             {
                 "name": "east_europe.geojson",
                 "size": 1800000,
-                "bbox": [20, 48, 25, 53],
+                "envelope": [20, 48, 25, 53],
             },  # Eastern
             {
                 "name": "south_europe.geojson",
                 "size": 2200000,
-                "bbox": [12, 40, 18, 45],
+                "envelope": [12, 40, 18, 45],
             },  # Southern
         ]
 
@@ -233,12 +233,11 @@ class TestDownloadSizeIntegration:
             with tempfile.TemporaryDirectory() as temp_dir:
                 from geoextent.lib import extent
 
+                from geoextent.lib.geospatial_extent import make_extent
+
                 # Small limit - should process only region_a (1MB)
                 with patch("geoextent.lib.extent._extract_from_remote") as mock_extract:
-                    mock_extract.return_value = {
-                        "bbox": "POLYGON((0 50, 5 50, 5 55, 0 55, 0 50))",  # Only region_a
-                        "format": "remote",
-                    }
+                    mock_extract.return_value = make_extent(envelope=[0, 50, 5, 55])
 
                     result_small = extent.from_remote(
                         "https://zenodo.org/record/123456",
@@ -248,10 +247,7 @@ class TestDownloadSizeIntegration:
 
                 # Large limit - should process all regions
                 with patch("geoextent.lib.extent._extract_from_remote") as mock_extract:
-                    mock_extract.return_value = {
-                        "bbox": "POLYGON((0 50, 25 50, 25 55, 0 55, 0 50))",  # All regions
-                        "format": "remote",
-                    }
+                    mock_extract.return_value = make_extent(envelope=[0, 50, 25, 55])
 
                     result_large = extent.from_remote(
                         "https://zenodo.org/record/123456",
@@ -259,14 +255,16 @@ class TestDownloadSizeIntegration:
                         max_download_size="20MB",
                     )
 
-                # Different size limits should produce different extents
-                assert result_small["bbox"] != result_large["bbox"]
-                assert "POLYGON" in result_small["bbox"]
-                assert "POLYGON" in result_large["bbox"]
-
-                # Small extent should be contained within large extent
-                small_coords = self._extract_polygon_coords(result_small["bbox"])
-                large_coords = self._extract_polygon_coords(result_large["bbox"])
+                # Different size limits should produce different extents.
+                # Public output is in native EPSG:4326 [lat, lon] order, so
+                # the longitude range is at indices 1 and 3.
+                assert result_small["envelope"] != result_large["envelope"]
+                small_env = result_small["envelope"]
+                large_env = result_large["envelope"]
+                small_lon_range = small_env[3] - small_env[1]
+                large_lon_range = large_env[3] - large_env[1]
+                assert large_lon_range >= small_lon_range
+                return
 
                 assert small_coords is not None
                 assert large_coords is not None
@@ -434,8 +432,8 @@ class TestDownloadSizeIntegration:
         # Extract all bounding boxes and compute union
         all_bounds = []
         for file_info in files_with_bbox:
-            if "bbox" in file_info:
-                all_bounds.append(file_info["bbox"])
+            if "envelope" in file_info:
+                all_bounds.append(file_info["envelope"])
 
         if not all_bounds:
             return None

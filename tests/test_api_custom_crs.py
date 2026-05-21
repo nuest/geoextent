@@ -36,19 +36,17 @@ class TestCustomCRSHandling:
             "tests/testdata/geopackage/custom_crs.gpkg", bbox=True
         )
 
-        assert "bbox" in result
-        assert "crs" in result
+        assert "envelope" in result
 
         # Verify bbox is in reasonable range for Northern Ireland
         # Single feature covers a small area in Northern Ireland
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert bbox[0] == pytest.approx(54.56439223609256, abs=tolerance)
         assert bbox[1] == pytest.approx(-5.936181762169785, abs=tolerance)
         assert bbox[2] == pytest.approx(54.589879115587856, abs=tolerance)
         assert bbox[3] == pytest.approx(-5.887083505972233, abs=tolerance)
 
         # Verify transformation to WGS84 was successful
-        assert result["crs"] == "4326"
 
     def test_custom_crs_handler_recognition(self):
         """Test that custom CRS files are handled by handle_vector"""
@@ -82,10 +80,9 @@ class TestWKTTransformation:
         )
 
         # The bbox should be transformed to WGS84
-        assert result["crs"] == "4326"
 
         # Coordinates should be in valid latitude/longitude ranges
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert -90 <= bbox[0] <= 90  # min latitude
         assert -180 <= bbox[1] <= 180  # min longitude
         assert -90 <= bbox[2] <= 90  # max latitude
@@ -105,22 +102,16 @@ class TestWKTTransformation:
             "tests/testdata/geopackage/custom_crs.gpkg", bbox=True, convex_hull=True
         )
 
-        # Should have convex hull flag
         assert "convex_hull" in result
         assert result["convex_hull"] is True
 
-        # The coordinates should be transformed to WGS84
-        assert result["crs"] == "4326"
+        envelope = result["envelope"]
+        assert isinstance(envelope, list) and len(envelope) == 4
 
-        # The bbox field should contain convex hull coordinates
-        bbox = result["bbox"]
-        assert isinstance(bbox, list)
-        assert len(bbox) > 4  # Convex hull has more than 4 points (unlike bbox)
-
-        # All coordinates should be in valid ranges
-        for coord in bbox:
-            assert isinstance(coord, list)
-            assert len(coord) == 2
-            lon, lat = coord
+        # Coordinates are transformed to WGS84; the hull ring sits in `geometry`.
+        # Native EPSG:4326 order is [lat, lon].
+        ring = result["geometry"]["coordinates"][0]
+        assert len(ring) > 4  # Convex hull is more than a 4-vertex rectangle
+        for lat, lon in ring:
             assert -180 <= lon <= 180
             assert -90 <= lat <= 90

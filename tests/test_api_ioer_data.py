@@ -149,9 +149,9 @@ class TestIoerDataExtraction:
 
         assert result is not None
         assert result["format"] == "remote"
-        assert "bbox" in result
+        assert "envelope" in result
 
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         assert len(bbox) == 4
         # Germany: roughly 47-55°N, 5-15°E
         assert 45.0 <= bbox[0] <= 50.0, f"South latitude {bbox[0]} out of range"
@@ -178,8 +178,8 @@ class TestIoerDataExtraction:
             )
             assert result is not None, f"Failed for identifier: {identifier}"
             assert result["format"] == "remote", f"Wrong format for: {identifier}"
-            assert "bbox" in result, f"No bbox for identifier: {identifier}"
-            results.append(result["bbox"])
+            assert "envelope" in result, f"No bbox for identifier: {identifier}"
+            results.append(result["envelope"])
 
         # Both variants should produce the same bounding box
         for i in range(4):
@@ -204,4 +204,4 @@ class TestIoerDataExtraction:
         assert result is not None
         assert result["format"] == "remote"
         # With 5MB limit, the 2 GeoTIFFs (~2.8MB combined) should fit
-        assert "bbox" in result
+        assert "envelope" in result

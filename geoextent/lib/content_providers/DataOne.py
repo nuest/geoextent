@@ -257,7 +257,7 @@ class DataOne(ContentProvider):
             )
             return None
 
-        return {"bbox": bbox, "crs": "4326"}
+        return {"envelope": bbox}
 
     def _extract_temporal_metadata(self):
         """Extract temporal extent from DataONE Solr metadata.
@@ -291,8 +291,8 @@ class DataOne(ContentProvider):
 
     def _create_geojson_from_metadata(self, target_folder, spatial, temporal):
         """Write a GeoJSON file encoding the extracted extent."""
-        bbox = spatial["bbox"]
-        min_lon, min_lat, max_lon, max_lat = bbox
+        envelope = spatial["envelope"]
+        min_lon, min_lat, max_lon, max_lat = envelope
 
         properties = {
             "source": self.name,
@@ -370,7 +370,7 @@ class DataOne(ContentProvider):
             spatial = self._extract_spatial_metadata()
             temporal = self._extract_temporal_metadata()
 
-            if spatial and "bbox" in spatial:
+            if spatial and "envelope" in spatial:
                 self._create_geojson_from_metadata(folder, spatial, temporal)
             else:
                 logger.warning(

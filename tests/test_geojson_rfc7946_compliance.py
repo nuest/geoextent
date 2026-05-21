@@ -140,7 +140,7 @@ class TestCoordinateOrderConsistency:
     def test_bbox_order_geojson_input(self):
         """GeoJSON bbox should be [minlat, minlon, maxlat, maxlon]."""
         result = geoextent.from_file(MUENSTER_GEOJSON, bbox=True)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         # Muenster: lat ~51.95, lon ~7.62
         # bbox[0] = minlat, bbox[1] = minlon, bbox[2] = maxlat, bbox[3] = maxlon
         assert 51 < bbox[0] < 52, f"bbox[0] should be latitude (~51.9), got {bbox[0]}"
@@ -151,7 +151,7 @@ class TestCoordinateOrderConsistency:
     def test_bbox_order_geotiff_input(self):
         """GeoTIFF bbox should be [minlat, minlon, maxlat, maxlon]."""
         result = geoextent.from_file(GEOTIFF, bbox=True)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         # Germany GeoTIFF: lat ~50-52, lon ~5-9
         assert 49 < bbox[0] < 53, f"bbox[0] should be latitude (~50.3), got {bbox[0]}"
         assert 5 < bbox[1] < 10, f"bbox[1] should be longitude (~5.9), got {bbox[1]}"
@@ -161,7 +161,7 @@ class TestCoordinateOrderConsistency:
     def test_bbox_order_csv_input(self):
         """CSV bbox should be [minlat, minlon, maxlat, maxlon]."""
         result = geoextent.from_file(CSV_NL, bbox=True)
-        bbox = result["bbox"]
+        bbox = result["envelope"]
         # Netherlands: lat ~51-53, lon ~4-6
         assert 50 < bbox[0] < 54, f"bbox[0] should be latitude (~51.4), got {bbox[0]}"
         assert 3 < bbox[1] < 7, f"bbox[1] should be longitude (~4.3), got {bbox[1]}"
@@ -179,7 +179,7 @@ class TestCoordinateOrderConsistency:
             ("GeoTIFF", geotiff_result),
             ("CSV", csv_result),
         ]:
-            bbox = result["bbox"]
+            bbox = result["envelope"]
             # For all European test data: bbox[0] (minlat) > bbox[1] (minlon)
             # because European latitudes (50-54) > European longitudes (4-10)
             assert bbox[0] > bbox[1], (

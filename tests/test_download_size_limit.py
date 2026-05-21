@@ -212,4 +212,4 @@ def test_stac_soft_limit_metadata_only():
 
     # Metadata-only provider should succeed despite tiny size limit
     assert result is not None
-    assert result.get("bbox") is not None
+    assert result.get("envelope") is not None

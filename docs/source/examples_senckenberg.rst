@@ -87,8 +87,8 @@ Extract both spatial and temporal extent from metadata (most common use case):
        download_data=False  # Metadata-only extraction
    )
 
-   print(f"Location: {result['bbox']}")
-   # Output: [-79.1667, -4.0992, -78.9667, -3.9667] (Ecuador)
+   print(f"Location: {result['envelope']}")
+   # Output: [-4.0992, -79.1667, -3.9667, -78.9667] (Ecuador, EPSG:4326 [minlat, minlon, maxlat, maxlon])
 
    print(f"Time period: {result['tbox']}")
    # Output: ['2014-05-01', '2015-12-30']
@@ -116,7 +116,7 @@ Extract spatial extent only from a Senckenberg dataset:
        bbox=True,
        download_data=False
    )
-   print(result['bbox'])
+   print(result['envelope'])  # [minlat, minlon, maxlat, maxlon] in EPSG:4326
 
    # Using dataset URL
    result = geoextent.from_remote(
@@ -194,13 +194,13 @@ Extract and merge extents from multiple Senckenberg datasets:
 
    result = geoextent.from_remote(datasets, bbox=True, tbox=True)
 
-   # Returns merged bounding box covering all datasets
-   print(f"Combined extent: {result['bbox']}")
+   # Returns merged envelope covering all datasets
+   print(f"Combined extent: {result['envelope']}")
    print(f"Temporal range: {result.get('tbox', 'N/A')}")
 
    # Access individual dataset results
    for dataset_id, dataset_result in result['details'].items():
-       print(f"{dataset_id}: {dataset_result.get('bbox', 'No bbox')}")
+       print(f"{dataset_id}: {dataset_result.get('envelope', 'No envelope')}")
 
 Mixed Providers
 ^^^^^^^^^^^^^^^
@@ -231,9 +231,9 @@ Basic Usage
        tbox=True
    )
 
-   if 'bbox' in result:
-       print(f"Spatial extent: {result['bbox']}")
-       print(f"CRS: {result['crs']}")
+   if 'envelope' in result:
+       print(f"Spatial extent: {result['envelope']}")
+       # Output is always EPSG:4326 — no separate CRS field.
 
    if 'tbox' in result:
        print(f"Temporal extent: {result['tbox']}")
@@ -283,7 +283,7 @@ Error Handling
        if 'error' in dataset_result:
            print(f"{dataset_id}: ERROR - {dataset_result['error']}")
        else:
-           print(f"{dataset_id}: SUCCESS - {dataset_result.get('bbox', 'No bbox')}")
+           print(f"{dataset_id}: SUCCESS - {dataset_result.get('envelope', 'No envelope')}")
 
 Example Datasets
 ----------------

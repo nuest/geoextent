@@ -126,8 +126,8 @@ class TestBAWProvider:
             assert result["format"] == "remote"
 
             # Check geographic coverage
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert len(bbox) == 4
@@ -160,8 +160,8 @@ class TestBAWProvider:
             assert metadata["title"] == dataset["title"]
 
             # Check bounding box [minlon, minlat, maxlon, maxlat] (internal order)
-            assert metadata["bbox"] is not None
-            bbox = metadata["bbox"]
+            assert metadata["envelope"] is not None
+            bbox = metadata["envelope"]
             assert abs(bbox[0] - 4.01) < tolerance  # west
             assert abs(bbox[1] - 52.81) < tolerance  # south
             assert abs(bbox[2] - 9.61) < tolerance  # east
@@ -194,8 +194,8 @@ class TestBAWProvider:
             assert result is not None
             assert result["format"] == "remote"
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 expected_bbox = dataset["expected_bbox"]
 
                 assert bbox[0] == pytest.approx(expected_bbox[0], abs=0.5)
@@ -217,8 +217,8 @@ class TestBAWProvider:
 
             assert result is not None
 
-            if "bbox" in result and result["bbox"] is not None:
-                bbox = result["bbox"]
+            if "envelope" in result and result["envelope"] is not None:
+                bbox = result["envelope"]
                 # Verify the bbox is very small (Eider measurement site)
                 lat_range = bbox[2] - bbox[0]
                 lon_range = bbox[3] - bbox[1]

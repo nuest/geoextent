@@ -144,7 +144,7 @@ class UKCEH(DoiProvider):
         """Parse boundingBoxes into a merged bounding box.
 
         Returns:
-            dict or None: ``{"bbox": [W, S, E, N], "crs": "4326"}`` or None
+            dict or None: ``{"envelope": [W, S, E, N]}`` or None.
         """
         bboxes = metadata.get("boundingBoxes", [])
         if not bboxes:
@@ -167,7 +167,7 @@ class UKCEH(DoiProvider):
         if min_lon == float("inf"):
             return None
 
-        return {"bbox": [min_lon, min_lat, max_lon, max_lat], "crs": "4326"}
+        return {"envelope": [min_lon, min_lat, max_lon, max_lat]}
 
     def _extract_temporal(self, metadata):
         """Parse temporalExtents into [start_date, end_date].

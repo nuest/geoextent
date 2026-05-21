@@ -34,8 +34,8 @@ class TestZenodoPointCloud:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        bbox = result["envelope"]
         assert bbox is not None
         # Asiago is roughly at 45.8N, 11.5E
         # bbox in [minlat, minlon, maxlat, maxlon] order
@@ -59,8 +59,8 @@ class TestZenodoPointCloud:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        bbox = result["envelope"]
         assert bbox is not None
         # Czech Republic is roughly at 49-51N, 12-19E
         assert 48.0 < bbox[0] < 52.0  # latitude range
@@ -114,8 +114,8 @@ class TestFigsharePointCloud:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
-        assert "bbox" in result
-        bbox = result["bbox"]
+        assert "envelope" in result
+        bbox = result["envelope"]
         assert bbox is not None
         # Santorini is roughly at 36.4N, 25.4E
         assert 35.0 < bbox[0] < 38.0  # latitude range
@@ -143,7 +143,7 @@ class TestDryadPointCloud:
 
         assert result is not None
         # If the archive was extracted and LAZ files found, we should have a bbox
-        if result.get("bbox") is not None:
-            bbox = result["bbox"]
+        if result.get("envelope") is not None:
+            bbox = result["envelope"]
             # The dataset is from a forestry study, exact location varies
             assert len(bbox) == 4

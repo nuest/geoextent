@@ -173,9 +173,9 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
         )
         return None
 
-    spatialExtent = {"bbox": bbox, "crs": str(crs_output)}
+    from .geospatial_extent import make_extent
 
-    return spatialExtent
+    return make_extent(envelope=bbox, crs=str(crs_output))
 
 
 def _parse_netcdf_time(ds, time_format=None):

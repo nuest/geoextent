@@ -163,26 +163,6 @@ class TestBboxToWkb:
 
 
 # ---------------------------------------------------------------------------
-# bbox_to_geojson
-# ---------------------------------------------------------------------------
-class TestBboxToGeojson:
-    def test_valid_bbox(self):
-        geojson = hf.bbox_to_geojson([7.0, 51.0, 8.0, 52.0])
-        assert geojson is not None
-        assert geojson["type"] == "Polygon"
-        assert len(geojson["coordinates"]) == 1
-        ring = geojson["coordinates"][0]
-        assert len(ring) == 5  # closed polygon
-        assert ring[0] == ring[-1]  # first == last
-
-    def test_none_returns_none(self):
-        assert hf.bbox_to_geojson(None) is None
-
-    def test_wrong_length_returns_none(self):
-        assert hf.bbox_to_geojson([1, 2, 3]) is None
-
-
-# ---------------------------------------------------------------------------
 # geojson_to_bbox
 # ---------------------------------------------------------------------------
 class TestGeojsonToBbox:
@@ -234,7 +214,7 @@ class TestCoordsToGeojsonPolygon:
 
 
 # ---------------------------------------------------------------------------
-# convex_hull_coords_to_wkt / convex_hull_coords_to_geojson
+# convex_hull_coords_to_wkt
 # ---------------------------------------------------------------------------
 class TestConvexHullCoords:
     def test_wkt_valid(self):
@@ -252,20 +232,6 @@ class TestConvexHullCoords:
 
     def test_wkt_too_few(self):
         assert hf.convex_hull_coords_to_wkt([[7, 51], [8, 51]]) is None
-
-    def test_geojson_valid(self):
-        coords = [[7, 51], [8, 51], [8, 52], [7, 52]]
-        geojson = hf.convex_hull_coords_to_geojson(coords)
-        assert geojson is not None
-        assert geojson["type"] == "Polygon"
-        ring = geojson["coordinates"][0]
-        assert ring[0] == ring[-1]
-
-    def test_geojson_too_few(self):
-        assert hf.convex_hull_coords_to_geojson([[7, 51], [8, 51]]) is None
-
-    def test_geojson_none(self):
-        assert hf.convex_hull_coords_to_geojson(None) is None
 
 
 # ---------------------------------------------------------------------------
@@ -291,13 +257,6 @@ class TestConvexHullCoordsToWkb:
 # _swap_to_geojson_order
 # ---------------------------------------------------------------------------
 class TestSwapToGeojsonOrder:
-    def test_4_element_bbox(self):
-        # [lat1, lon1, lat2, lon2] -> [lon1, lat1, lon2, lat2]
-        assert hf._swap_to_geojson_order([51, 7, 52, 8]) == [7, 51, 8, 52]
-
-    def test_coordinate_pairs(self):
-        assert hf._swap_to_geojson_order([[51, 7], [52, 8]]) == [[7, 51], [8, 52]]
-
     def test_geojson_polygon(self):
         poly = {
             "type": "Polygon",
@@ -307,13 +266,14 @@ class TestSwapToGeojsonOrder:
         assert result["type"] == "Polygon"
         ring = result["coordinates"][0]
         assert ring[0] == [7, 51]
+        assert ring[-1] == [7, 51]
 
-    def test_2_element_pair(self):
-        assert hf._swap_to_geojson_order([51, 7]) == [7, 51]
-
-    def test_non_list_unchanged(self):
+    def test_non_polygon_unchanged(self):
+        # The helper now only operates on Polygon dicts; everything else
+        # passes through (composes safely with optional fields).
         assert hf._swap_to_geojson_order("hello") == "hello"
         assert hf._swap_to_geojson_order(42) == 42
+        assert hf._swap_to_geojson_order([51, 7, 52, 8]) == [51, 7, 52, 8]
 
 
 # ---------------------------------------------------------------------------
@@ -342,12 +302,6 @@ class TestIsGeometryAPoint:
             "coordinates": [[[7, 51], [7, 51], [7, 51], [7, 51]]],
         }
         is_pt, coords = hf.is_geometry_a_point(poly)
-        assert is_pt is True
-        assert coords == [7, 51]
-
-    def test_convex_hull_point(self):
-        coords_list = [[7, 51], [7, 51], [7, 51]]
-        is_pt, coords = hf.is_geometry_a_point(coords_list, is_convex_hull=True)
         assert is_pt is True
         assert coords == [7, 51]
 
@@ -454,10 +408,10 @@ class TestCreateExtractionMetadata:
 
     def test_with_output_data_stats(self):
         output_data = {
-            "bbox": [7, 51, 8, 52],
+            "envelope": [7, 51, 8, 52],
             "details": {
-                "file1.csv": {"bbox": [7, 51, 8, 52], "file_size_bytes": 1024},
-                "file2.csv": {"bbox": None, "file_size_bytes": 512},
+                "file1.csv": {"envelope": [7, 51, 8, 52], "file_size_bytes": 1024},
+                "file2.csv": {"envelope": None, "file_size_bytes": 512},
             },
         }
         meta = hf.create_extraction_metadata("dir", "0.8.0", output_data=output_data)
@@ -466,7 +420,7 @@ class TestCreateExtractionMetadata:
         assert meta["statistics"]["files_with_extent"] == 1
 
     def test_single_file_output(self):
-        output_data = {"bbox": [7, 51, 8, 52], "file_size_bytes": 2048}
+        output_data = {"envelope": [7, 51, 8, 52], "file_size_bytes": 2048}
         meta = hf.create_extraction_metadata("f.csv", "0.8.0", output_data=output_data)
         assert meta["statistics"]["files_processed"] == 1
         assert meta["statistics"]["files_with_extent"] == 1
@@ -476,49 +430,51 @@ class TestCreateExtractionMetadata:
 # _swap_coordinate_order (from extent.py)
 # ---------------------------------------------------------------------------
 class TestSwapCoordinateOrder:
-    def test_simple_bbox_swap(self):
-        meta = {"bbox": [7, 51, 8, 52], "crs": "4326"}
+    def test_simple_envelope_swap(self):
+        meta = {"envelope": [7, 51, 8, 52]}
         result = _swap_coordinate_order(meta)
-        assert result["bbox"] == [51, 7, 52, 8]
+        assert result["envelope"] == [51, 7, 52, 8]
 
-    def test_convex_hull_coords_swap(self):
-        meta = {"bbox": [[7, 51], [8, 51], [8, 52]], "crs": "4326"}
-        result = _swap_coordinate_order(meta)
-        assert result["bbox"] == [[51, 7], [51, 8], [52, 8]]
-
-    def test_geojson_polygon_swap(self):
+    def test_geometry_polygon_swap(self):
         meta = {
-            "bbox": {
+            "geometry": {
                 "type": "Polygon",
                 "coordinates": [[[7, 51], [8, 51], [8, 52], [7, 52], [7, 51]]],
             }
         }
         result = _swap_coordinate_order(meta)
-        ring = result["bbox"]["coordinates"][0]
+        ring = result["geometry"]["coordinates"][0]
         assert ring[0] == [51, 7]
+
+    def test_envelope_and_geometry_swap(self):
+        meta = {
+            "envelope": [7, 51, 8, 52],
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [[[7, 51], [8, 51], [8, 52], [7, 52], [7, 51]]],
+            },
+        }
+        result = _swap_coordinate_order(meta)
+        assert result["envelope"] == [51, 7, 52, 8]
+        assert result["geometry"]["coordinates"][0][0] == [51, 7]
 
     def test_recursive_details(self):
         meta = {
-            "bbox": [7, 51, 8, 52],
-            "details": {"file.csv": {"bbox": [3, 40, 4, 41]}},
+            "envelope": [7, 51, 8, 52],
+            "details": {"file.csv": {"envelope": [3, 40, 4, 41]}},
         }
         result = _swap_coordinate_order(meta)
-        assert result["bbox"] == [51, 7, 52, 8]
-        assert result["details"]["file.csv"]["bbox"] == [40, 3, 41, 4]
+        assert result["envelope"] == [51, 7, 52, 8]
+        assert result["details"]["file.csv"]["envelope"] == [40, 3, 41, 4]
 
     def test_non_dict_unchanged(self):
         assert _swap_coordinate_order("hello") == "hello"
         assert _swap_coordinate_order(42) == 42
 
-    def test_no_bbox_unchanged(self):
-        meta = {"crs": "4326", "tbox": ["2023-01-01", "2023-12-31"]}
+    def test_no_extent_unchanged(self):
+        meta = {"tbox": ["2023-01-01", "2023-12-31"]}
         result = _swap_coordinate_order(meta)
         assert result == meta
-
-    def test_none_bbox_preserved(self):
-        meta = {"bbox": None}
-        result = _swap_coordinate_order(meta)
-        assert result["bbox"] is None
 
 
 # ---------------------------------------------------------------------------

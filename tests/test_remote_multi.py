@@ -85,22 +85,19 @@ class TestMultiRemoteExtraction(unittest.TestCase):
     @patch("geoextent.lib.helpfunctions.bbox_merge")
     def test_from_remote_merges_bboxes(self, mock_bbox_merge, mock_extract):
         """Test that from_remote merges bounding boxes correctly"""
-        # Mock responses with bboxes
-        mock_extract.side_effect = [
-            {"bbox": [5.0, 50.0, 6.0, 51.0], "crs": "4326"},
-            {"bbox": [7.0, 52.0, 8.0, 53.0], "crs": "4326"},
-        ]
+        from geoextent.lib.geospatial_extent import make_extent
 
-        # Mock merged bbox
-        mock_bbox_merge.return_value = {"bbox": [5.0, 50.0, 8.0, 53.0], "crs": "4326"}
+        mock_extract.side_effect = [
+            make_extent(envelope=[5.0, 50.0, 6.0, 51.0]),
+            make_extent(envelope=[7.0, 52.0, 8.0, 53.0]),
+        ]
+        mock_bbox_merge.return_value = make_extent(envelope=[5.0, 50.0, 8.0, 53.0])
 
         identifiers = ["10.5281/zenodo.123", "10.25532/OPARA-456"]
         result = extent.from_remote(identifiers, bbox=True)
 
-        # Verify merged bbox is present
-        self.assertIn("bbox", result)
-        self.assertEqual(result["bbox"], [5.0, 50.0, 8.0, 53.0])
-        self.assertEqual(result["crs"], "4326")
+        self.assertIn("envelope", result)
+        self.assertEqual(result["envelope"], [50.0, 5.0, 53.0, 8.0])
 
         # Verify merge function was called
         mock_bbox_merge.assert_called_once()
@@ -147,7 +144,7 @@ class TestMultiRemoteExtraction(unittest.TestCase):
 
         # Verify parameters were passed to _extract_from_remote
         call_kwargs = mock_extract.call_args[1]
-        self.assertTrue(call_kwargs["bbox"])
+        self.assertTrue(call_kwargs["envelope"])
         self.assertTrue(call_kwargs["tbox"])
         self.assertTrue(call_kwargs["convex_hull"])
         self.assertTrue(call_kwargs["details"])

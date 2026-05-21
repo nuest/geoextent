@@ -46,42 +46,32 @@ class TestDetectOutputFormat:
 
 
 class TestBboxOrHullToGeometry:
-    def test_simple_bbox(self):
-        result = {"bbox": [7.0, 51.0, 8.0, 52.0]}
+    def test_envelope_only(self):
+        result = {"envelope": [7.0, 51.0, 8.0, 52.0]}
         geom = _bbox_or_hull_to_geometry(result)
         assert geom is not None
         assert geom.GetGeometryName() == "POLYGON"
         env = geom.GetEnvelope()  # (minX, maxX, minY, maxY)
         assert env == pytest.approx((7.0, 8.0, 51.0, 52.0))
 
-    def test_coordinate_array(self):
+    def test_geometry_polygon(self):
         result = {
-            "bbox": [[7.0, 51.0], [8.0, 51.5], [7.5, 52.0]],
+            "envelope": [7.0, 51.0, 8.0, 52.0],
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [[7.0, 51.0], [8.0, 51.0], [8.0, 52.0], [7.0, 52.0], [7.0, 51.0]]
+                ],
+            },
             "convex_hull": True,
         }
         geom = _bbox_or_hull_to_geometry(result)
         assert geom is not None
         assert geom.GetGeometryName() == "POLYGON"
 
-    def test_geojson_polygon_dict(self):
-        result = {
-            "bbox": {
-                "type": "Polygon",
-                "coordinates": [
-                    [[7.0, 51.0], [8.0, 51.0], [8.0, 52.0], [7.0, 52.0], [7.0, 51.0]]
-                ],
-            }
-        }
-        geom = _bbox_or_hull_to_geometry(result)
-        assert geom is not None
-        assert geom.GetGeometryName() == "POLYGON"
-
-    def test_none_bbox(self):
-        assert _bbox_or_hull_to_geometry({"bbox": None}) is None
+    def test_none_extent(self):
+        assert _bbox_or_hull_to_geometry({"envelope": None, "geometry": None}) is None
         assert _bbox_or_hull_to_geometry({}) is None
-
-    def test_empty_list(self):
-        assert _bbox_or_hull_to_geometry({"bbox": []}) is None
 
 
 # ---------------------------------------------------------------------------
@@ -112,73 +102,86 @@ class TestParseTbox:
 # ---------------------------------------------------------------------------
 
 
+def _canonical(envelope, geometry=None, convex_hull=False, **extra):
+    """Build a canonical-shape synthetic output dict for tests."""
+    out = {"envelope": envelope}
+    if geometry is None:
+        minx, miny, maxx, maxy = envelope
+        geometry = {
+            "type": "Polygon",
+            "coordinates": [
+                [[minx, miny], [maxx, miny], [maxx, maxy], [minx, maxy], [minx, miny]]
+            ],
+        }
+    out["geometry"] = geometry
+    out["convex_hull"] = convex_hull
+    out.update(extra)
+    return out
+
+
 def _single_file_output():
-    return {
-        "format": "geojson",
-        "geoextent_handler": "handle_vector",
-        "bbox": [7.601680, 51.949220, 7.647256, 51.974624],
-        "tbox": ["2018-11-14", "2018-11-14"],
-        "crs": "4326",
-    }
+    return _canonical(
+        envelope=[7.601680, 51.949220, 7.647256, 51.974624],
+        format="geojson",
+        geoextent_handler="handle_vector",
+        tbox=["2018-11-14", "2018-11-14"],
+    )
 
 
 def _multi_file_output():
-    return {
-        "format": "folder",
-        "bbox": [0.0, 40.0, 8.0, 52.0],
-        "tbox": ["2018-11-14", "2019-06-01"],
-        "crs": "4326",
-        "details": {
-            "file_a.geojson": {
-                "format": "geojson",
-                "geoextent_handler": "handle_vector",
-                "bbox": [7.0, 51.0, 8.0, 52.0],
-                "tbox": ["2018-11-14", "2018-11-14"],
-                "crs": "4326",
-            },
-            "file_b.geojson": {
-                "format": "geojson",
-                "geoextent_handler": "handle_vector",
-                "bbox": [0.0, 40.0, 3.0, 42.0],
-                "tbox": ["2019-06-01", "2019-06-01"],
-                "crs": "4326",
-            },
+    return _canonical(
+        envelope=[0.0, 40.0, 8.0, 52.0],
+        format="folder",
+        tbox=["2018-11-14", "2019-06-01"],
+        details={
+            "file_a.geojson": _canonical(
+                envelope=[7.0, 51.0, 8.0, 52.0],
+                format="geojson",
+                geoextent_handler="handle_vector",
+                tbox=["2018-11-14", "2018-11-14"],
+            ),
+            "file_b.geojson": _canonical(
+                envelope=[0.0, 40.0, 3.0, 42.0],
+                format="geojson",
+                geoextent_handler="handle_vector",
+                tbox=["2019-06-01", "2019-06-01"],
+            ),
         },
-    }
+    )
 
 
 def _convex_hull_output():
-    return {
-        "format": "geojson",
-        "geoextent_handler": "handle_vector",
-        "bbox": [[7.0, 51.0], [8.0, 51.5], [7.5, 52.0]],
-        "convex_hull": True,
-        "crs": "4326",
-    }
+    ring = [[7.0, 51.0], [8.0, 51.5], [7.5, 52.0], [7.0, 51.0]]
+    return _canonical(
+        envelope=[7.0, 51.0, 8.0, 52.0],
+        geometry={"type": "Polygon", "coordinates": [ring]},
+        convex_hull=True,
+        format="geojson",
+        geoextent_handler="handle_vector",
+    )
 
 
 def _convex_hull_geojson_polygon_output():
-    return {
-        "format": "geojson",
-        "geoextent_handler": "handle_vector",
-        "bbox": {
+    return _canonical(
+        envelope=[7.0, 51.0, 8.0, 52.0],
+        geometry={
             "type": "Polygon",
             "coordinates": [
                 [[7.0, 51.0], [8.0, 51.0], [8.0, 52.0], [7.0, 52.0], [7.0, 51.0]]
             ],
         },
-        "convex_hull": True,
-        "crs": "4326",
-    }
+        convex_hull=True,
+        format="geojson",
+        geoextent_handler="handle_vector",
+    )
 
 
 def _no_tbox_output():
-    return {
-        "format": "geojson",
-        "geoextent_handler": "handle_vector",
-        "bbox": [7.0, 51.0, 8.0, 52.0],
-        "crs": "4326",
-    }
+    return _canonical(
+        envelope=[7.0, 51.0, 8.0, 52.0],
+        format="geojson",
+        geoextent_handler="handle_vector",
+    )
 
 
 # ---------------------------------------------------------------------------
