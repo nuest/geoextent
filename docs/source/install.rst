@@ -94,7 +94,7 @@ This is the approach used by the geoextent CI and is the most reliable method on
 ::
 
    pip install pyproj "geojson>=2.4.1" geojsonio pygeoj pyshp ^
-     patool python-dateutil pandas "numpy<2" requests traitlets ^
+     patool python-dateutil pandas numpy requests traitlets ^
      wheel pangaeapy osfclient filesizelib "setuptools-scm>=8" ^
      tqdm bs4 geopy python-dotenv humanfriendly crossref-commons ^
      datacite owslib
