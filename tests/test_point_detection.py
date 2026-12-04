@@ -130,8 +130,12 @@ class TestPointDetection:
             assert result["geoextent_extraction"]["extent_type"] == "point"
 
 
+@pytest.mark.slow
 class TestPangaeaDataset918707:
-    """Test PANGAEA dataset 918707 which contains point data"""
+    """Test PANGAEA dataset 918707 which contains point data.
+
+    Needs network (doi.org and PANGAEA), hence marked slow.
+    """
 
     def test_pangaea_918707_bounding_box(self):
         """Test extraction of bounding box from PANGAEA dataset 918707 metadata"""
