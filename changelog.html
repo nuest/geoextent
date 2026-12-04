@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=ebe19110"></script>
+    <script src="_static/documentation_options.js?v=0fe734ab"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -51,8 +51,14 @@
 <section id="unreleased">
 <h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">¶</a></h2>
 <ul class="simple">
+<li><p><strong>Dependencies</strong></p>
+<ul>
+<li><p>Allow NumPy 2; the <code class="docutils literal notranslate"><span class="pre">numpy&lt;2</span></code> restriction is removed.</p></li>
+</ul>
+</li>
 <li><p><strong>Bug fixes</strong></p>
 <ul>
+<li><p>Fix <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">geoextent[preview]</span></code> failing on Python 3.14; there, terminal display uses external tools (<code class="docutils literal notranslate"><span class="pre">chafa</span></code>, <code class="docutils literal notranslate"><span class="pre">timg</span></code>, <code class="docutils literal notranslate"><span class="pre">catimg</span></code>) instead of term-image.</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">geoextent</span> <span class="pre">--version</span></code> (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">--placename</span></code> returning no placename for remote sources, and the missing <code class="docutils literal notranslate"><span class="pre">placename</span></code> property in the resulting <code class="docutils literal notranslate"><span class="pre">--geojsonio</span></code> URL. Also fix an <code class="docutils literal notranslate"><span class="pre">AttributeError</span></code> crash when <code class="docutils literal notranslate"><span class="pre">--geojsonio</span></code> is combined with <code class="docutils literal notranslate"><span class="pre">from_remote</span></code>.</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">--placename</span></code> combined with <code class="docutils literal notranslate"><span class="pre">--convex-hull</span></code> on merged geometries (every <code class="docutils literal notranslate"><span class="pre">from_remote</span></code> call, multi-file directories, multi-layer vectors). <code class="docutils literal notranslate"><span class="pre">convex_hull_merge</span></code> emits the merged hull as a GeoJSON Polygon dict, but the placename block in <code class="docutils literal notranslate"><span class="pre">from_file</span></code> / <code class="docutils literal notranslate"><span class="pre">from_directory</span></code> / <code class="docutils literal notranslate"><span class="pre">from_remote</span></code> only knew the 4-tuple and list-of-pairs shapes, so the dict fell through to the bbox path and produced “Invalid bounding box format for placename extraction”.</p></li>

@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>API Docs &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>API Docs &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=ebe19110"></script>
+    <script src="../_static/documentation_options.js?v=0fe734ab"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -74,7 +74,7 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <section id="extract-bounding-box-from-a-single-file">
 <h3>Extract bounding box from a single file<a class="headerlink" href="#extract-bounding-box-from-a-single-file" title="Link to this heading">¶</a></h3>
 <p>Code:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">&#39;muenster_ring_zeit.geojson&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">'muenster_ring_zeit.geojson'</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -104,20 +104,20 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.6016807556152335],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.6016807556152335],
     [51.94881477206191, 7.647256851196289],
     [51.974624029877454, 7.647256851196289],
     [51.974624029877454, 7.6016807556152335],
     [51.94881477206191, 7.6016807556152335]]]},
- &#39;convex_hull&#39;: False,
- &#39;file_size_bytes&#39;: 1695}
+ 'convex_hull': False,
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -127,7 +127,7 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <section id="extracting-time-interval-from-a-single-file">
 <h3>Extracting time interval from a single file<a class="headerlink" href="#extracting-time-interval-from-a-single-file" title="Link to this heading">¶</a></h3>
 <p>Code:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">&#39;muenster_ring_zeit.geojson&#39;</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">'muenster_ring_zeit.geojson'</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -157,10 +157,10 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;],
- &#39;file_size_bytes&#39;: 1695}
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'tbox': ['2018-11-14', '2018-11-14'],
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -170,7 +170,7 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <section id="extracting-both-bounding-box-and-time-interval-from-a-single-file">
 <h3>Extracting both bounding box and time interval from a single file<a class="headerlink" href="#extracting-both-bounding-box-and-time-interval-from-a-single-file" title="Link to this heading">¶</a></h3>
 <p>Code:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">&#39;muenster_ring_zeit.geojson&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">'muenster_ring_zeit.geojson'</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -212,21 +212,21 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.6016807556152335],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.6016807556152335],
     [51.94881477206191, 7.647256851196289],
     [51.974624029877454, 7.647256851196289],
     [51.974624029877454, 7.6016807556152335],
     [51.94881477206191, 7.6016807556152335]]]},
- &#39;convex_hull&#39;: False,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;],
- &#39;file_size_bytes&#39;: 1695}
+ 'convex_hull': False,
+ 'tbox': ['2018-11-14', '2018-11-14'],
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -254,7 +254,7 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <section id="extracting-both-bounding-box-and-time-interval-from-a-folder-with-details">
 <h3>Extracting both bounding box and time interval from a folder (with details)<a class="headerlink" href="#extracting-both-bounding-box-and-time-interval-from-a-folder-with-details" title="Link to this heading">¶</a></h3>
 <p>Code:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">&#39;folder_one_file&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">'folder_one_file'</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -284,13 +284,13 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;folder&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'folder',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.608118057250977],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.608118057250977],
     [51.953258408047034, 7.602796554565429],
     [51.96537036973145, 7.6016807556152335],
     [51.97361943924433, 7.606401443481445],
@@ -302,8 +302,8 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
     [51.95807185013927, 7.647256851196289],
     [51.953258408047034, 7.643308639526367],
     [51.94881477206191, 7.608118057250977]]]},
- &#39;convex_hull&#39;: True,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;]}
+ 'convex_hull': True,
+ 'tbox': ['2018-11-14', '2018-11-14']}
 </pre></div>
 </div>
 </div>
@@ -331,7 +331,7 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <section id="single-repository-extraction">
 <h3>Single repository extraction<a class="headerlink" href="#single-repository-extraction" title="Link to this heading">¶</a></h3>
 <p>Code:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;https://zenodo.org/record/820562&#39;</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'https://zenodo.org/record/820562'</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -341,85 +341,88 @@ swap the envelope to traditional GIS order <code class="docutils literal notrans
 <pre class="stderr literal-block">Downloading files:   0%|          | 0.00/14.1M [00:00&lt;?, ?B/s]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:   0%|          | 81.0/14.1M [00:00&lt;11:16:18, 346B/s]</pre>
+<pre class="stderr literal-block">Downloading files:   0%|          | 81.0/14.1M [00:00&lt;22:40:56, 172B/s]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:   0%|          | 81.0/14.1M [00:00&lt;11:16:18, 346B/s, files=1/6]</pre>
+<pre class="stderr literal-block">Downloading files:   0%|          | 81.0/14.1M [00:00&lt;22:40:56, 172B/s, files=1/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:   0%|          | 162/14.1M [00:00&lt;10:50:05, 360B/s, files=1/6] </pre>
+<pre class="stderr literal-block">Downloading files:   0%|          | 162/14.1M [00:00&lt;14:12:25, 275B/s, files=1/6] </pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:   0%|          | 162/14.1M [00:00&lt;10:50:05, 360B/s, files=2/6]</pre>
+<pre class="stderr literal-block">Downloading files:   0%|          | 162/14.1M [00:00&lt;14:12:25, 275B/s, files=2/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  17%|█▋        | 2.39M/14.1M [00:04&lt;00:20, 568kB/s, files=2/6]</pre>
+<pre class="stderr literal-block">Downloading files:  17%|█▋        | 2.39M/14.1M [00:03&lt;00:14, 783kB/s, files=2/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  17%|█▋        | 2.39M/14.1M [00:04&lt;00:20, 568kB/s, files=3/6]</pre>
+<pre class="stderr literal-block">Downloading files:  17%|█▋        | 2.39M/14.1M [00:03&lt;00:14, 783kB/s, files=3/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  36%|███▌      | 5.02M/14.1M [00:04&lt;00:06, 1.34MB/s, files=3/6]</pre>
+<pre class="stderr literal-block">Downloading files:  36%|███▌      | 5.02M/14.1M [00:04&lt;00:06, 1.38MB/s, files=3/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  36%|███▌      | 5.02M/14.1M [00:04&lt;00:06, 1.34MB/s, files=4/6]</pre>
+<pre class="stderr literal-block">Downloading files:  36%|███▌      | 5.02M/14.1M [00:04&lt;00:06, 1.38MB/s, files=4/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  68%|██████▊   | 9.54M/14.1M [00:07&lt;00:02, 1.54MB/s, files=4/6]</pre>
+<pre class="stderr literal-block">Downloading files:  68%|██████▊   | 9.54M/14.1M [00:05&lt;00:02, 2.12MB/s, files=4/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files:  68%|██████▊   | 9.54M/14.1M [00:07&lt;00:02, 1.54MB/s, files=5/6]</pre>
+<pre class="stderr literal-block">Downloading files:  68%|██████▊   | 9.54M/14.1M [00:05&lt;00:02, 2.12MB/s, files=5/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:08&lt;00:00, 2.26MB/s, files=5/6]</pre>
+<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:06&lt;00:00, 3.28MB/s, files=5/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:08&lt;00:00, 2.26MB/s, files=6/6]</pre>
+<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:06&lt;00:00, 3.28MB/s, files=6/6]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:08&lt;00:00, 1.71MB/s, files=6/6]</pre>
+<pre class="stderr literal-block">Downloading files: 100%|██████████| 14.1M/14.1M [00:06&lt;00:00, 2.27MB/s, files=6/6]</pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">
-Error for /tmp/tmp3uv_1hn1/20160100_Hpakan_20160322_POST.pngw extracting bbox:
-The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20160322_POST.pngw has no BoundingBox
+</pre>
+</div>
+<div class="stderr docutils container">
+<pre class="stderr literal-block">Error for /tmp/tmpmv_cfnal/20160100_Hpakan_20151123_PRE.pngw extracting bbox:
+The csv file from /tmp/tmpmv_cfnal/20160100_Hpakan_20151123_PRE.pngw has no BoundingBox
 </pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">Error extracting tbox, time format not found 
- The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20160322_POST.pngw has no TemporalExtent:
+ The csv file from /tmp/tmpmv_cfnal/20160100_Hpakan_20151123_PRE.pngw has no TemporalExtent:
 </pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:   0%|          | 0/6 [00:00&lt;?, ?item/s]</pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:   0%|          | 0/6 [00:00&lt;?, ?item/s]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:   0%|          | 0/6 [00:00&lt;?, ?item/s, Processing 20160100_Hpakan_20160322_POST.pngw]</pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:   0%|          | 0/6 [00:00&lt;?, ?item/s, Processing 20160100_Hpakan_20151123_PRE.pngw]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:  17%|█▋        | 1/6 [00:00&lt;00:00, 410.72item/s, Processing 20160100_Hpakan_20151123_PRE.png]</pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:  17%|█▋        | 1/6 [00:00&lt;00:00, 122.88item/s, Processing 20160100_Hpakan_20151123_PRE.tif]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:  33%|███▎      | 2/6 [00:00&lt;00:00, 97.26item/s, Processing 20160100_Hpakan_20151123_PRE.tif] </pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:  33%|███▎      | 2/6 [00:00&lt;00:00, 202.34item/s, Processing 20160100_Hpakan_20160322_POST.png]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:  50%|█████     | 3/6 [00:00&lt;00:00, 131.32item/s, Processing 20160100_Hpakan_20160322_POST.png]</pre>
-</div>
-<div class="stderr docutils container">
-<pre class="stderr literal-block">Error for /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw extracting bbox:
-The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no BoundingBox
+<pre class="stderr literal-block">Error for /tmp/tmpmv_cfnal/20160100_Hpakan_20160322_POST.pngw extracting bbox:
+The csv file from /tmp/tmpmv_cfnal/20160100_Hpakan_20160322_POST.pngw has no BoundingBox
 </pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">Error extracting tbox, time format not found 
- The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no TemporalExtent:
+ The csv file from /tmp/tmpmv_cfnal/20160100_Hpakan_20160322_POST.pngw has no TemporalExtent:
 </pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:  67%|██████▋   | 4/6 [00:00&lt;00:00, 152.05item/s, Processing 20160100_Hpakan_20151123_PRE.pngw]</pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:  50%|█████     | 3/6 [00:00&lt;00:00, 242.01item/s, Processing 20160100_Hpakan_20160322_POST.pngw]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: tmp3uv_1hn1:  83%|████████▎ | 5/6 [00:00&lt;00:00, 140.32item/s, Processing 20160100_Hpakan_20160322_POST.tif]</pre>
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:  67%|██████▋   | 4/6 [00:00&lt;00:00, 285.21item/s, Processing 20160100_Hpakan_20151123_PRE.png]  </pre>
+</div>
+<div class="stderr docutils container">
+<pre class="stderr literal-block">Processing directory: tmpmv_cfnal:  83%|████████▎ | 5/6 [00:00&lt;00:00, 235.18item/s, Processing 20160100_Hpakan_20160322_POST.tif]</pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">                                                                                                                                 </pre>
@@ -431,7 +434,7 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 <pre class="stderr literal-block">Merging results: 0it [00:00, ?it/s]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Merging results: 0it [00:00, ?it/s, tmp3uv_1hn1]</pre>
+<pre class="stderr literal-block">Merging results: 0it [00:00, ?it/s, tmpmv_cfnal]</pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">                                                </pre>
@@ -439,18 +442,18 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;remote&#39;,
- &#39;envelope&#39;: [25.558346194400002,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'remote',
+ 'envelope': [25.558346194400002,
   96.21146318274846,
   25.632931128800003,
   96.35495081696702],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[25.558346194400002, 96.21146318274846],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[25.558346194400002, 96.21146318274846],
     [25.558346194400002, 96.35495081696702],
     [25.632931128800003, 96.35495081696702],
     [25.632931128800003, 96.21146318274846],
     [25.558346194400002, 96.21146318274846]]]},
- &#39;convex_hull&#39;: False}
+ 'convex_hull': False}
 </pre></div>
 </div>
 </div>
@@ -460,9 +463,9 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 <h3>Multiple repositories<a class="headerlink" href="#multiple-repositories" title="Link to this heading">¶</a></h3>
 <p>Extract from multiple repositories in a single call:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">identifiers</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">&#39;10.5281/zenodo.4593540&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;10.25532/OPARA-581&#39;</span><span class="p">,</span>
-    <span class="s1">&#39;https://osf.io/abc123/&#39;</span>
+    <span class="s1">'10.5281/zenodo.4593540'</span><span class="p">,</span>
+    <span class="s1">'10.25532/OPARA-581'</span><span class="p">,</span>
+    <span class="s1">'https://osf.io/abc123/'</span>
 <span class="p">]</span>
 
 <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="n">identifiers</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
@@ -475,12 +478,12 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 <h3>Download size limits<a class="headerlink" href="#download-size-limits" title="Link to this heading">¶</a></h3>
 <p>Use the <code class="docutils literal notranslate"><span class="pre">max_download_size</span></code> parameter to limit how much data geoextent downloads from a remote repository. The value is a human-friendly size string parsed by <a class="reference external" href="https://pypi.org/project/filesizelib/">filesizelib</a> (e.g. <code class="docutils literal notranslate"><span class="pre">'100MB'</span></code>, <code class="docutils literal notranslate"><span class="pre">'2GB'</span></code>, <code class="docutils literal notranslate"><span class="pre">'500KB'</span></code>, <code class="docutils literal notranslate"><span class="pre">'10MiB'</span></code>, <code class="docutils literal notranslate"><span class="pre">'0.5GiB'</span></code>):</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Limit download to 20 MB</span>
-<span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.23728/b2share.26jnj-a4x24&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                      <span class="n">max_download_size</span><span class="o">=</span><span class="s1">&#39;20MB&#39;</span><span class="p">)</span>
+<span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.23728/b2share.26jnj-a4x24'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                      <span class="n">max_download_size</span><span class="o">=</span><span class="s1">'20MB'</span><span class="p">)</span>
 
 <span class="c1"># Limit GBIF DwC-A download to 500 MB</span>
-<span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.15468/6bleia&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                      <span class="n">max_download_size</span><span class="o">=</span><span class="s1">&#39;500MB&#39;</span><span class="p">)</span>
+<span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.15468/6bleia'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                      <span class="n">max_download_size</span><span class="o">=</span><span class="s1">'500MB'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>When the combined file sizes exceed the limit, the default behavior (API) is to silently select a subset using the <code class="docutils literal notranslate"><span class="pre">max_download_method</span></code> strategy (<code class="docutils literal notranslate"><span class="pre">'ordered'</span></code> by default, or <code class="docutils literal notranslate"><span class="pre">'random'</span></code> with a reproducible seed via <code class="docutils literal notranslate"><span class="pre">max_download_method_seed</span></code>).</p>
@@ -490,15 +493,15 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">DownloadSizeExceeded</span>
 
 <span class="k">try</span><span class="p">:</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.5281/zenodo.820562&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                                   <span class="n">max_download_size</span><span class="o">=</span><span class="s1">&#39;1MB&#39;</span><span class="p">,</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.5281/zenodo.820562'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                   <span class="n">max_download_size</span><span class="o">=</span><span class="s1">'1MB'</span><span class="p">,</span>
                                    <span class="n">download_size_soft_limit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">except</span> <span class="n">DownloadSizeExceeded</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Download is </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">estimated_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes &quot;</span>
-          <span class="sa">f</span><span class="s2">&quot;(limit: </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">max_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes, provider: </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">provider</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Download is </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">estimated_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes "</span>
+          <span class="sa">f</span><span class="s2">"(limit: </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">max_size</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> bytes, provider: </span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">provider</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
     <span class="c1"># Retry with a larger limit</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.5281/zenodo.820562&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-                                   <span class="n">max_download_size</span><span class="o">=</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">estimated_size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">B&#39;</span><span class="p">,</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.5281/zenodo.820562'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                                   <span class="n">max_download_size</span><span class="o">=</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">exc</span><span class="o">.</span><span class="n">estimated_size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s1">B'</span><span class="p">,</span>
                                    <span class="n">download_size_soft_limit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -515,7 +518,7 @@ The csv file from /tmp/tmp3uv_1hn1/20160100_Hpakan_20151123_PRE.pngw has no Boun
 </div>
 <p>To avoid the size check entirely, use <code class="docutils literal notranslate"><span class="pre">download_data=False</span></code> for metadata-only extraction:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Fast, no download — uses provider API metadata</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.15468/6bleia&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.15468/6bleia'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                                <span class="n">download_data</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -537,14 +540,14 @@ consumers that need to display progress without depending on tqdm.</p>
 
 <span class="n">cb</span> <span class="o">=</span> <span class="n">CollectingProgressCallback</span><span class="p">()</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span>
-    <span class="s1">&#39;data.tif&#39;</span><span class="p">,</span>
+    <span class="s1">'data.tif'</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="k">for</span> <span class="n">event</span> <span class="ow">in</span> <span class="n">cb</span><span class="o">.</span><span class="n">events</span><span class="p">:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">phase</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s1"> [</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">current</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s1">]&#39;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">phase</span><span class="o">.</span><span class="n">value</span><span class="si">}</span><span class="s1">: </span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">message</span><span class="si">}</span><span class="s1"> [</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">current</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">event</span><span class="o">.</span><span class="n">total</span><span class="si">}</span><span class="s1">]'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p>Output:</p>
@@ -670,8 +673,8 @@ testing and post-hoc analysis.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.progress</span><span class="w"> </span><span class="kn">import</span> <span class="n">CollectingProgressCallback</span>
 
 <span class="n">cb</span> <span class="o">=</span> <span class="n">CollectingProgressCallback</span><span class="p">()</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">&#39;mydata/&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cb</span><span class="o">.</span><span class="n">events</span><span class="p">)</span><span class="si">}</span><span class="s1"> events captured&#39;</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">'mydata/'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">cb</span><span class="o">.</span><span class="n">events</span><span class="p">)</span><span class="si">}</span><span class="s1"> events captured'</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>LoggingProgressCallback</strong> – logs each event to the <code class="docutils literal notranslate"><span class="pre">geoextent</span></code> logger. The
@@ -679,7 +682,7 @@ log level is configurable (default <code class="docutils literal notranslate"><s
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.progress</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoggingProgressCallback</span>
 
 <span class="n">cb</span> <span class="o">=</span> <span class="n">LoggingProgressCallback</span><span class="p">()</span>  <span class="c1"># or LoggingProgressCallback(level=logging.DEBUG)</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">&#39;data.shp&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s1">'data.shp'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>TqdmProgressCallback</strong> – renders tqdm progress bars, one per phase. This is
@@ -688,7 +691,7 @@ provided.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.progress</span><span class="w"> </span><span class="kn">import</span> <span class="n">TqdmProgressCallback</span>
 
 <span class="n">cb</span> <span class="o">=</span> <span class="n">TqdmProgressCallback</span><span class="p">(</span><span class="n">leave</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># leave=True keeps bars on screen</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">&#39;mydata/&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">'mydata/'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">progress_callback</span><span class="o">=</span><span class="n">cb</span><span class="p">)</span>
 <span class="n">cb</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>  <span class="c1"># close any open bars</span>
 </pre></div>
 </div>
@@ -701,15 +704,15 @@ Here is an example that pushes progress to a web API:</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.progress</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProgressEvent</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">webhook_callback</span><span class="p">(</span><span class="n">event</span><span class="p">:</span> <span class="n">ProgressEvent</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-    <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s1">&#39;https://example.com/progress&#39;</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
-        <span class="s1">&#39;phase&#39;</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">phase</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
-        <span class="s1">&#39;message&#39;</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">message</span><span class="p">,</span>
-        <span class="s1">&#39;fraction&#39;</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">fraction</span><span class="p">,</span>
-        <span class="s1">&#39;detail&#39;</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">detail</span><span class="p">,</span>
+    <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s1">'https://example.com/progress'</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span>
+        <span class="s1">'phase'</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">phase</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
+        <span class="s1">'message'</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">message</span><span class="p">,</span>
+        <span class="s1">'fraction'</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">fraction</span><span class="p">,</span>
+        <span class="s1">'detail'</span><span class="p">:</span> <span class="n">event</span><span class="o">.</span><span class="n">detail</span><span class="p">,</span>
     <span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span>
-    <span class="s1">&#39;10.5281/zenodo.820562&#39;</span><span class="p">,</span>
+    <span class="s1">'10.5281/zenodo.820562'</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">progress_callback</span><span class="o">=</span><span class="n">webhook_callback</span><span class="p">,</span>
@@ -721,7 +724,7 @@ Here is an example that pushes progress to a web API:</p>
 <span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.progress</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProgressEvent</span>
 
-<span class="n">progress_bar</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">FloatProgress</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s1">&#39;Extracting...&#39;</span><span class="p">)</span>
+<span class="n">progress_bar</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">FloatProgress</span><span class="p">(</span><span class="nb">min</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="nb">max</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s1">'Extracting...'</span><span class="p">)</span>
 <span class="n">status_label</span> <span class="o">=</span> <span class="n">widgets</span><span class="o">.</span><span class="n">Label</span><span class="p">()</span>
 <span class="n">display</span><span class="p">(</span><span class="n">widgets</span><span class="o">.</span><span class="n">HBox</span><span class="p">([</span><span class="n">progress_bar</span><span class="p">,</span> <span class="n">status_label</span><span class="p">]))</span>
 
@@ -731,12 +734,12 @@ Here is an example that pushes progress to a web API:</p>
     <span class="n">status_label</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="n">event</span><span class="o">.</span><span class="n">message</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span>
-    <span class="s1">&#39;mydata/&#39;</span><span class="p">,</span>
+    <span class="s1">'mydata/'</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">progress_callback</span><span class="o">=</span><span class="n">jupyter_callback</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">progress_bar</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="mf">1.0</span>
-<span class="n">status_label</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="s1">&#39;Done&#39;</span>
+<span class="n">status_label</span><span class="o">.</span><span class="n">value</span> <span class="o">=</span> <span class="s1">'Done'</span>
 </pre></div>
 </div>
 </section>

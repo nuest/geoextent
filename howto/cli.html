@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=ebe19110"></script>
+    <script src="../_static/documentation_options.js?v=0fe734ab"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -441,7 +441,7 @@ usage: geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--det
 positional arguments:
   files                 input file, directory, DOI, or repository URL
                         (supports multiple inputs including mixed types). Use
-                        &#39;-&#39; to read text from stdin (requires --text-method).
+                        '-' to read text from stdin (requires --text-method).
                         May be empty when --text STRING is used.
 
 options:
@@ -470,10 +470,10 @@ options:
                         directories, and remote sources.
   -b, --bounding-box    extract spatial extent (bounding box)
   -t, --time-box        extract temporal extent (%Y-%m-%d)
-  --time-format FORMAT  output format for temporal extents. Presets: &#39;date&#39;
-                        (%Y-%m-%d, default), &#39;iso8601&#39; (%Y-%m-%dT%H:%M:%SZ).
-                        Also accepts strftime format strings (e.g. &#39;%Y/%m/%d
-                        %H:%M&#39;).
+  --time-format FORMAT  output format for temporal extents. Presets: 'date'
+                        (%Y-%m-%d, default), 'iso8601' (%Y-%m-%dT%H:%M:%SZ).
+                        Also accepts strftime format strings (e.g. '%Y/%m/%d
+                        %H:%M').
   --convex-hull         extract convex hull instead of bounding box for vector
                         geometries
   --no-download-data    for repositories: disable downloading data files and
@@ -517,12 +517,12 @@ options:
   --no-metadata         exclude extraction metadata and statistics from
                         GeoJSON output
   --max-download-size MAX_DOWNLOAD_SIZE
-                        maximum download size limit (e.g. &#39;100MB&#39;, &#39;2GB&#39;).
+                        maximum download size limit (e.g. '100MB', '2GB').
                         Uses filesizelib for parsing.
   --max-download-method {ordered,random,smallest,largest}
                         method for selecting files when size limit is
-                        exceeded: &#39;ordered&#39; (as returned by provider),
-                        &#39;random&#39;, &#39;smallest&#39; (smallest files first), &#39;largest&#39;
+                        exceeded: 'ordered' (as returned by provider),
+                        'random', 'smallest' (smallest files first), 'largest'
                         (largest files first) (default: ordered)
   --max-download-method-seed MAX_DOWNLOAD_METHOD_SEED
                         seed for random file selection when using --max-
@@ -538,13 +538,13 @@ options:
                         (requires --placename)
   --text-method {ner,none}
                         text-extraction method for plain-text files (.txt,
-                        .md, ...) and the --text/stdin inputs. &#39;ner&#39; (default)
+                        .md, ...) and the --text/stdin inputs. 'ner' (default)
                         uses spaCy NER to detect place names, calendar dates,
                         and named time periods, resolving them via the
-                        configured place and period gazetteers. &#39;none&#39;
+                        configured place and period gazetteers. 'none'
                         disables text extraction (text files fall back to
                         other handlers or are skipped). Requires: pip install
-                        geoextent[nlp] for any value other than &#39;none&#39;; if
+                        geoextent[nlp] for any value other than 'none'; if
                         spaCy is not installed, the text handler silently
                         declines so existing workflows that happen to include
                         text files keep working.
@@ -562,22 +562,22 @@ options:
                         gazetteer used to forward-geocode detected place names
                         (default: same as --placename-service if set, else
                         nominatim, which works without an API key or login).
-                        Use &#39;geonames&#39; for the GeoNames service (requires
+                        Use 'geonames' for the GeoNames service (requires
                         GEONAMES_USERNAME env var or .env).
   --ner-ambiguity {drop,top}
-                        how to handle ambiguous gazetteer hits: &#39;drop&#39; (skip
+                        how to handle ambiguous gazetteer hits: 'drop' (skip
                         mentions with multiple candidates, default, defensive)
-                        or &#39;top&#39; (keep the highest-ranked candidate)
+                        or 'top' (keep the highest-ranked candidate)
   --no-auto-download    disable automatic spaCy model download on first use
   --period-gazetteer {bundled,none}
                         gazetteer used to resolve named time periods (e.g.
-                        &#39;Holocene&#39;, &#39;Mesozoic Era&#39;) to signed ISO date ranges.
-                        &#39;bundled&#39; uses the ICS GTS2020 chronostratigraphic
-                        chart shipped with geoextent (default). &#39;none&#39;
+                        'Holocene', 'Mesozoic Era') to signed ISO date ranges.
+                        'bundled' uses the ICS GTS2020 chronostratigraphic
+                        chart shipped with geoextent (default). 'none'
                         disables period matching.
   --period-ambiguity {drop,top}
-                        how to handle ambiguous period gazetteer hits: &#39;drop&#39;
-                        (default, defensive) or &#39;top&#39; (keep the highest-ranked
+                        how to handle ambiguous period gazetteer hits: 'drop'
+                        (default, defensive) or 'top' (keep the highest-ranked
                         candidate)
   --no-period-resolution
                         disable named time-period matching entirely (still
@@ -589,41 +589,41 @@ options:
                         internally)
   --place-geometry {auto,boundary,point}
                         how to use the gazetteer geometry for matched place
-                        names in the spatial extent. &#39;auto&#39; (default) uses the
+                        names in the spatial extent. 'auto' (default) uses the
                         administrative boundary or other areal polygon when
                         the gazetteer provides one (Nominatim does for
                         administrative regions; GeoNames and Photon are point-
                         only), and falls back to the centroid point otherwise.
-                        &#39;boundary&#39; is the same but logs a debug message on
-                        point-only fallback. &#39;point&#39; forces the centroid
+                        'boundary' is the same but logs a debug message on
+                        point-only fallback. 'point' forces the centroid
                         lat/lon even when a boundary is available.
   --annotate {auto,ansi,brackets,off}
                         when text/NER inputs are processed, print the source
                         text after the JSON result with matched place names
-                        and dates highlighted. &#39;ansi&#39; uses terminal colour,
-                        &#39;brackets&#39; uses textual markers
-                        (``[[Berlin|place]]``), &#39;auto&#39; picks based on TTY,
-                        &#39;off&#39; disables. Default: auto.
+                        and dates highlighted. 'ansi' uses terminal colour,
+                        'brackets' uses textual markers
+                        (``[[Berlin|place]]``), 'auto' picks based on TTY,
+                        'off' disables. Default: auto.
   --annotate-classes MAP
                         comma-separated overrides for --annotate
                         colours/markers. Example:
-                        &#39;place=cyan,date=yellow,period=magenta&#39;. Recognised
+                        'place=cyan,date=yellow,period=magenta'. Recognised
                         ANSI names: black, red, green, yellow, blue, magenta,
                         cyan, white (bright_* prefix for bold variants).
   --ext-metadata        retrieve external metadata for DOIs (title, authors,
                         publisher, publication year, URL, license) from
                         CrossRef and DataCite
   --ext-metadata-method {auto,all,crossref,datacite}
-                        method for retrieving external metadata: &#39;auto&#39; (try
-                        CrossRef first, then DataCite), &#39;all&#39; (query all
-                        sources), &#39;crossref&#39; (CrossRef only), &#39;datacite&#39;
+                        method for retrieving external metadata: 'auto' (try
+                        CrossRef first, then DataCite), 'all' (query all
+                        sources), 'crossref' (CrossRef only), 'datacite'
                         (DataCite only) (default: auto)
   --download-skip-nogeo
-                        skip downloading files that don&#39;t appear to contain
+                        skip downloading files that don't appear to contain
                         geospatial data (e.g., PDFs, images, plain text)
   --download-skip-nogeo-exts DOWNLOAD_SKIP_NOGEO_EXTS
                         comma-separated list of additional file extensions to
-                        consider as geospatial (e.g., &#39;.xyz,.las,.ply&#39;)
+                        consider as geospatial (e.g., '.xyz,.las,.ply')
   --max-download-workers MAX_DOWNLOAD_WORKERS
                         maximum number of parallel downloads (default: 4, set
                         to 1 to disable parallel downloads)
@@ -749,20 +749,20 @@ Supported data repositories:
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.6016807556152335],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.6016807556152335],
     [51.94881477206191, 7.647256851196289],
     [51.974624029877454, 7.647256851196289],
     [51.974624029877454, 7.6016807556152335],
     [51.94881477206191, 7.6016807556152335]]]},
- &#39;convex_hull&#39;: False,
- &#39;file_size_bytes&#39;: 1695}
+ 'convex_hull': False,
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -804,10 +804,10 @@ Supported data repositories:
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;],
- &#39;file_size_bytes&#39;: 1695}
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'tbox': ['2018-11-14', '2018-11-14'],
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -860,21 +860,21 @@ Supported data repositories:
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;geojson&#39;,
- &#39;geoextent_handler&#39;: &#39;handle_vector&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'geojson',
+ 'geoextent_handler': 'handle_vector',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.6016807556152335],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.6016807556152335],
     [51.94881477206191, 7.647256851196289],
     [51.974624029877454, 7.647256851196289],
     [51.974624029877454, 7.6016807556152335],
     [51.94881477206191, 7.6016807556152335]]]},
- &#39;convex_hull&#39;: False,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;],
- &#39;file_size_bytes&#39;: 1695}
+ 'convex_hull': False,
+ 'tbox': ['2018-11-14', '2018-11-14'],
+ 'file_size_bytes': 1695}
 </pre></div>
 </div>
 </div>
@@ -895,13 +895,13 @@ Supported data repositories:
 <pre class="stderr literal-block">Processing directory: folder_two_files:   0%|          | 0/2 [00:00&lt;?, ?item/s]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: folder_two_files:   0%|          | 0/2 [00:00&lt;?, ?item/s, Processing muenster_ring_zeit.geojson]</pre>
+<pre class="stderr literal-block">Processing directory: folder_two_files:   0%|          | 0/2 [00:00&lt;?, ?item/s, Processing districtes.geojson]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 19.04item/s, Processing districtes.geojson]</pre>
+<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 222.52item/s, Processing muenster_ring_zeit.geojson]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">                                                                                                                      </pre>
+<pre class="stderr literal-block">                                                                                                                               </pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
@@ -918,19 +918,19 @@ Supported data repositories:
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;folder&#39;,
- &#39;envelope&#39;: [41.31703852240476,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'folder',
+ 'envelope': [41.31703852240476,
   2.052333387639205,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[41.31703852240476, 2.052333387639205],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[41.31703852240476, 2.052333387639205],
     [41.31703852240476, 7.647256851196289],
     [51.974624029877454, 7.647256851196289],
     [51.974624029877454, 2.052333387639205],
     [41.31703852240476, 2.052333387639205]]]},
- &#39;convex_hull&#39;: False,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2019-09-11&#39;]}
+ 'convex_hull': False,
+ 'tbox': ['2018-11-14', '2019-09-11']}
 </pre></div>
 </div>
 </div>
@@ -1184,7 +1184,7 @@ Supported data repositories:
 </section>
 <section id="extract-from-software-heritage">
 <h3>Extract from Software Heritage<a class="headerlink" href="#extract-from-software-heritage" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">--</span><span class="n">download</span><span class="o">-</span><span class="n">skip</span><span class="o">-</span><span class="n">nogeo</span> <span class="s2">&quot;https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/AWMC/geodata&amp;path=Cultural-Data/political_shading/hasmonean&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">--</span><span class="n">download</span><span class="o">-</span><span class="n">skip</span><span class="o">-</span><span class="n">nogeo</span> <span class="s2">"https://archive.softwareheritage.org/browse/origin/directory/?origin_url=https://github.com/AWMC/geodata&amp;path=Cultural-Data/political_shading/hasmonean"</span>
 </pre></div>
 </div>
 <p>Extract from a directory SWHID:</p>
@@ -1372,13 +1372,13 @@ or time box (tbox).</p>
 <div class="stderr docutils container">
 <pre class="stderr literal-block"></pre>
 </div>
-<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{&#39;format&#39;: &#39;folder&#39;,
- &#39;envelope&#39;: [51.94881477206191,
+<div class="output text_plain highlight-none notranslate"><div class="highlight"><pre><span></span>{'format': 'folder',
+ 'envelope': [51.94881477206191,
   7.6016807556152335,
   51.974624029877454,
   7.647256851196289],
- &#39;geometry&#39;: {&#39;type&#39;: &#39;Polygon&#39;,
-  &#39;coordinates&#39;: [[[51.94881477206191, 7.608118057250977],
+ 'geometry': {'type': 'Polygon',
+  'coordinates': [[[51.94881477206191, 7.608118057250977],
     [51.953258408047034, 7.602796554565429],
     [51.96537036973145, 7.6016807556152335],
     [51.97361943924433, 7.606401443481445],
@@ -1390,8 +1390,8 @@ or time box (tbox).</p>
     [51.95807185013927, 7.647256851196289],
     [51.953258408047034, 7.643308639526367],
     [51.94881477206191, 7.608118057250977]]]},
- &#39;convex_hull&#39;: True,
- &#39;tbox&#39;: [&#39;2018-11-14&#39;, &#39;2018-11-14&#39;]}
+ 'convex_hull': True,
+ 'tbox': ['2018-11-14', '2018-11-14']}
 </pre></div>
 </div>
 </div>

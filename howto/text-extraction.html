@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Extracting extents from free text &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>Extracting extents from free text &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=ebe19110"></script>
+    <script src="../_static/documentation_options.js?v=0fe734ab"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -61,7 +61,7 @@ Annotation export) are open.</p>
 <section id="one-time-setup">
 <h2>One-time setup<a class="headerlink" href="#one-time-setup" title="Link to this heading">¶</a></h2>
 <p>Install the optional <code class="docutils literal notranslate"><span class="pre">[nlp]</span></code> extra and a spaCy English model:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">&#39;geoextent[nlp]&#39;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s1">'geoextent[nlp]'</span>
 python<span class="w"> </span>-m<span class="w"> </span>spacy<span class="w"> </span>download<span class="w"> </span>en_core_web_sm
 </pre></div>
 </div>
@@ -74,7 +74,7 @@ suddenly NER-ed just because you upgraded geoextent.</p>
 <section id="place-names-from-text">
 <h2>Place names from text<a class="headerlink" href="#place-names-from-text" title="Link to this heading">¶</a></h2>
 <p>The defaults make place-name extraction work out of the box:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin and Paris&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin and Paris"</span>
 </pre></div>
 </div>
 <p>That prints a GeoJSON <code class="docutils literal notranslate"><span class="pre">FeatureCollection</span></code> with each resolved place under
@@ -83,12 +83,12 @@ suddenly NER-ed just because you upgraded geoextent.</p>
 so Nominatim returns several candidates and the safe default refuses to
 guess. To keep the top-ranked match:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin and Paris&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin and Paris"</span>
 </pre></div>
 </div>
 <p>Other input modes:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Stdin</span>
-<span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;Workshops in Tokyo and London&quot;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Workshops in Tokyo and London"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-
 
 <span class="c1"># A single text file</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>tests/testdata/text/cities.txt
@@ -104,7 +104,7 @@ geoextent<span class="w"> </span>-b<span class="w"> </span><span class="se">\</s
 <span class="c1"># Different gazetteer (Nominatim is already the default; GeoNames needs</span>
 <span class="c1"># the GEONAMES_USERNAME env var or a .env file)</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-gazetteer<span class="w"> </span>photon<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Saxony, Bavaria, and Brandenburg&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Saxony, Bavaria, and Brandenburg"</span>
 </pre></div>
 </div>
 <section id="boundary-geometries">
@@ -113,7 +113,7 @@ geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-gazetteer<span 
 default, geoextent uses an administrative boundary or other areal polygon
 when one is available, and falls back to the centroid point otherwise. The
 classic case is a state name like <em>Saxony</em>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field campaign in Saxony&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field campaign in Saxony"</span>
 </pre></div>
 </div>
 <p>With Nominatim (the default gazetteer), Saxony resolves to OSM relation
@@ -122,19 +122,19 @@ emitted <code class="docutils literal notranslate"><span class="pre">envelope</s
 <code class="docutils literal notranslate"><span class="pre">[50.17,</span> <span class="pre">11.87,</span> <span class="pre">51.69,</span> <span class="pre">15.04]</span></code> in EPSG:4326 native <code class="docutils literal notranslate"><span class="pre">[minlat,</span> <span class="pre">minlon,</span>
 <span class="pre">maxlat,</span> <span class="pre">maxlon]</span></code> order) and the place provenance carries the geometry
 under <code class="docutils literal notranslate"><span class="pre">boundary</span></code>:</p>
-<div class="highlight-json5 notranslate"><div class="highlight"><pre><span></span><span class="s">&quot;place_names&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
-<span class="w">  </span><span class="nv">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;Saxony&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;gazetteer_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;osm:relation:62467&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;gazetteer_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://www.openstreetmap.org/relation/62467&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;lat&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">50.93</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;lon&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">13.46</span><span class="p">,</span><span class="w">         </span><span class="c1">// centroid, still emitted</span>
-<span class="w">  </span><span class="nv">&quot;boundary&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nv">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;MultiPolygon&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;coordinates&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[[[[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">51.7</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">51.7</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">]]]]}</span>
+<div class="highlight-json5 notranslate"><div class="highlight"><pre><span></span><span class="s">"place_names"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">  </span><span class="nv">"name"</span><span class="p">:</span><span class="w"> </span><span class="s">"Saxony"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"gazetteer_id"</span><span class="p">:</span><span class="w"> </span><span class="s">"osm:relation:62467"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"gazetteer_url"</span><span class="p">:</span><span class="w"> </span><span class="s">"https://www.openstreetmap.org/relation/62467"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"lat"</span><span class="p">:</span><span class="w"> </span><span class="mf">50.93</span><span class="p">,</span><span class="w"> </span><span class="nv">"lon"</span><span class="p">:</span><span class="w"> </span><span class="mf">13.46</span><span class="p">,</span><span class="w">         </span><span class="c1">// centroid, still emitted</span>
+<span class="w">  </span><span class="nv">"boundary"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nv">"type"</span><span class="p">:</span><span class="w"> </span><span class="s">"MultiPolygon"</span><span class="p">,</span><span class="w"> </span><span class="nv">"coordinates"</span><span class="p">:</span><span class="w"> </span><span class="p">[[[[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">51.7</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">51.7</span><span class="p">],</span><span class="w"> </span><span class="p">[</span><span class="mf">12.4</span><span class="p">,</span><span class="w"> </span><span class="mf">50.2</span><span class="p">]]]]}</span>
 <span class="p">}]</span>
 </pre></div>
 </div>
 <p>Force a centroid (e.g. for sensors that expect single-point geometry) with
 <code class="docutils literal notranslate"><span class="pre">--place-geometry</span> <span class="pre">point</span></code>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--place-geometry<span class="w"> </span>point<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field campaign in Saxony&quot;</span>
+<span class="w">    </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field campaign in Saxony"</span>
 <span class="c1"># → envelope is the centroid (degenerate point envelope)</span>
 </pre></div>
 </div>
@@ -155,8 +155,8 @@ This makes <code class="docutils literal notranslate"><span class="pre">--convex
 matched and it has a boundary, the result is the convex hull of that
 polygon’s vertices. For an already-convex shape the result equals the
 boundary; for an irregular shape it acts as a simplification:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field campaign in Saxony&quot;</span>
-<span class="c1"># → &quot;geometry&quot; is a closed polygon ring covering the Saxony outline</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field campaign in Saxony"</span>
+<span class="c1"># → "geometry" is a closed polygon ring covering the Saxony outline</span>
 </pre></div>
 </div>
 <p><strong>Polygon + outside point — extended hull.</strong> A polygon plus a far-away
@@ -164,14 +164,14 @@ point extends the hull to enclose both. The hull of “Saxony” (covering
 ~11.9–15.0°E, 50.2–51.7°N) and “Berlin” (~13.4°E, 52.5°N) reaches north
 beyond Saxony to include Berlin:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Saxony and Berlin&quot;</span>
-<span class="c1"># → &quot;geometry&quot; is a closed polygon ring whose northern boundary touches Berlin</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Saxony and Berlin"</span>
+<span class="c1"># → "geometry" is a closed polygon ring whose northern boundary touches Berlin</span>
 </pre></div>
 </div>
 <p><strong>Multiple point hits.</strong> Two or three point hits (cities) produce a line
 segment or polygon hull — the same behaviour as before:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin, Paris, and Tokyo&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin, Paris, and Tokyo"</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">--place-geometry</span> <span class="pre">point</span></code> forces the hull to be computed from centroids
@@ -185,7 +185,7 @@ on <a class="reference external" href="https://geojson.io">https://geojson.io</a
 <code class="docutils literal notranslate"><span class="pre">#data=…</span></code> fragment, so the only practical limit is how much GeoJSON
 fits in a URL:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--geojsonio<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin and Reykjavik&quot;</span>
+<span class="w">    </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin and Reykjavik"</span>
 <span class="c1"># → http://geojson.io/#data=data:application/json,%7B%22type%22%…</span>
 </pre></div>
 </div>
@@ -214,11 +214,11 @@ or <code class="docutils literal notranslate"><span class="pre">Saxony</span></c
 already strips boundaries from the provenance once it has consumed them
 for the hull, so the common fix is:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Was 324 KB → 401 from the gist fallback</span>
-geoextent<span class="w"> </span>-b<span class="w"> </span>--geojsonio<span class="w"> </span>--placename<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Workshops in Berlin&quot;</span>
+geoextent<span class="w"> </span>-b<span class="w"> </span>--geojsonio<span class="w"> </span>--placename<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Workshops in Berlin"</span>
 
 <span class="c1"># 2.5 KB → URL-fragment path, no gist, works</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--convex-hull<span class="w"> </span>--geojsonio<span class="w"> </span>--placename<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Workshops in Berlin&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Workshops in Berlin"</span>
 </pre></div>
 </div>
 <p>Other ways to shrink the payload below 150 KB:</p>
@@ -247,14 +247,14 @@ either way:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Mix a free-text mention with a GeoJSON file. The bbox spans Berlin</span>
 <span class="c1"># (from --text) and Tokyo (from the file).</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>tests/testdata/text/mixed_dir/point.geojson
 
 <span class="c1"># Convex hull across text + file, with temporal extent merged too.</span>
 <span class="c1"># Denmark + Belgium (from --text), Berlin + Reykjavik (from cities.txt);</span>
 <span class="c1"># tbox spans 2021–2023.</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>--convex-hull<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Travelling from Denmark to Belgium in 2021 and 2023&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Travelling from Denmark to Belgium in 2021 and 2023"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>tests/testdata/text/mixed_dir/cities.txt
 
 <span class="c1"># Same as above, with --geojsonio appended to also print a clickable</span>
@@ -262,14 +262,14 @@ geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </
 <span class="c1"># 150 KB URL-fragment limit because --convex-hull strips per-place</span>
 <span class="c1"># boundary polygons from the provenance.</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>--convex-hull<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Travelling from Denmark to Belgium in 2021 and 2023&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Travelling from Denmark to Belgium in 2021 and 2023"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--geojsonio<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>tests/testdata/text/mixed_dir/cities.txt
 
 <span class="c1"># Add --details to inspect the per-source extents under</span>
 <span class="c1"># geoextent_extraction.details.</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--details<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin"</span><span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>tests/testdata/text/mixed_dir/point.geojson
 </pre></div>
 </div>
@@ -280,31 +280,31 @@ Mixed runs through the Python API use the multi-input call:</p>
 
 <span class="c1"># 1) Inline text alone</span>
 <span class="n">text_result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_text</span><span class="p">(</span>
-    <span class="s2">&quot;Field campaigns in Berlin&quot;</span><span class="p">,</span>
-    <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ner_ambiguity</span><span class="o">=</span><span class="s2">&quot;top&quot;</span><span class="p">,</span>
+    <span class="s2">"Field campaigns in Berlin"</span><span class="p">,</span>
+    <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">ner_ambiguity</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span>
 <span class="p">)</span>
 
 <span class="c1"># 2) A local file alone</span>
-<span class="n">file_result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">&quot;path/to/point.geojson&quot;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">file_result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"path/to/point.geojson"</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="c1"># 3) Merge in the application layer if you need a combined envelope.</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">helpfunctions</span> <span class="k">as</span> <span class="n">hf</span>
 <span class="n">merged</span> <span class="o">=</span> <span class="n">hf</span><span class="o">.</span><span class="n">bbox_merge</span><span class="p">(</span>
-    <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="n">text_result</span><span class="p">,</span> <span class="s2">&quot;file&quot;</span><span class="p">:</span> <span class="n">file_result</span><span class="p">},</span>
-    <span class="s2">&quot;multi-input&quot;</span><span class="p">,</span>
+    <span class="p">{</span><span class="s2">"text"</span><span class="p">:</span> <span class="n">text_result</span><span class="p">,</span> <span class="s2">"file"</span><span class="p">:</span> <span class="n">file_result</span><span class="p">},</span>
+    <span class="s2">"multi-input"</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">merged</span><span class="p">[</span><span class="s2">&quot;envelope&quot;</span><span class="p">])</span>  <span class="c1"># [minlat, minlon, maxlat, maxlon] (EPSG:4326)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">merged</span><span class="p">[</span><span class="s2">"envelope"</span><span class="p">])</span>  <span class="c1"># [minlat, minlon, maxlat, maxlon] (EPSG:4326)</span>
 </pre></div>
 </div>
 <p>Tuning what spaCy picks up:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Only keep GPE (geo-political entities) — countries, cities, regions</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-labels<span class="w"> </span>GPE<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Hiking in the Alps near Munich and along the Rhine&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Hiking in the Alps near Munich and along the Rhine"</span>
 
 <span class="c1"># Use a larger model (must be installed separately):</span>
 <span class="c1">#   python -m spacy download en_core_web_md</span>
 geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-model<span class="w"> </span>en_core_web_md<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>--text<span class="w"> </span><span class="s2">&quot;Berlin and Paris&quot;</span>
+<span class="w">    </span>--text<span class="w"> </span><span class="s2">"Berlin and Paris"</span>
 </pre></div>
 </div>
 </section>
@@ -312,17 +312,17 @@ geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-model<span clas
 <section id="calendar-dates-from-text">
 <h2>Calendar dates from text<a class="headerlink" href="#calendar-dates-from-text" title="Link to this heading">¶</a></h2>
 <p>The temporal pipeline understands four shapes of date expressions:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Field measurements in May 2024&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;2024-05-01&quot;, &quot;2024-05-31&quot;]   (month envelope)</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Field measurements in May 2024"</span>
+<span class="c1"># → "tbox": ["2024-05-01", "2024-05-31"]   (month envelope)</span>
 
-geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Records from the 1990s&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;1990-01-01&quot;, &quot;1999-12-31&quot;]   (decade envelope)</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Records from the 1990s"</span>
+<span class="c1"># → "tbox": ["1990-01-01", "1999-12-31"]   (decade envelope)</span>
 
-geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Records from the 19th century&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;1801-01-01&quot;, &quot;1900-12-31&quot;]   (century envelope)</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Records from the 19th century"</span>
+<span class="c1"># → "tbox": ["1801-01-01", "1900-12-31"]   (century envelope)</span>
 
-geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Monitoring ran between 2010 and 2015&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;2010-01-01&quot;, &quot;2015-12-31&quot;]   (range splitter)</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Monitoring ran between 2010 and 2015"</span>
+<span class="c1"># → "tbox": ["2010-01-01", "2015-12-31"]   (range splitter)</span>
 </pre></div>
 </div>
 <p>Range detection handles <code class="docutils literal notranslate"><span class="pre">between</span> <span class="pre">X</span> <span class="pre">and</span> <span class="pre">Y</span></code>, <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">X</span> <span class="pre">to</span> <span class="pre">Y</span></code>, en-dashes
@@ -333,17 +333,17 @@ geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"
 <p>A useful comparison — the same time window expressed two ways yields
 identical <code class="docutils literal notranslate"><span class="pre">tbox</span></code> envelopes but very different mention provenance:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin and Paris ending in March 2022 and beginning in June 2021&quot;</span>
+<span class="w">  </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin and Paris ending in March 2022 and beginning in June 2021"</span>
 </pre></div>
 </div>
 <p>Result (extract):</p>
 <div class="highlight-json5 notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-<span class="w">  </span><span class="nv">&quot;tbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s">&quot;2021-06-01&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;2022-03-31&quot;</span><span class="p">],</span>
-<span class="w">  </span><span class="nv">&quot;date_entities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span><span class="nv">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;March 2022&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;date&quot;</span><span class="p">,</span>
-<span class="w">     </span><span class="nv">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2022-03-01&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2022-03-31&quot;</span><span class="p">},</span>
-<span class="w">    </span><span class="p">{</span><span class="nv">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;June 2021&quot;</span><span class="p">,</span><span class="w">  </span><span class="nv">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;date&quot;</span><span class="p">,</span>
-<span class="w">     </span><span class="nv">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2021-06-01&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2021-06-30&quot;</span><span class="p">}</span>
+<span class="w">  </span><span class="nv">"tbox"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s">"2021-06-01"</span><span class="p">,</span><span class="w"> </span><span class="s">"2022-03-31"</span><span class="p">],</span>
+<span class="w">  </span><span class="nv">"date_entities"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nv">"text"</span><span class="p">:</span><span class="w"> </span><span class="s">"March 2022"</span><span class="p">,</span><span class="w"> </span><span class="nv">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s">"date"</span><span class="p">,</span>
+<span class="w">     </span><span class="nv">"start"</span><span class="p">:</span><span class="w"> </span><span class="s">"2022-03-01"</span><span class="p">,</span><span class="w"> </span><span class="nv">"end"</span><span class="p">:</span><span class="w"> </span><span class="s">"2022-03-31"</span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="nv">"text"</span><span class="p">:</span><span class="w"> </span><span class="s">"June 2021"</span><span class="p">,</span><span class="w">  </span><span class="nv">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s">"date"</span><span class="p">,</span>
+<span class="w">     </span><span class="nv">"start"</span><span class="p">:</span><span class="w"> </span><span class="s">"2021-06-01"</span><span class="p">,</span><span class="w"> </span><span class="nv">"end"</span><span class="p">:</span><span class="w"> </span><span class="s">"2021-06-30"</span><span class="p">}</span>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
@@ -353,15 +353,15 @@ independently (each into a month envelope), and <code class="docutils literal no
 the envelopes.</p>
 <p>Now the same window in a single phrase:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--text<span class="w"> </span><span class="s2">&quot;Field campaigns in Berlin and Paris from June 2021 to March 2022&quot;</span>
+<span class="w">  </span>--text<span class="w"> </span><span class="s2">"Field campaigns in Berlin and Paris from June 2021 to March 2022"</span>
 </pre></div>
 </div>
 <p>Result (extract):</p>
 <div class="highlight-json5 notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-<span class="w">  </span><span class="nv">&quot;tbox&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s">&quot;2021-06-01&quot;</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;2022-03-31&quot;</span><span class="p">],</span>
-<span class="w">  </span><span class="nv">&quot;date_entities&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
-<span class="w">    </span><span class="p">{</span><span class="nv">&quot;text&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;June 2021 to March 2022&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;date&quot;</span><span class="p">,</span>
-<span class="w">     </span><span class="nv">&quot;start&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2021-06-01&quot;</span><span class="p">,</span><span class="w"> </span><span class="nv">&quot;end&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;2022-03-31&quot;</span><span class="p">}</span>
+<span class="w">  </span><span class="nv">"tbox"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s">"2021-06-01"</span><span class="p">,</span><span class="w"> </span><span class="s">"2022-03-31"</span><span class="p">],</span>
+<span class="w">  </span><span class="nv">"date_entities"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nv">"text"</span><span class="p">:</span><span class="w"> </span><span class="s">"June 2021 to March 2022"</span><span class="p">,</span><span class="w"> </span><span class="nv">"kind"</span><span class="p">:</span><span class="w"> </span><span class="s">"date"</span><span class="p">,</span>
+<span class="w">     </span><span class="nv">"start"</span><span class="p">:</span><span class="w"> </span><span class="s">"2021-06-01"</span><span class="p">,</span><span class="w"> </span><span class="nv">"end"</span><span class="p">:</span><span class="w"> </span><span class="s">"2022-03-31"</span><span class="p">}</span>
 <span class="w">  </span><span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
@@ -387,14 +387,14 @@ spaCy <code class="docutils literal notranslate"><span class="pre">PhraseMatcher
 catches mentions that <code class="docutils literal notranslate"><span class="pre">en_core_web_sm</span></code> mislabels (Holocene as <code class="docutils literal notranslate"><span class="pre">ORG</span></code>,
 Mesozoic Era as <code class="docutils literal notranslate"><span class="pre">ORG</span></code>, Bronze Age as <code class="docutils literal notranslate"><span class="pre">PERSON</span></code>) or misses entirely
 (Pleistocene, Late Cretaceous):</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Sediment cores from the Holocene&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;-9750-01-01&quot;, &quot;1950-01-01&quot;]</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Sediment cores from the Holocene"</span>
+<span class="c1"># → "tbox": ["-9750-01-01", "1950-01-01"]</span>
 
-geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Late Cretaceous fossils dominate the section&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;-100498050-01-01&quot;, &quot;-65998050-01-01&quot;]</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Late Cretaceous fossils dominate the section"</span>
+<span class="c1"># → "tbox": ["-100498050-01-01", "-65998050-01-01"]</span>
 
-geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Pleistocene cores below the modern surface&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;-2578050-01-01&quot;, &quot;-9750-01-01&quot;]</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Pleistocene cores below the modern surface"</span>
+<span class="c1"># → "tbox": ["-2578050-01-01", "-9750-01-01"]</span>
 </pre></div>
 </div>
 <p>Resolved periods carry the same provenance shape as places — a
@@ -404,8 +404,8 @@ with <code class="docutils literal notranslate"><span class="pre">--no-period-re
 <section id="combining-periods-and-dates">
 <h3>Combining periods and dates<a class="headerlink" href="#combining-periods-and-dates" title="Link to this heading">¶</a></h3>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-t<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--text<span class="w"> </span><span class="s2">&quot;Pleistocene cores near Berlin re-surveyed on 2024-05-12&quot;</span>
-<span class="c1"># → &quot;tbox&quot;: [&quot;-2578050-01-01&quot;, &quot;2024-05-12&quot;]</span>
+<span class="w">  </span>--text<span class="w"> </span><span class="s2">"Pleistocene cores near Berlin re-surveyed on 2024-05-12"</span>
+<span class="c1"># → "tbox": ["-2578050-01-01", "2024-05-12"]</span>
 </pre></div>
 </div>
 <p>The deep-time start and the CE-date end coexist in the same envelope; the
@@ -433,7 +433,7 @@ continues to honour the format flag exactly as before, byte-for-byte.</p>
 <p>The CLI can render the source string with matched spans wrapped for
 display:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>--annotate<span class="w"> </span>brackets<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--text<span class="w"> </span><span class="s2">&quot;Sediment cores in Berlin span the Holocene; resurvey on 2024-05-12&quot;</span>
+<span class="w">  </span>--text<span class="w"> </span><span class="s2">"Sediment cores in Berlin span the Holocene; resurvey on 2024-05-12"</span>
 </pre></div>
 </div>
 <p>Output (after the JSON):</p>
@@ -472,8 +472,8 @@ exact flag (<code class="docutils literal notranslate"><span class="pre">--ner-a
 </ul>
 <p>Repeat drops of the same name in one run only warn once, to keep the log
 quiet when a long directory mentions the same ambiguous town many times.</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;We met in Paris and Berlin&quot;</span>
-geoextent<span class="w"> </span>-t<span class="w"> </span>--period-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">&quot;Iron Age burials&quot;</span>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>geoextent<span class="w"> </span>-b<span class="w"> </span>--ner-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"We met in Paris and Berlin"</span>
+geoextent<span class="w"> </span>-t<span class="w"> </span>--period-ambiguity<span class="w"> </span>top<span class="w"> </span>--text<span class="w"> </span><span class="s2">"Iron Age burials"</span>
 </pre></div>
 </div>
 <p>The drop policy preserves provenance: dropped mentions still appear in
@@ -500,20 +500,20 @@ for in-memory strings and as the standard handler for
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib</span><span class="w"> </span><span class="kn">import</span> <span class="n">extent</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">extent</span><span class="o">.</span><span class="n">from_text</span><span class="p">(</span>
-    <span class="s2">&quot;Sediment cores in Berlin span the Holocene; resurvey on 2024-05-12.&quot;</span><span class="p">,</span>
+    <span class="s2">"Sediment cores in Berlin span the Holocene; resurvey on 2024-05-12."</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">ner_ambiguity</span><span class="o">=</span><span class="s2">&quot;top&quot;</span><span class="p">,</span>        <span class="c1"># keep top hit (Berlin is unambiguous, but</span>
-                                <span class="c1"># &quot;Paris&quot; or &quot;Springfield&quot; would otherwise drop)</span>
-    <span class="n">period_ambiguity</span><span class="o">=</span><span class="s2">&quot;top&quot;</span><span class="p">,</span>     <span class="c1"># same idea for the ICS gazetteer</span>
+    <span class="n">ner_ambiguity</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span>        <span class="c1"># keep top hit (Berlin is unambiguous, but</span>
+                                <span class="c1"># "Paris" or "Springfield" would otherwise drop)</span>
+    <span class="n">period_ambiguity</span><span class="o">=</span><span class="s2">"top"</span><span class="p">,</span>     <span class="c1"># same idea for the ICS gazetteer</span>
 <span class="p">)</span>
 
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">&quot;envelope&quot;</span><span class="p">])</span>  <span class="c1"># → [52.52, 13.41, 52.52, 13.41] (EPSG:4326 [minlat, minlon, maxlat, maxlon])</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">&quot;tbox&quot;</span><span class="p">])</span>      <span class="c1"># → [&quot;-9750-01-01&quot;, &quot;2024-05-12&quot;]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"envelope"</span><span class="p">])</span>  <span class="c1"># → [52.52, 13.41, 52.52, 13.41] (EPSG:4326 [minlat, minlon, maxlat, maxlon])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s2">"tbox"</span><span class="p">])</span>      <span class="c1"># → ["-9750-01-01", "2024-05-12"]</span>
 
-<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;place_names&quot;</span><span class="p">]:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;place &quot;</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span> <span class="s2">&quot;→&quot;</span><span class="p">,</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;gazetteer_url&quot;</span><span class="p">))</span>
-<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">&quot;date_entities&quot;</span><span class="p">]:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">&quot;kind&quot;</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">&quot;text&quot;</span><span class="p">],</span> <span class="s2">&quot;→&quot;</span><span class="p">,</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;start&quot;</span><span class="p">),</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;end&quot;</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"place_names"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"place "</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="s2">"→"</span><span class="p">,</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"gazetteer_url"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s2">"date_entities"</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"kind"</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"text"</span><span class="p">],</span> <span class="s2">"→"</span><span class="p">,</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"start"</span><span class="p">),</span> <span class="n">rec</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"end"</span><span class="p">))</span>
 </pre></div>
 </div>
 </section>
@@ -542,39 +542,39 @@ the same data as a dict:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">geoextent.lib.period_gazetteer</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_periods</span>
 
 <span class="n">data</span> <span class="o">=</span> <span class="n">list_periods</span><span class="p">()</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">&quot;source&quot;</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;source_revision&quot;</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;built_at&quot;</span><span class="p">])</span>
-<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;periods&quot;</span><span class="p">][:</span><span class="mi">3</span><span class="p">]:</span>
-    <span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">&quot;start&quot;</span><span class="p">],</span> <span class="s2">&quot;..&quot;</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">&quot;end&quot;</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">&quot;url&quot;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"source"</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">"source_revision"</span><span class="p">],</span> <span class="n">data</span><span class="p">[</span><span class="s2">"built_at"</span><span class="p">])</span>
+<span class="k">for</span> <span class="n">rec</span> <span class="ow">in</span> <span class="n">data</span><span class="p">[</span><span class="s2">"periods"</span><span class="p">][:</span><span class="mi">3</span><span class="p">]:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">rec</span><span class="p">[</span><span class="s2">"name"</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"start"</span><span class="p">],</span> <span class="s2">".."</span><span class="p">,</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"end"</span><span class="p">],</span> <span class="n">rec</span><span class="p">[</span><span class="s2">"url"</span><span class="p">])</span>
 
 <span class="c1"># Narrow the list (substring on name or any alias)</span>
-<span class="n">holos</span> <span class="o">=</span> <span class="n">list_periods</span><span class="p">(</span><span class="n">name_filter</span><span class="o">=</span><span class="s2">&quot;holocene&quot;</span><span class="p">)</span>
-<span class="k">assert</span> <span class="n">holos</span><span class="p">[</span><span class="s2">&quot;period_count&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span>
+<span class="n">holos</span> <span class="o">=</span> <span class="n">list_periods</span><span class="p">(</span><span class="n">name_filter</span><span class="o">=</span><span class="s2">"holocene"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="n">holos</span><span class="p">[</span><span class="s2">"period_count"</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1</span>
 
 <span class="c1"># Drop the metadata block — useful when the consumer already knows the</span>
 <span class="c1"># provenance and only needs the records themselves.</span>
 <span class="n">bare</span> <span class="o">=</span> <span class="n">list_periods</span><span class="p">(</span><span class="n">include_metadata</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">bare</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&quot;periods&quot;</span><span class="p">,</span> <span class="s2">&quot;period_count&quot;</span><span class="p">}</span>
+<span class="k">assert</span> <span class="nb">set</span><span class="p">(</span><span class="n">bare</span><span class="o">.</span><span class="n">keys</span><span class="p">())</span> <span class="o">==</span> <span class="p">{</span><span class="s2">"periods"</span><span class="p">,</span> <span class="s2">"period_count"</span><span class="p">}</span>
 </pre></div>
 </div>
 <p>The dict shape matches the on-disk <code class="docutils literal notranslate"><span class="pre">geoextent/lib/data/periods.json</span></code>;
 <code class="docutils literal notranslate"><span class="pre">schema_version</span></code> lets consumers detect a future layout shift. The
 file’s metadata block is reproduced here in full:</p>
 <div class="highlight-json5 notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-<span class="w">  </span><span class="nv">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;geoextent bundled period gazetteer&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;schema_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;1.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;ICS International Chronostratigraphic Chart (GTS2020)&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;source_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://github.com/CGI-IUGS/timescale-data&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;source_file&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;.../rdf/isc2020.ttl&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;source_revision&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&lt;upstream commit SHA&gt;&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;source_revision_date&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&lt;commit date, ISO 8601 UTC&gt;&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;license&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;CC0-1.0&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;license_url&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;https://creativecommons.org/publicdomain/zero/1.0/&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;attribution&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;International Chronostratigraphic Chart ... CC0-1.0 ...&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;built_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&lt;build timestamp, ISO 8601 UTC&gt;&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;built_by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;geoextent tools/build_periods_data.py&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;ma_bp_origin_year&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1950</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;period_count&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">178</span><span class="p">,</span>
-<span class="w">  </span><span class="nv">&quot;periods&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="w">  </span><span class="nv">"name"</span><span class="p">:</span><span class="w"> </span><span class="s">"geoextent bundled period gazetteer"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s">"1.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"source"</span><span class="p">:</span><span class="w"> </span><span class="s">"ICS International Chronostratigraphic Chart (GTS2020)"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"source_url"</span><span class="p">:</span><span class="w"> </span><span class="s">"https://github.com/CGI-IUGS/timescale-data"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"source_file"</span><span class="p">:</span><span class="w"> </span><span class="s">".../rdf/isc2020.ttl"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"source_revision"</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;upstream commit SHA&gt;"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"source_revision_date"</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;commit date, ISO 8601 UTC&gt;"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"license"</span><span class="p">:</span><span class="w"> </span><span class="s">"CC0-1.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"license_url"</span><span class="p">:</span><span class="w"> </span><span class="s">"https://creativecommons.org/publicdomain/zero/1.0/"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"attribution"</span><span class="p">:</span><span class="w"> </span><span class="s">"International Chronostratigraphic Chart ... CC0-1.0 ..."</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"built_at"</span><span class="p">:</span><span class="w"> </span><span class="s">"&lt;build timestamp, ISO 8601 UTC&gt;"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"built_by"</span><span class="p">:</span><span class="w"> </span><span class="s">"geoextent tools/build_periods_data.py"</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"ma_bp_origin_year"</span><span class="p">:</span><span class="w"> </span><span class="mf">1950</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"period_count"</span><span class="p">:</span><span class="w"> </span><span class="mf">178</span><span class="p">,</span>
+<span class="w">  </span><span class="nv">"periods"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
 <span class="p">}</span>
 </pre></div>
 </div>

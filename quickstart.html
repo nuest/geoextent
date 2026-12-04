@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Quick Start Guide &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>Quick Start Guide &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=ebe19110"></script>
+    <script src="_static/documentation_options.js?v=0fe734ab"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -68,7 +68,7 @@
 </div>
 <p>The CLI always emits a GeoJSON <code class="docutils literal notranslate"><span class="pre">FeatureCollection</span></code> with <code class="docutils literal notranslate"><span class="pre">[lon,</span> <span class="pre">lat]</span></code>
 coordinates per RFC 7946:</p>
-<div class="smoke-check-output highlight-text notranslate"><div class="highlight"><pre><span></span>{&quot;type&quot;: &quot;FeatureCollection&quot;, &quot;features&quot;: [{&quot;type&quot;: &quot;Feature&quot;, &quot;geometry&quot;: {&quot;type&quot;: &quot;Polygon&quot;, &quot;coordinates&quot;: [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, &quot;properties&quot;: {}}], &quot;geoextent_extraction&quot;: {&quot;version&quot;: &quot;&lt;...&gt;&quot;, &quot;inputs&quot;: [&quot;tests/testdata/geojson/muenster_ring_zeit.geojson&quot;], &quot;statistics&quot;: {&quot;files_processed&quot;: 1, &quot;files_with_extent&quot;: 1, &quot;total_size&quot;: &quot;&lt;...&gt;&quot;}, &quot;format&quot;: &quot;geojson&quot;, &quot;geoextent_handler&quot;: &quot;handle_vector&quot;, &quot;extent_type&quot;: &quot;bounding_box&quot;}}
+<div class="smoke-check-output highlight-text notranslate"><div class="highlight"><pre><span></span>{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}], "geoextent_extraction": {"version": "&lt;...&gt;", "inputs": ["tests/testdata/geojson/muenster_ring_zeit.geojson"], "statistics": {"files_processed": 1, "files_with_extent": 1, "total_size": "&lt;...&gt;"}, "format": "geojson", "geoextent_handler": "handle_vector", "extent_type": "bounding_box"}}
 </pre></div>
 </div>
 </section>
@@ -118,15 +118,15 @@ coordinates per RFC 7946:</p>
 <div class="smoke-check highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">geoextent.lib.extent</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">geoextent</span>
 
 <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span>
-    <span class="s1">&#39;tests/testdata/geojson/muenster_ring_zeit.geojson&#39;</span><span class="p">,</span>
+    <span class="s1">'tests/testdata/geojson/muenster_ring_zeit.geojson'</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">show_progress</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;envelope&#39;</span><span class="p">])</span>  <span class="c1"># [minlat, minlon, maxlat, maxlon] (native EPSG:4326)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;tbox&#39;</span><span class="p">])</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'envelope'</span><span class="p">])</span>  <span class="c1"># [minlat, minlon, maxlat, maxlon] (native EPSG:4326)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'tbox'</span><span class="p">])</span>
 </pre></div>
 </div>
 <div class="smoke-check-output highlight-text notranslate"><div class="highlight"><pre><span></span>[51.94881477206191, 7.6016807556152335, 51.974624029877454, 7.647256851196289]
-[&#39;2018-11-14&#39;, &#39;2018-11-14&#39;]
+['2018-11-14', '2018-11-14']
 </pre></div>
 </div>
 <p>The result dict uses canonical keys: <code class="docutils literal notranslate"><span class="pre">envelope</span></code> (4-tuple), <code class="docutils literal notranslate"><span class="pre">geometry</span></code> (GeoJSON
@@ -136,20 +136,20 @@ envelope in traditional GIS order <code class="docutils literal notranslate"><sp
 </section>
 <section id="directory-extraction">
 <h3>Directory Extraction<a class="headerlink" href="#directory-extraction" title="Link to this heading">¶</a></h3>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">&#39;data/&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;envelope&#39;</span><span class="p">])</span>  <span class="c1"># Merged envelope covering all files</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_directory</span><span class="p">(</span><span class="s1">'data/'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'envelope'</span><span class="p">])</span>  <span class="c1"># Merged envelope covering all files</span>
 </pre></div>
 </div>
 </section>
 <section id="remote-repository-extraction">
 <h3>Remote Repository Extraction<a class="headerlink" href="#remote-repository-extraction" title="Link to this heading">¶</a></h3>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="c1"># Single repository</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">&#39;10.5281/zenodo.4593540&#39;</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="s1">'10.5281/zenodo.4593540'</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="c1"># Multiple repositories</span>
-<span class="n">identifiers</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;10.5281/zenodo.4593540&#39;</span><span class="p">,</span> <span class="s1">&#39;10.25532/OPARA-581&#39;</span><span class="p">]</span>
+<span class="n">identifiers</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'10.5281/zenodo.4593540'</span><span class="p">,</span> <span class="s1">'10.25532/OPARA-581'</span><span class="p">]</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="n">identifiers</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">&#39;envelope&#39;</span><span class="p">])</span>  <span class="c1"># Merged envelope covering all resources</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="p">[</span><span class="s1">'envelope'</span><span class="p">])</span>  <span class="c1"># Merged envelope covering all resources</span>
 </pre></div>
 </div>
 </section>

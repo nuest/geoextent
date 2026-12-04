@@ -5,8 +5,13 @@ Changelog
 Unreleased
 ^^^^^^^^^^
 
+- **Dependencies**
+
+  - Allow NumPy 2; the ``numpy<2`` restriction is removed.
+
 - **Bug fixes**
 
+  - Fix ``pip install geoextent[preview]`` failing on Python 3.14; there, terminal display uses external tools (``chafa``, ``timg``, ``catimg``) instead of term-image.
   - Fix ``geoextent --version`` (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.
   - Fix ``--placename`` returning no placename for remote sources, and the missing ``placename`` property in the resulting ``--geojsonio`` URL. Also fix an ``AttributeError`` crash when ``--geojsonio`` is combined with ``from_remote``.
   - Fix ``--placename`` combined with ``--convex-hull`` on merged geometries (every ``from_remote`` call, multi-file directories, multi-layer vectors). ``convex_hull_merge`` emits the merged hull as a GeoJSON Polygon dict, but the placename block in ``from_file`` / ``from_directory`` / ``from_remote`` only knew the 4-tuple and list-of-pairs shapes, so the dict fell through to the bbox path and produced "Invalid bounding box format for placename extraction".

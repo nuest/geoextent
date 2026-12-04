@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Docker Usage &#8212; geoextent 0.13.1.dev15+g8fbbe05d6 documentation</title>
+    <title>Docker Usage &#8212; geoextent 0.13.1.dev16+gf9e813528 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=ebe19110"></script>
+    <script src="../_static/documentation_options.js?v=0fe734ab"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -113,7 +113,7 @@ docker run --rm --env-file .env geoextent -b --placename https://doi.org/10.5281
 # Pass environment variable directly
 docker run --rm -e GEONAMES_USERNAME=your_username geoextent -b --placename geonames /data/file.geojson
 
-# Nominatim doesn&#39;t require API key
+# Nominatim doesn't require API key
 docker run --rm -v $(pwd):/data geoextent -b --placename nominatim /data/file.shp
 </pre></div>
 </div>
@@ -211,14 +211,14 @@ docker run --rm -v $(pwd):/data geoextent -b --placename nominatim /data/file.sh
 <span class="c1"># Process multiple repositories with Docker</span>
 
 <span class="n">REPOSITORIES</span><span class="o">=</span><span class="p">(</span>
-  <span class="s2">&quot;https://doi.org/10.5281/zenodo.4593540&quot;</span>
-  <span class="s2">&quot;https://doi.org/10.1594/PANGAEA.734969&quot;</span>
-  <span class="s2">&quot;https://osf.io/4xe6z/&quot;</span>
+  <span class="s2">"https://doi.org/10.5281/zenodo.4593540"</span>
+  <span class="s2">"https://doi.org/10.1594/PANGAEA.734969"</span>
+  <span class="s2">"https://osf.io/4xe6z/"</span>
 <span class="p">)</span>
 
-<span class="k">for</span> <span class="n">repo</span> <span class="ow">in</span> <span class="s2">&quot;$</span><span class="si">{REPOSITORIES[@]}</span><span class="s2">&quot;</span><span class="p">;</span> <span class="n">do</span>
-  <span class="n">echo</span> <span class="s2">&quot;Processing: $repo&quot;</span>
-  <span class="n">docker</span> <span class="n">run</span> <span class="o">--</span><span class="n">rm</span> <span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">--</span><span class="n">quiet</span> <span class="s2">&quot;$repo&quot;</span>
+<span class="k">for</span> <span class="n">repo</span> <span class="ow">in</span> <span class="s2">"$</span><span class="si">{REPOSITORIES[@]}</span><span class="s2">"</span><span class="p">;</span> <span class="n">do</span>
+  <span class="n">echo</span> <span class="s2">"Processing: $repo"</span>
+  <span class="n">docker</span> <span class="n">run</span> <span class="o">--</span><span class="n">rm</span> <span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">--</span><span class="n">quiet</span> <span class="s2">"$repo"</span>
 <span class="n">done</span>
 </pre></div>
 </div>
@@ -227,14 +227,14 @@ docker run --rm -v $(pwd):/data geoextent -b --placename nominatim /data/file.sh
 <h3>Capture Output<a class="headerlink" href="#capture-output" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Capture WKT output in variable
 BBOX=$(docker run --rm geoextent -b --format wkt --quiet https://doi.org/10.5281/zenodo.4593540)
-echo &quot;Bounding box: $BBOX&quot;
+echo "Bounding box: $BBOX"
 </pre></div>
 </div>
 </section>
 <section id="docker-compose-example">
 <h3>Docker Compose Example<a class="headerlink" href="#docker-compose-example" title="Link to this heading">¶</a></h3>
 <p>For integration with other services, use Docker Compose:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">version</span><span class="p">:</span> <span class="s1">&#39;3.8&#39;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">version</span><span class="p">:</span> <span class="s1">'3.8'</span>
 <span class="n">services</span><span class="p">:</span>
   <span class="n">geoextent</span><span class="p">:</span>
     <span class="n">build</span><span class="p">:</span> <span class="o">.</span>
