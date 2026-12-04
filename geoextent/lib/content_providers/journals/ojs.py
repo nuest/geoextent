@@ -43,7 +43,7 @@ class OJS(JournalProvider):
                 "https://doi.org/{any-DOI-resolving-to-OJS}",
             ],
             "examples": [
-                "https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/39",
+                "https://web.archive.org/web/20261030104647id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/39",
                 "http://localhost:8330/index.php/gmdj/article/view/44",
             ],
         }

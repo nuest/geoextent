@@ -5,7 +5,8 @@ Three tiers:
 * **Unit** (no network) — feed recorded HTML fixtures through the provider's
   internal extractors. These are auto-marked fast by ``conftest.py`` because
   the test names contain ``validation`` / ``extract_coordinates``.
-* **Live slow** — hit the public TIB OJS demo; auto-marked ``slow``.
+* **Live slow** — hit a Wayback Machine snapshot of the (shut down) TIB OJS
+  demo; auto-marked ``slow``.
 * **Negative-path** — hit an OJS journal without the ojsGeo plugin
   (``josis.org``) and assert we detect the platform but yield no spatial
   metadata.
@@ -26,7 +27,7 @@ from conftest import NETWORK_SKIP_EXCEPTIONS
 
 FIXTURES = os.path.join(os.path.dirname(__file__), "testdata", "journals")
 OJS_LOCAL_URL = "http://localhost:8330/index.php/gmdj/article/view/44"
-OJS_TIB_URL = "https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/39"
+OJS_TIB_URL = "https://web.archive.org/web/20261030104647id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/39"
 OJS_JOSIS_NEGATIVE_URL = "https://josis.org/index.php/josis/article/view/170"
 
 
@@ -104,9 +105,7 @@ def test_ojs_extract_coordinates_polygon():
     assert record["source_temporal"] is None
 
 
-OJS_DC_TEMPORAL_URL = (
-    "https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40"
-)
+OJS_DC_TEMPORAL_URL = "https://web.archive.org/web/20260812141951id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40"
 
 
 def test_ojs_extract_dc_temporal_not_pubdate():
@@ -223,8 +222,8 @@ def test_ojs_provider_info_lists_examples():
 
 
 def test_ojs_metadata_only_extraction_tib_demo():
-    """One real-network smoke test for the OJS provider against the public
-    TIB demo journal.
+    """One real-network smoke test for the OJS provider against a Wayback
+    Machine snapshot of the TIB demo journal (the live server was shut down).
 
     Article 39 has only an administrative-unit reference (no real geometry),
     so we expect tbox from DC.Date.issued and no bbox.

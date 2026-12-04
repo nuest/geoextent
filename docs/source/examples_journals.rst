@@ -73,6 +73,12 @@ Basic Extraction
 OJS article with a real polygon and research period
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+.. note::
+
+   The TIB OJS demo journal has been shut down. The examples below use
+   archived copies of its article pages from the Internet Archive's Wayback
+   Machine; geoextent handles them like any other OJS landing page.
+
 Article 40 in the TIB OJS demo journal carries a polygon over Brandenburg
 and a *research* period of 2008–2018 advertised via
 ``<meta name="DC.temporal" scheme="ISO8601" content="2008-01-01/2018-12-31"/>``
@@ -83,7 +89,7 @@ research period because it appears earlier in the priority list:
 .. code-block:: bash
 
    python -m geoextent -b -t \\
-     https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40
+     https://web.archive.org/web/20260812141951id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40
 
 Output:
 
@@ -110,7 +116,7 @@ Output:
        }
      ],
      "geoextent_extraction": {
-       "inputs": ["https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40"],
+       "inputs": ["https://web.archive.org/web/20260812141951id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/40"],
        "format": "remote",
        "extent_type": "bounding_box"
      }
@@ -129,7 +135,7 @@ output. The point itself comes from the GeoJSON-encoded
 .. code-block:: bash
 
    python -m geoextent -b -t \\
-     https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/32
+     https://web.archive.org/web/20261030104649id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/32
 
 Output (geometry shortened):
 

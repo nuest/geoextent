@@ -109,12 +109,13 @@ class TestMendeleyDataValidation:
         provider.validate_provider("10.17632/8h9295v4t3.2")
         assert provider.version == "2"
 
+    @pytest.mark.slow
     def test_mendeley_data_doi_without_version_validation(self):
         """Test DOI without explicit version number.
 
-        Even without a version in the DOI, the DOI resolves to a URL
-        containing the version (e.g., /datasets/ybx6zp2rfp/1), so
-        the version gets extracted from the resolved URL.
+        An unversioned DOI denotes the latest version. doi.org redirects it to
+        an unversioned landing page, so the provider asks the Mendeley API for
+        the current version. Needs network (doi.org and the Mendeley API).
         """
         provider = MendeleyData()
 

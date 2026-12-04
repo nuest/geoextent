@@ -57,6 +57,13 @@ class MendeleyData(DoiProvider):
             if match:
                 self.record_id = match.group(1)
                 self.version = match.group(2)
+                # An unversioned DOI denotes the latest version. doi.org used to
+                # redirect it to a versioned landing page; it now redirects to
+                # /datasets/{id}, so ask the API which version is current.
+                if self.version is None and re.search(
+                    r"10\.17632/", reference, re.IGNORECASE
+                ):
+                    self.version = self._get_latest_version()
                 return True
 
         # Match DOI prefix 10.17632/{id}.{version}
@@ -68,6 +75,17 @@ class MendeleyData(DoiProvider):
             return True
 
         return False
+
+    def _get_latest_version(self):
+        """Return the current version of ``self.record_id`` as a string, or
+        ``None`` if the public API cannot be reached or has no version field.
+        """
+        try:
+            record = self._get_metadata()
+        except (HTTPError, ValueError):
+            return None
+        version = record.get("version") if isinstance(record, dict) else None
+        return str(version) if version is not None else None
 
     def _get_metadata(self):
         if self.record_id:
