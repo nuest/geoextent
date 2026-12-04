@@ -32,7 +32,7 @@ def test_defaults():
 def test_netcdf_extract_bbox():
     result = geoextent.from_file("tests/testdata/nc/zeroes.nc")
     assert result["envelope"] == pytest.approx(
-        [-52.63157, 19.86842, 52.63157, 25.13157], abs=tolerance
+        [19.86842, -52.63157, 25.13157, 52.63157], abs=tolerance
     )
 
 

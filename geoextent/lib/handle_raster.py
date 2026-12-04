@@ -2,7 +2,6 @@ import math
 import re
 from datetime import datetime, timedelta
 
-import osgeo
 from osgeo import gdal
 from osgeo import osr
 import logging
@@ -95,6 +94,11 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
     new_crs = osr.SpatialReference()
     new_crs.ImportFromEPSG(crs_output)
 
+    # Geotransform corners are (x, y); keep TransformPoint in (x, y) / (lon, lat)
+    # order for both SRS instead of GDAL 3's authority axis order (issue #134).
+    old_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    new_crs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+
     # get the point to transform, pixel (0,0) in this case
     width = geotiffContent.RasterXSize
     height = geotiffContent.RasterYSize
@@ -109,9 +113,9 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
     if has_projection:
         transform = osr.CoordinateTransformation(old_crs, new_crs)
         try:
-            # get the coordinates in lat long
-            lat_long_min = transform.TransformPoint(min_x, min_y)
-            lat_long_max = transform.TransformPoint(max_x, max_y)
+            # corner coordinates in (lon, lat)
+            lonlat_min = transform.TransformPoint(min_x, min_y)
+            lonlat_max = transform.TransformPoint(max_x, max_y)
         except:
             # Assume that coordinates are in EPSG:4326
             logger.debug(
@@ -119,18 +123,18 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
                     filepath
                 )
             )
-            lat_long_min = [min_x, min_y]
-            lat_long_max = [max_x, max_y]
+            lonlat_min = [min_x, min_y]
+            lonlat_max = [max_x, max_y]
     else:
         # No projection info — use raw coordinates and validate below
-        lat_long_min = [min_x, min_y]
-        lat_long_max = [max_x, max_y]
+        lonlat_min = [min_x, min_y]
+        lonlat_max = [max_x, max_y]
 
         candidate_bbox = [
-            lat_long_min[0],
-            lat_long_min[1],
-            lat_long_max[0],
-            lat_long_max[1],
+            lonlat_min[0],
+            lonlat_min[1],
+            lonlat_max[0],
+            lonlat_max[1],
         ]
 
         if assume_wgs84:
@@ -159,11 +163,7 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
             )
             return None
 
-    bbox = [lat_long_min[0], lat_long_min[1], lat_long_max[0], lat_long_max[1]]
-
-    if has_projection and int(osgeo.__version__[0]) >= 3:
-        if old_crs.GetAxisMappingStrategy() == 1:
-            bbox = [lat_long_min[1], lat_long_min[0], lat_long_max[1], lat_long_max[0]]
+    bbox = [lonlat_min[0], lonlat_min[1], lonlat_max[0], lonlat_max[1]]
 
     # Final validation: coordinates must be within WGS84 bounds after transformation
     if not hf.validate_bbox_wgs84(bbox):

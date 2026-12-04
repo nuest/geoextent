@@ -78,6 +78,7 @@ _PROVIDER_FILES = {
     "test_cli_parameter_combinations.py",
     "test_doi_url_support.py",
     "test_download_size_limit.py",
+    "test_api_repository_combinations.py",
     "test_api_pointcloud_providers.py",
     "test_api_remote_raster.py",
 }

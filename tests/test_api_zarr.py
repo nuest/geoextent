@@ -12,7 +12,7 @@ def test_zarr_v2_bbox():
     assert result is not None
     assert "envelope" in result
 
-    assert result["envelope"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
+    assert result["envelope"] == pytest.approx([51.0, 7.0, 52.0, 8.0], abs=tolerance)
 
 
 def test_zarr_v2_projected_bbox():
@@ -37,7 +37,7 @@ def test_zarr_v3_bbox():
     assert result is not None
     assert "envelope" in result
 
-    assert result["envelope"] == pytest.approx([7.0, 51.0, 8.0, 52.0], abs=tolerance)
+    assert result["envelope"] == pytest.approx([51.0, 7.0, 52.0, 8.0], abs=tolerance)
 
 
 def test_zarr_no_crs():

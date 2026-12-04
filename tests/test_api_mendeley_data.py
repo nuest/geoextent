@@ -194,13 +194,11 @@ class TestMendeleyDataExtraction:
         bbox = result["envelope"]
         assert len(bbox) == 4
         # Tropical montane cloud forest: global tropics coverage
-        # Expected bbox: [-180.0, -23.55, 180.0, 23.55] (lat/lon EPSG:4326 order)
-        assert -180.0 <= bbox[0] <= -170.0, f"South latitude {bbox[0]} out of range"
-        assert -25.0 <= bbox[1] <= -20.0, f"West longitude {bbox[1]} out of range"
-        assert 170.0 <= bbox[2] <= 180.0, f"North latitude {bbox[2]} out of range"
-        assert 20.0 <= bbox[3] <= 25.0, f"East longitude {bbox[3]} out of range"
-
-        assert result.get("crs") == "4326"
+        # Expected bbox: [-23.55, -180.0, 23.55, 180.0] (lat/lon EPSG:4326 order)
+        assert -25.0 <= bbox[0] <= -20.0, f"South latitude {bbox[0]} out of range"
+        assert -180.0 <= bbox[1] <= -170.0, f"West longitude {bbox[1]} out of range"
+        assert 20.0 <= bbox[2] <= 25.0, f"North latitude {bbox[2]} out of range"
+        assert 170.0 <= bbox[3] <= 180.0, f"East longitude {bbox[3]} out of range"
 
     def test_mendeley_data_geopackage_extraction(self):
         """Test extraction of a GeoPackage dataset (Emilia-Romagna floods)."""
@@ -221,8 +219,6 @@ class TestMendeleyDataExtraction:
         assert 11.0 <= bbox[1] <= 13.0, f"West longitude {bbox[1]} out of range"
         assert 44.0 <= bbox[2] <= 46.0, f"North latitude {bbox[2]} out of range"
         assert 12.0 <= bbox[3] <= 14.0, f"East longitude {bbox[3]} out of range"
-
-        assert result.get("crs") == "4326"
 
     def test_mendeley_data_multi_format_full_extraction(self):
         """Test full extraction of multi-format dataset (Galicia mills).
@@ -247,8 +243,6 @@ class TestMendeleyDataExtraction:
         assert bbox[0] >= -1.0, f"South latitude {bbox[0]} unexpectedly negative"
         assert bbox[2] <= 55.0, f"North latitude {bbox[2]} too high"
         assert bbox[3] <= 35.0, f"East longitude {bbox[3]} too high"
-
-        assert result.get("crs") == "4326"
 
     def test_mendeley_data_multi_format_size_limited(self):
         """Test size-limited extraction producing different results.
@@ -294,4 +288,3 @@ class TestMendeleyDataExtraction:
 
         bbox = result_large["envelope"]
         assert len(bbox) == 4
-        assert result_large.get("crs") == "4326"

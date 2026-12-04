@@ -182,7 +182,7 @@ def test_netcdf_bbox(script_runner):
     bboxList = parse_coordinates(result)
     # GeoJSON output uses [lon, lat] per RFC 7946
     assert bboxList == pytest.approx(
-        [19.86842, -52.63157, 25.13157, 52.63157], abs=tolerance
+        [-52.63157, 19.86842, 52.63157, 25.13157], abs=tolerance
     )
 
 
