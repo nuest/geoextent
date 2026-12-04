@@ -13,6 +13,9 @@ All commands in this file assume you work in a Python virtual environment. We re
     # Create a virtual environment
     python -m venv .venv
 
+    # Alternative if ensurepip is missing (Debian/Ubuntu without python3-venv)
+    uv venv --seed .venv
+
     # Activate the environment (Linux/macOS)
     source .venv/bin/activate
 
@@ -51,9 +54,12 @@ In the virtual environment created above, install geoextent in development mode 
     pip install "GDAL==$GDAL_VERSION"
 
     # Install geoextent in editable mode with all optional dependencies
-    pip install -e .[dev,test,docs]
+    pip install -e .[dev,test,docs,preview,nlp]
 
-This will install all required and optional dependencies defined in ``pyproject.toml``.
+    # Download the spaCy model used by the text extraction tests
+    python -m spacy download en_core_web_sm
+
+This will install all required and optional dependencies defined in ``pyproject.toml``, matching the test setup used in CI.
 
 Run tests
 ---------

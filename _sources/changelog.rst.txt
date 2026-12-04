@@ -11,6 +11,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix swapped longitude and latitude in the bounding box of rasters stored in geographic EPSG:4326 coordinates; rasters with a longitude beyond ±90° were skipped entirely (:issue:`134`).
   - Fix ``pip install geoextent[preview]`` failing on Python 3.14; there, terminal display uses external tools (``chafa``, ``timg``, ``catimg``) instead of term-image.
   - Fix ``geoextent --version`` (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.
   - Fix ``--placename`` returning no placename for remote sources, and the missing ``placename`` property in the resulting ``--geojsonio`` URL. Also fix an ``AttributeError`` crash when ``--geojsonio`` is combined with ``from_remote``.
