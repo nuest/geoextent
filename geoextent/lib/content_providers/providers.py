@@ -12,6 +12,20 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 
+# Seconds to wait for a TCP connection before giving up (per attempt; the
+# session's Retry policy may retry). No read timeout is set, so large or slow
+# downloads are not cut off once connected.
+DEFAULT_CONNECT_TIMEOUT = 10
+
+
+class _DefaultTimeoutAdapter(HTTPAdapter):
+    """HTTPAdapter that applies a connect timeout when the caller sets none."""
+
+    def send(self, request, timeout=None, **kwargs):
+        if timeout is None:
+            timeout = (DEFAULT_CONNECT_TIMEOUT, None)
+        return super().send(request, timeout=timeout, **kwargs)
+
 
 def find_provider(reference, content_providers):
     """Two-phase provider selection: fast DOI prefix match, then full validation.
@@ -118,7 +132,7 @@ class DoiProvider(ContentProvider):
         )
 
         # Configure HTTP adapter with connection pooling
-        adapter = HTTPAdapter(
+        adapter = _DefaultTimeoutAdapter(
             pool_connections=10,  # Number of connection pools
             pool_maxsize=20,  # Maximum number of connections in pool
             max_retries=retry_strategy,

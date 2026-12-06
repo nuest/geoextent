@@ -5,6 +5,24 @@ from datetime import datetime
 from requests import HTTPError
 from .providers import DoiProvider
 from .. import helpfunctions as hf
+import requests
+
+
+class PangaeaUnavailableError(Exception):
+    """PANGAEA could not be reached or answered with a server error (5xx)."""
+
+
+def _unavailable_reason(exc):
+    """Return a short reason if ``exc`` means PANGAEA is unavailable, else None."""
+    if isinstance(exc, requests.Timeout):
+        return "request timed out"
+    if isinstance(exc, requests.ConnectionError):
+        return "connection failed"
+    if isinstance(exc, HTTPError) and exc.response is not None:
+        status = exc.response.status_code
+        if status >= 500:
+            return f"HTTP {status} {exc.response.reason or ''}".strip()
+    return None
 
 
 class Pangaea(DoiProvider):
@@ -127,6 +145,12 @@ class Pangaea(DoiProvider):
             return schema_metadata
 
         except requests.RequestException as e:
+            reason = _unavailable_reason(e)
+            if reason:
+                raise PangaeaUnavailableError(
+                    f"PANGAEA is temporarily unavailable for dataset "
+                    f"{self.dataset_id} ({reason}); try again later"
+                ) from e
             raise Exception(f"Failed to fetch web page: {e}")
         except Exception as e:
             raise Exception(f"Failed to parse web metadata: {e}")
@@ -463,6 +487,10 @@ class Pangaea(DoiProvider):
                 pbar.set_postfix_str("Fetching web metadata")
                 metadata = self._get_web_metadata()
                 pbar.update(1)
+            except PangaeaUnavailableError:
+                # pangaeapy queries the same host, so falling back cannot help
+                # and would only add a second, less clear error.
+                raise
             except Exception as web_error:
                 self.log.warning(
                     f"Web metadata extraction failed: {web_error}, trying pangaeapy"
@@ -597,6 +625,8 @@ class Pangaea(DoiProvider):
                             self._download_metadata_only(target_folder)
                         pbar.update(1)
 
+        except PangaeaUnavailableError:
+            raise
         except Exception as e:
             self.log.error(f"Error downloading Pangaea data files: {e}")
             # Try fallback to actual file download before giving up
@@ -610,6 +640,8 @@ class Pangaea(DoiProvider):
                     max_download_method_seed,
                 ):
                     return
+            except PangaeaUnavailableError:
+                raise
             except Exception as fallback_error:
                 self.log.warning(
                     f"File download fallback also failed: {fallback_error}"
@@ -818,6 +850,8 @@ class Pangaea(DoiProvider):
 
             return success
 
+        except PangaeaUnavailableError:
+            raise
         except Exception as e:
             self.log.error(f"File download fallback failed: {e}")
             return False
