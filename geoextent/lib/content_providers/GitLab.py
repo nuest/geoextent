@@ -33,6 +33,7 @@ _KNOWN_GITLAB_HOSTS = {
     "git.rwth-aachen.de",
     "zivgitlab.uni-muenster.de",
     "git.gfz-potsdam.de",
+    "git.geomar.de",
     "codebase.helmholtz.cloud",
     # Government platforms
     "gitlab.opencode.de",

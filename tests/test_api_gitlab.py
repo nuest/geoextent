@@ -10,6 +10,7 @@ Example repositories (one per GitLab instance where possible):
 - gitlab.com/bazylizon/seismicity: CSV with dates, Upper Silesia seismicity 2014-2018
 - gitlab.com/Weatherman_/radolan2map: GeoPackage, DWD radar network (EPSG:3035)
 - git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps: GeoPackage, NFDI4Earth
+- git.geomar.de/open-source/mca-dump: GeoPackages, German Baltic waters (GEOMAR)
 """
 
 import pytest
@@ -51,6 +52,21 @@ class TestGitLabValidation:
         assert provider.validate_provider(
             "https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps"
         )
+
+    def test_gitlab_geomar_known_host_validation(self):
+        """git.geomar.de is a known host: detected without the API probe."""
+        from unittest import mock
+
+        provider = GitLab()
+        with mock.patch.object(
+            provider, "_probe_gitlab_api", side_effect=AssertionError("probe called")
+        ):
+            assert provider.validate_provider(
+                "https://git.geomar.de/open-source/mca-dump"
+            )
+            assert provider.validate_provider(
+                "https://git.geomar.de/open-source/mca-dump/-/tree/main/Data"
+            )
 
     def test_gitlab_hostname_contains_gitlab_validation(self):
         """Host with 'gitlab' in name detected without API probe."""
@@ -297,3 +313,24 @@ class TestGitLabExtraction:
         assert len(bbox) == 4
         # Global extent — just verify south < north and reasonable bounds
         assert bbox[0] < bbox[2]  # minlat < maxlat
+
+    def test_gitlab_geomar_self_hosted(self):
+        """git.geomar.de: MCA-DuMP sediment-type layer (GeoPackage, German Baltic
+        waters) — known self-hosted instance, directory URL.
+        """
+        try:
+            result = geoextent.from_remote(
+                "https://git.geomar.de/open-source/mca-dump/-/tree/main/Data/Sediment",
+                bbox=True,
+                tbox=False,
+                download_skip_nogeo=True,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result is not None
+        assert result["format"] == "remote"
+        assert result.get("envelope") is not None
+        assert result["envelope"] == pytest.approx(
+            [53.818, 9.487, 55.114, 14.816], abs=0.01
+        )

@@ -9,6 +9,10 @@ Unreleased
 
   - Allow NumPy 2; the ``numpy<2`` restriction is removed.
 
+- **Improvements**
+
+  - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
+
 - **Bug fixes**
 
   - Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.
