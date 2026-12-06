@@ -225,7 +225,10 @@ local dev servers:
   `http://localhost:8000/dqj/`. Article view path: `/article/id/{N}/`
   (e.g. `http://localhost:8000/dqj/article/id/251/`). Article IDs drift as
   the dev DB is reset — list current ones via `curl /dqj/articles/`.
-- Public OJS demo (read-only): `https://service.tib.eu/komet/ojs330/index.php/gmdj/`.
+- Public OJS demo: `https://service.tib.eu/komet/ojs330/index.php/gmdj/` was shut down
+  (2026); tests and docs use Wayback Machine snapshots instead, e.g.
+  `https://web.archive.org/web/20261030104647id_/https://service.tib.eu/komet/ojs330/index.php/gmdj/article/view/39`
+  (the `id_` suffix serves the original HTML without the Wayback toolbar).
 
 The `WebFetch` tool auto-upgrades HTTP → HTTPS and will fail on localhost;
 use `curl` via Bash for the demo servers.
@@ -579,3 +582,13 @@ Test data is located in `tests/testdata/` with sample files for each supported f
 ## Background Agent Research Reports
 
 Background agent research results are saved in the `.claude/` directory (project-level). When running background research agents, save output reports to `.claude/research_<topic>.md`.
+
+## Global rules
+
+<!-- Source: own rule, added 2026-10-23; see ~/.claude/CLAUDE.md, rule G0.2. -->
+
+This applies only if a user-level `~/.claude/CLAUDE.md` exists; otherwise
+ignore this section. That file holds rules for all projects, with IDs such as
+G1.1. Whenever one of them changes what you do, say so in your reply and name
+the rule, e.g. "I found X. I did not do Y but suggest Z, following global rule
+G1.1."
