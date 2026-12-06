@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev19+gcd2609725 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev20+g51a1e819d documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=a4ed86ce"></script>
+    <script src="_static/documentation_options.js?v=bca442e1"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -58,6 +58,8 @@
 </li>
 <li><p><strong>Bug fixes</strong></p>
 <ul>
+<li><p>Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.</p></li>
+<li><p>Report a clear “PANGAEA is temporarily unavailable … try again later” error when PANGAEA is down, instead of a confusing combination of follow-up errors.</p></li>
 <li><p>Fix swapped longitude and latitude in the bounding box of rasters stored in geographic EPSG:4326 coordinates; rasters with a longitude beyond ±90° were skipped entirely (<a class="reference external" href="https://github.com/nuest/geoextent/issues/134">#134</a>).</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">geoextent[preview]</span></code> failing on Python 3.14; there, terminal display uses external tools (<code class="docutils literal notranslate"><span class="pre">chafa</span></code>, <code class="docutils literal notranslate"><span class="pre">timg</span></code>, <code class="docutils literal notranslate"><span class="pre">catimg</span></code>) instead of term-image.</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">geoextent</span> <span class="pre">--version</span></code> (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.</p></li>

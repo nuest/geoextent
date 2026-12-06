@@ -11,6 +11,8 @@ Unreleased
 
 - **Bug fixes**
 
+  - Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.
+  - Report a clear "PANGAEA is temporarily unavailable … try again later" error when PANGAEA is down, instead of a confusing combination of follow-up errors.
   - Fix swapped longitude and latitude in the bounding box of rasters stored in geographic EPSG:4326 coordinates; rasters with a longitude beyond ±90° were skipped entirely (:issue:`134`).
   - Fix ``pip install geoextent[preview]`` failing on Python 3.14; there, terminal display uses external tools (``chafa``, ``timg``, ``catimg``) instead of term-image.
   - Fix ``geoextent --version`` (and the version recorded in exported output / extraction metadata) to report the installed package version rather than a version inferred from the current working directory.
