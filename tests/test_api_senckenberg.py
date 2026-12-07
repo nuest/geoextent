@@ -131,7 +131,7 @@ class TestSenckenbergProvider:
         dataset = self.TEST_DATASETS["as_sahabi"]
 
         # Validate and get metadata
-        assert provider.validate_provider(dataset["dataset_id"])
+        assert provider.validate_provider(dataset["url"])
         metadata = provider._get_metadata()
 
         # Check basic metadata fields
@@ -147,7 +147,7 @@ class TestSenckenbergProvider:
         dataset = self.TEST_DATASETS["as_sahabi"]
 
         # Validate and get file information
-        assert provider.validate_provider(dataset["dataset_id"])
+        assert provider.validate_provider(dataset["url"])
         files = provider._get_file_information()
 
         # Should find multiple files
@@ -429,3 +429,46 @@ class TestSenckenbergProvider:
         assert len(temporal) == 2, "Should have start and end dates"
         assert temporal[0] == dataset["expected_tbox"][0]
         assert temporal[1] == dataset["expected_tbox"][1]
+
+
+class TestSenckenbergIdentifierValidation:
+    """Offline: which bare identifiers reach the Senckenberg API."""
+
+    def test_senckenberg_bare_name_validation_makes_no_request(self):
+        """A bare name (or a mistyped local path) is not sent to the portal."""
+        from unittest import mock
+
+        from geoextent.lib.content_providers.Senckenberg import Senckenberg
+
+        provider = Senckenberg()
+        provider.session = mock.Mock()
+        with mock.patch.object(provider, "_get_metadata") as get_metadata:
+            for reference in ["as-sahabi-1", "doesntexist", "my-data-2024"]:
+                assert not provider.validate_provider(reference), reference
+        get_metadata.assert_not_called()
+        provider.session.get.assert_not_called()
+
+    def test_senckenberg_bare_uuid_validation_checks_the_api(self):
+        from unittest import mock
+
+        from geoextent.lib.content_providers.Senckenberg import Senckenberg
+
+        uuid = "00dda005-68c0-4e92-96e5-ceb68034f3ba"
+        provider = Senckenberg()
+        with mock.patch.object(provider, "_get_metadata", return_value={}) as meta:
+            assert provider.validate_provider(uuid)
+        meta.assert_called_once()
+        assert provider.dataset_id == uuid
+
+    def test_senckenberg_dataset_url_validation_needs_no_request(self):
+        from unittest import mock
+
+        from geoextent.lib.content_providers.Senckenberg import Senckenberg
+
+        provider = Senckenberg()
+        with mock.patch.object(provider, "_get_metadata") as get_metadata:
+            assert provider.validate_provider(
+                "https://dataportal.senckenberg.de/dataset/as-sahabi-1"
+            )
+        get_metadata.assert_not_called()
+        assert provider.dataset_id == "as-sahabi-1"

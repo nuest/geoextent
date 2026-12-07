@@ -71,7 +71,11 @@ class Senckenberg(CKANProvider):
         Supports:
         - Direct dataset URLs: https://dataportal.senckenberg.de/dataset/{id}
         - Senckenberg DOIs: 10.12761/sgn.YYYY.NNNNN (resolved via DOI.org)
-        - Dataset IDs (name slugs or UUIDs)
+        - Dataset UUIDs (checked against the API)
+
+        Bare dataset names (e.g. ``as-sahabi-1``) are not accepted: any short
+        word, such as a mistyped file path, would otherwise be sent to the
+        portal. Use the dataset URL instead.
         - .jsonld URLs (redirects to dataset page)
 
         Returns:
@@ -119,13 +123,11 @@ class Senckenberg(CKANProvider):
                     self.log.debug(f"Failed to resolve Senckenberg DOI {doi}: {e}")
                     return False
 
-        # Check if reference looks like a dataset ID (UUID or name slug)
-        # UUIDs are 36 characters with hyphens
+        # A bare dataset UUID (36 characters with hyphens); bare names are not
+        # accepted (see docstring)
         uuid_pattern = re.compile(r"^[a-f0-9-]{36}$", re.IGNORECASE)
-        # Name slugs are lowercase with hyphens, typically 3+ characters
-        name_slug_pattern = re.compile(r"^[a-z0-9-]{3,}$", re.IGNORECASE)
 
-        if uuid_pattern.match(reference) or name_slug_pattern.match(reference):
+        if uuid_pattern.match(reference):
             # Verify this is a valid dataset by trying to fetch metadata
             try:
                 self.dataset_id = reference
