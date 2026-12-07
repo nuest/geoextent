@@ -9,7 +9,9 @@ Example repositories (one per GitLab instance where possible):
 - gitlab.com/eaws/eaws-regions: GeoJSON, European avalanche warning regions (EAWS)
 - gitlab.com/bazylizon/seismicity: CSV with dates, Upper Silesia seismicity 2014-2018
 - gitlab.com/Weatherman_/radolan2map: GeoPackage, DWD radar network (EPSG:3035)
-- git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps: GeoPackage, NFDI4Earth
+- gitlab.com/sansan.ahmadinsan/geojson-indonesia: single GeoJSON file (blob URL)
+- gitlab.com/mhaffner/data: single GeoTIFF file (blob URL)
+- git.geomar.de/fscarscelli/swot-hunter: cruise-track CSV (blob URL, GPL-3.0)
 - git.geomar.de/open-source/mca-dump: GeoPackages (AGPL-3.0), German Baltic waters (GEOMAR)
 """
 
@@ -288,31 +290,57 @@ class TestGitLabExtraction:
         assert bbox[2] == pytest.approx(55.4, abs=0.5)  # maxlat (northern coverage)
         assert bbox[3] == pytest.approx(16.4, abs=0.5)  # maxlon (eastern coverage)
 
-    def test_gitlab_rwth_aachen_self_hosted(self):
-        """git.rwth-aachen.de: NFDI4Earth knowledgehub-maps — self-hosted instance.
-
-        Tests that the provider works with self-hosted GitLab instances.
-        Downloads GeoPackage files with NFDI4Earth dataset locations.
-        """
+    def test_gitlab_blob_url_geojson(self):
+        """gitlab.com: a single GeoJSON file addressed by a blob URL (Yogyakarta)."""
         try:
             result = geoextent.from_remote(
-                "https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps/-/tree/main/maps/200_datasets/data",
+                "https://gitlab.com/sansan.ahmadinsan/geojson-indonesia/-/blob/master/province-simplified/id-yo.min.geojson",
                 bbox=True,
                 tbox=False,
-                download_skip_nogeo=True,
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
         assert result is not None
         assert result["format"] == "remote"
+        assert result["envelope"] == pytest.approx(
+            [-8.204, 110.004, -7.542, 110.839], abs=0.01
+        )
 
-        # Spatial: NFDI4Earth datasets have global coverage
-        assert result.get("envelope") is not None
-        bbox = result["envelope"]
-        assert len(bbox) == 4
-        # Global extent — just verify south < north and reasonable bounds
-        assert bbox[0] < bbox[2]  # minlat < maxlat
+    def test_gitlab_blob_url_raster(self):
+        """gitlab.com: a single GeoTIFF file addressed by a blob URL (Wisconsin DEM)."""
+        try:
+            result = geoextent.from_remote(
+                "https://gitlab.com/mhaffner/data/-/blob/master/ec_dem_small.tif",
+                bbox=True,
+                tbox=False,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result is not None
+        assert result["format"] == "remote"
+        assert result["envelope"] == pytest.approx(
+            [44.587, -91.651, 44.863, -90.923], abs=0.01
+        )
+
+    def test_gitlab_geomar_track_csv(self):
+        """git.geomar.de: cruise-track CSV (Meteor M203), single file, GPL-3.0."""
+        try:
+            result = geoextent.from_remote(
+                "https://git.geomar.de/fscarscelli/swot-hunter/-/blob/main/data/M203_track.csv",
+                bbox=True,
+                tbox=True,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result is not None
+        assert result["format"] == "remote"
+        assert result["envelope"] == pytest.approx(
+            [4.650, -59.418, 16.907, -22.480], abs=0.01
+        )
+        assert result["tbox"] == ["2024-08-16", "2024-09-24"]
 
     def test_gitlab_geomar_self_hosted(self):
         """git.geomar.de: MCA-DuMP support layers (AGPL-3.0, two small GeoPackages).
