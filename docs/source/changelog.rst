@@ -16,6 +16,7 @@ Unreleased
 
 - **Improvements**
 
+  - Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``maps.geomar.de`` expedition URLs, using the ship track and the expedition dates (:issue:`125`).
   - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
 
 - **Bug fixes**

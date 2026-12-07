@@ -19,7 +19,7 @@ All content providers support:
 Metadata-First Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
+Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
 
 1. **Phase 1 (metadata):** If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).
 2. **Phase 2 (fallback):** If metadata didn't yield the requested extents, or if the provider doesn't support metadata, fall back to downloading and processing data files.
@@ -160,6 +160,9 @@ Quick Reference
    * - CKAN (any)
      - Dataset URLs
      - https://{host}/dataset/{id}
+   * - GEOMAR Maps
+     - Expedition URLs
+     - https://maps.geomar.de/mapgen_ds/expeditions/{leg}
    * - GitHub
      - Repository URLs
      - https://github.com/{owner}/{repo}
@@ -1405,6 +1408,36 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
 - Complex GeoJSON geometries are preserved for convex hull calculations (not simplified to bounding box rectangles)
 - Automatic metadata fallback: if downloaded data files have no geospatial content, automatically falls back to catalogue metadata
 - Senckenberg (``dataportal.senckenberg.de``) has a dedicated provider and is excluded from generic CKAN matching
+
+GEOMAR Maps (expedition tracks)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** The GEOMAR Helmholtz Centre for Ocean Research Kiel publishes the ship tracks, research areas and dates of its research expeditions (cruise legs) through its maps service. This provider takes the spatial extent from the ship track and the temporal extent from the expedition dates (:issue:`125`).
+
+**Website:** https://maps.geomar.de/maps_docu/
+
+**Supported Identifier Formats:**
+
+- Expedition URL: ``https://maps.geomar.de/mapgen_ds/expeditions/SO255``, optionally ending in ``/track``, ``/researchArea`` or ``/webinfo``
+- Track URL: ``https://maps.geomar.de/mapgen_ds/expeditions/trackPostGis/SO255``
+- Leg labels with a slash are written ``%252F`` (or ``%2F``) in the URL, e.g. ``AL328%252F1`` for ``AL328/1``
+
+Bare leg labels such as ``SO255`` are not accepted, because many of them are also valid OSF project identifiers.
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Leg AL328/1 of RV Alkor in the North Sea, October 2008
+   python -m geoextent -b -t "https://maps.geomar.de/mapgen_ds/expeditions/AL328%252F1"
+
+**Special Notes:**
+
+- **Metadata-only provider**: the service has no data files to download
+- **Spatial extent**: from the simplified ship track; the research area polygon is used when a leg has no track
+- **Temporal extent**: from the research area's start and end dates (derived from the recorded events); when they are missing, from the expedition's departure and arrival dates
+- **Antimeridian**: geoextent does not support extents that cross the antimeridian, so a track that crosses it (e.g. SO255 near New Zealand) gives an extent that spans all longitudes
 
 GitHub
 ~~~~~~
