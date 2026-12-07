@@ -100,6 +100,7 @@ class TestUkcehProvider:
         )
         assert provider.record_id == "6a8b07f9-552e-408c-8351-595ee6a7fc5f"
 
+    @pytest.mark.slow  # needs network
     def test_ukceh_validation_invalid_identifiers(self):
         """Test that non-UKCEH URLs/DOIs are rejected"""
         from geoextent.lib.content_providers.UKCEH import UKCEH

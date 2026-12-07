@@ -207,6 +207,7 @@ class TestSWHExtraction:
         assert bbox[2] == pytest.approx(33.4, abs=0.5)  # maxlat
         assert bbox[3] == pytest.approx(36.2, abs=0.5)  # maxlon
 
+    @pytest.mark.slow  # needs network
     def test_swh_swhid_dir_extraction(self):
         """Direct directory SWHID extraction — hasmonean subdir.
 

@@ -314,6 +314,7 @@ class TestRepositoryProviderValidation:
         assert hasattr(zenodo, "validate_provider")
         assert hasattr(dryad, "validate_provider")
 
+    @pytest.mark.slow  # needs network
     def test_repository_provider_validation_methods(self):
         """Test individual provider validation methods"""
         from geoextent.lib.content_providers.Pangaea import Pangaea

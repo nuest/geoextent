@@ -42,6 +42,7 @@ class TestFigshareProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_figshare_url_validation(self):
         """Test that Figshare URLs are correctly validated"""
         from geoextent.lib.content_providers.Figshare import Figshare

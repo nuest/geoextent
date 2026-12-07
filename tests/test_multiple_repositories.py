@@ -152,6 +152,7 @@ class TestMultipleRepositories:
             assert args.bounding_box is True
             assert len(args.files) == 2
 
+    @pytest.mark.slow  # needs network
     def test_repository_identifier_validation(self):
         """Test that repository identifier validation works for multiple providers"""
         from geoextent.__main__ import readable_file_or_dir

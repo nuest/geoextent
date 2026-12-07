@@ -79,6 +79,7 @@ class TestForgejoValidation:
         provider = Forgejo()
         assert not provider.validate_provider("https://gitlab.com/user/repo")
 
+    @pytest.mark.slow  # needs network
     def test_forgejo_invalid_identifiers_validation(self):
         """Rejects non-Forgejo identifiers."""
         invalid = [

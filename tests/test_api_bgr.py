@@ -42,6 +42,7 @@ class TestBGRProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_bgr_uuid_validation(self):
         """Test that BGR UUIDs and URLs are correctly validated"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -521,6 +522,7 @@ class TestBGRFullPortalURL:
 class TestBGRDOISupport:
     """Test BGR DOI support"""
 
+    @pytest.mark.slow  # needs network
     def test_bgr_doi_validation(self):
         """Test that BGR DOIs are correctly validated and resolved"""
         from geoextent.lib.content_providers.BGR import BGR

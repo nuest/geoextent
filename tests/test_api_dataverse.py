@@ -219,6 +219,7 @@ class TestDataverseProvider:
                 provider.persistent_id == dataset["expected_persistent_id"]
             ), f"Persistent ID mismatch for {identifier}: expected {dataset['expected_persistent_id']}, got {provider.persistent_id}"
 
+    @pytest.mark.slow  # needs network
     def test_invalid_identifiers(self, dataverse_provider):
         """Test rejection of invalid identifiers."""
         invalid_identifiers = [

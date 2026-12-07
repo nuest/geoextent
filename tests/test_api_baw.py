@@ -52,6 +52,7 @@ class TestBAWProvider:
         assert baw.validate_provider(dataset["landing_url"]) is True
         assert baw.record_uuid == dataset["uuid"]
 
+    @pytest.mark.slow  # needs network
     def test_baw_doi_validation(self):
         """Test that BAW DOIs are correctly validated and resolved"""
         from geoextent.lib.content_providers.BAW import BAW

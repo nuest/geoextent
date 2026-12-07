@@ -118,6 +118,7 @@ class TestGenericCKANProvider:
         assert not provider.validate_provider("https://example.com/not-a-dataset")
         assert not provider.validate_provider("https://example.com/organization/test")
 
+    @pytest.mark.slow  # needs network
     def test_ckan_invalid_identifiers(self):
         """Test that various invalid identifiers are rejected."""
         from geoextent.lib.content_providers.CKAN import CKAN

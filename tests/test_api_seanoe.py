@@ -87,6 +87,7 @@ class TestSeanoeProvider:
         assert provider.validate_provider("https://www.seanoe.org/data/00943/105467/")
         assert provider.record_id == "105467"
 
+    @pytest.mark.slow  # needs network
     def test_seanoe_validation_invalid_identifiers(self):
         """Test that non-SEANOE URLs/DOIs are rejected"""
         from geoextent.lib.content_providers.SEANOE import SEANOE

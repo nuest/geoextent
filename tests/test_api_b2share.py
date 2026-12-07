@@ -54,6 +54,7 @@ class TestB2SHAREProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error during URL validation: {e}")
 
+    @pytest.mark.slow  # needs network
     def test_b2share_doi_validation(self):
         """Test that B2SHARE DOIs are correctly validated"""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM
@@ -67,6 +68,7 @@ class TestB2SHAREProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error during DOI resolution: {e}")
 
+    @pytest.mark.slow  # needs network
     def test_b2share_invalid_identifiers(self):
         """Test that non-B2SHARE identifiers are not matched"""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM

@@ -159,6 +159,7 @@ class TestInvenioRDMValidation:
             assert provider.name == expected_name
             assert provider.record_id == expected_id
 
+    @pytest.mark.slow  # needs network
     def test_inveniordm_invalid_identifiers(self):
         """Non-InvenioRDM identifiers should be rejected."""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM

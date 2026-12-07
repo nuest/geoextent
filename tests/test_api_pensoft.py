@@ -70,6 +70,7 @@ class TestPensoftProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_pensoft_doi_validation(self):
         """Test that Pensoft DOIs are correctly validated"""
         from geoextent.lib.content_providers.journals.pensoft import Pensoft
@@ -348,6 +349,7 @@ class TestPensoftProvider:
         # Test with a DOI that might not have coordinates
         # (This would need to be a real DOI that exists but has no geographic metadata)
 
+    @pytest.mark.slow  # needs network
     def test_pensoft_cli_geojson_validation(self):
         """Test Pensoft CLI output with GeoJSON validation"""
         test_doi = (

@@ -48,6 +48,7 @@ class TestDOIURLSupport:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.slow  # needs network
     def test_doi_url_validation_pangaea_provider(self):
         """Test that Pangaea provider correctly validates all DOI URL formats"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -84,6 +85,7 @@ class TestDOIURLSupport:
                 not is_valid
             ), f"Pangaea provider should not validate {invalid_format}"
 
+    @pytest.mark.slow  # needs network
     def test_doi_url_validation_zenodo_provider(self):
         """Test that Zenodo provider correctly validates all DOI URL formats"""
         from geoextent.lib.content_providers.Zenodo import Zenodo

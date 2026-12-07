@@ -213,6 +213,7 @@ def test_zipfile_nested_folders():
     assert result["tbox"] == ["2017-04-08", "2020-02-06"]
 
 
+@pytest.mark.slow  # needs network
 def test_png_file_extract_bbox():
     with tempfile.TemporaryDirectory() as tmp:
         url = "https://zenodo.org/record/820562/files/20160100_Hpakan_20151123_PRE.png?download=1"

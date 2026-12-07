@@ -203,6 +203,7 @@ class TestGFZProvider:
             # Verify GFZ DOI pattern matching
             assert gfz.gfz_doi_pattern.search(doi) is not None
 
+    @pytest.mark.slow  # needs network
     def test_gfz_geothermal_dataset_validation(self):
         """Test GFZ provider with geothermal dataset (10.5880/GFZ.4.8.2023.004)"""
         from geoextent.lib.content_providers.GFZ import GFZ

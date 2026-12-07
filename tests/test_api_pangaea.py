@@ -77,6 +77,7 @@ class TestPangaeaProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_pangaea_doi_validation_multiple_datasets(self):
         """Test that multiple Pangaea DOIs are correctly validated"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -227,6 +228,7 @@ class TestPangaeaProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.slow  # needs network
     def test_pangaea_url_patterns(self):
         """Test various Pangaea URL patterns are correctly validated"""
         from geoextent.lib.content_providers.Pangaea import Pangaea

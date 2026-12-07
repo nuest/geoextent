@@ -44,6 +44,7 @@ class TestDryadProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_dryad_url_validation(self):
         """Test that Dryad URLs are correctly validated"""
         from geoextent.lib.content_providers.Dryad import Dryad

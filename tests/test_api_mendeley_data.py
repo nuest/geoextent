@@ -31,6 +31,7 @@ class TestMendeleyDataValidation:
         assert provider.record_id is None
         assert provider.version is None
 
+    @pytest.mark.slow  # needs network
     def test_mendeley_data_doi_validation(self):
         """Test DOI-based validation for Mendeley Data."""
         provider = MendeleyData()
@@ -47,6 +48,7 @@ class TestMendeleyDataValidation:
             assert provider.validate_provider(dataset_info["url"]) is True
             assert provider.record_id == dataset_info["id"]
 
+    @pytest.mark.slow  # needs network
     def test_mendeley_data_invalid_identifiers(self):
         """Test that non-Mendeley identifiers are rejected."""
         provider = MendeleyData()
@@ -63,6 +65,7 @@ class TestMendeleyDataValidation:
         for ref in invalid_refs:
             assert provider.validate_provider(ref) is False
 
+    @pytest.mark.slow  # needs network
     def test_mendeley_data_doi_url_validation(self):
         """Test DOI URL format (https://doi.org/10.17632/...)."""
         provider = MendeleyData()
@@ -99,6 +102,7 @@ class TestMendeleyDataValidation:
         assert provider.record_id == "ybx6zp2rfp"
         assert provider.version is None
 
+    @pytest.mark.slow  # needs network
     def test_mendeley_data_version_validation(self):
         """Test that version is correctly extracted from DOI and URL."""
         provider = MendeleyData()

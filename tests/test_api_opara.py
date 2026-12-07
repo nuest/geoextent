@@ -30,6 +30,7 @@ class TestOparaProvider:
         }
     }
 
+    @pytest.mark.slow  # needs network
     def test_opara_url_validation(self):
         """Test that Opara provider correctly validates different URL formats"""
         from geoextent.lib.content_providers.Opara import Opara

@@ -70,6 +70,7 @@ class TestSenckenbergProvider:
         },
     }
 
+    @pytest.mark.slow  # needs network
     def test_senckenberg_url_validation(self):
         """Test that Senckenberg provider correctly validates different URL formats"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -96,6 +97,7 @@ class TestSenckenbergProvider:
             is_valid = provider.validate_provider(url)
             assert is_valid == should_validate, f"Failed for {description}: {url}"
 
+    @pytest.mark.slow  # needs network
     def test_senckenberg_doi_validation(self):
         """Test that Senckenberg provider handles DOI resolution"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
