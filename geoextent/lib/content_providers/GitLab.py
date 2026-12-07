@@ -20,7 +20,7 @@ With token (GITLAB_TOKEN): higher limits per instance configuration.
 import logging
 import os
 import re
-from urllib.parse import quote_plus, urlparse
+from urllib.parse import quote, quote_plus, unquote, urlparse
 
 from geoextent.lib.content_providers.GitHostProvider import GitHostProvider
 
@@ -179,7 +179,8 @@ class GitLab(GitHostProvider):
 
     def _parse_reference(self, url):
         parsed = urlparse(url)
-        path = parsed.path.strip("/")
+        # Browser URLs percent-encode spaces etc.; the API reports decoded paths
+        path = unquote(parsed.path).strip("/")
 
         # Remove .git suffix
         path = re.sub(r"\.git$", "", path)
@@ -269,7 +270,8 @@ class GitLab(GitHostProvider):
     def _get_raw_url(self, owner, repo, ref, path):
         # Use API endpoint for reliable raw file access across all instances
         project_id = self._get_project_id(owner, repo)
-        encoded_path = quote_plus(path)
+        # Path segment, not query string: a space must be %20 ("+" is a literal plus)
+        encoded_path = quote(path, safe="")
         return (
             f"{self._api_base}/projects/{project_id}"
             f"/repository/files/{encoded_path}/raw?ref={ref}"

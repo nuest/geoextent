@@ -20,7 +20,7 @@ With token (FORGEJO_TOKEN): higher limits per instance configuration.
 import logging
 import os
 import re
-from urllib.parse import urlparse
+from urllib.parse import quote, unquote, urlparse
 
 from geoextent.lib.content_providers.GitHostProvider import GitHostProvider
 from geoextent.lib.content_providers.GitLab import _KNOWN_GITLAB_HOSTS
@@ -156,7 +156,8 @@ class Forgejo(GitHostProvider):
 
     def _parse_reference(self, url):
         parsed = urlparse(url)
-        path = parsed.path.strip("/")
+        # Browser URLs percent-encode spaces etc.; the API reports decoded paths
+        path = unquote(parsed.path).strip("/")
 
         # Remove .git suffix
         path = re.sub(r"\.git$", "", path)
@@ -242,4 +243,4 @@ class Forgejo(GitHostProvider):
         return all_files
 
     def _get_raw_url(self, owner, repo, ref, path):
-        return f"{self._api_base}/repos/{owner}/{repo}/raw/{path}?ref={ref}"
+        return f"{self._api_base}/repos/{owner}/{repo}/raw/{quote(path)}?ref={ref}"

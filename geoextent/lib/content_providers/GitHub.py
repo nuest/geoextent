@@ -18,6 +18,7 @@ Unauthenticated limit: 60/hour. With token (GITHUB_TOKEN): 5000/hour.
 import logging
 import os
 import re
+from urllib.parse import quote, unquote
 
 from geoextent.lib.content_providers.GitHostProvider import GitHostProvider
 
@@ -89,7 +90,8 @@ class GitHub(GitHostProvider):
             "owner": m.group(1),
             "repo": m.group(2),
             "ref": m.group(3),
-            "path": m.group(4),
+            # Browser URLs percent-encode spaces etc.; the API reports decoded paths
+            "path": unquote(m.group(4)) if m.group(4) else m.group(4),
         }
 
     def _get_default_branch(self, owner, repo):
@@ -130,4 +132,4 @@ class GitHub(GitHostProvider):
         return files
 
     def _get_raw_url(self, owner, repo, ref, path):
-        return f"{_GITHUB_RAW}/{owner}/{repo}/{ref}/{path}"
+        return f"{_GITHUB_RAW}/{owner}/{repo}/{ref}/{quote(path)}"

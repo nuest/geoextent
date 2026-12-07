@@ -15,6 +15,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix GitHub, GitLab and Forgejo repository URLs whose path contains a space (copied from a browser as ``%20``) finding no files or failing with a 404, and fix downloads of files with spaces or other special characters in their names.
   - Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.
   - Report a clear "PANGAEA is temporarily unavailable … try again later" error when PANGAEA is down, instead of a confusing combination of follow-up errors.
   - Fix swapped longitude and latitude in the bounding box of rasters stored in geographic EPSG:4326 coordinates; rasters with a longitude beyond ±90° were skipped entirely (:issue:`134`).
