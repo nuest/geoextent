@@ -14,11 +14,11 @@ Supported identifiers:
 
 API usage: 1 call for repo info + N calls for paginated tree listing.
 Unauthenticated limit varies per instance; Codeberg allows ~60 req/hour.
-With token (FORGEJO_TOKEN): higher limits per instance configuration.
+With token: higher limits per instance configuration. FORGEJO_TOKEN is sent to
+codeberg.org only; tokens for other instances go in GEOEXTENT_GIT_TOKENS.
 """
 
 import logging
-import os
 import re
 from urllib.parse import quote, unquote, urlparse
 
@@ -47,11 +47,13 @@ class Forgejo(GitHostProvider):
         self.name = "Forgejo"
         self._host = None
         self._api_base = None
+        # The token for the host is added in validate_provider (_configure_auth)
         self._api_headers = {"Accept": "application/json"}
-        token = os.environ.get("FORGEJO_TOKEN")
-        if token:
-            self._api_headers["Authorization"] = f"token {token}"
-            self.log.debug("Using FORGEJO_TOKEN for authenticated API access")
+
+    # FORGEJO_TOKEN is sent to codeberg.org only; other instances need an entry
+    # in GEOEXTENT_GIT_TOKENS
+    token_env = "FORGEJO_TOKEN"
+    token_hosts = frozenset({"codeberg.org"})
 
     @classmethod
     def provider_info(cls):
@@ -94,7 +96,8 @@ class Forgejo(GitHostProvider):
             resp = self._get(
                 f"https://{host}/api/v1/version",
                 timeout=10,
-                headers=self._api_headers,
+                # No token: the host is not known to be the one it is meant for
+                headers={"Accept": "application/json"},
             )
             if resp.status_code != 200:
                 return False
@@ -152,6 +155,7 @@ class Forgejo(GitHostProvider):
         self.reference = reference
         self._host = hostname
         self._api_base = f"{parsed.scheme}://{hostname}/api/v1"
+        self._configure_auth(parsed.scheme, hostname)
         return True
 
     def _parse_reference(self, url):

@@ -110,9 +110,25 @@ def find_provider(reference, content_providers):
     return None
 
 
+class _Session(Session):
+    """Session that also drops custom token headers on cross-host redirects.
+
+    requests removes ``Authorization`` when a redirect leads to another host,
+    but not custom headers such as GitLab's ``PRIVATE-TOKEN``.
+    """
+
+    _token_headers = ("PRIVATE-TOKEN",)
+
+    def rebuild_auth(self, prepared_request, response):
+        if self.should_strip_auth(response.request.url, prepared_request.url):
+            for name in self._token_headers:
+                prepared_request.headers.pop(name, None)
+        super().rebuild_auth(prepared_request, response)
+
+
 def create_session():
     """A requests session with connection pooling, 5xx retries and a connect timeout."""
-    session = Session()
+    session = _Session()
 
     # 429 is handled in send_with_rate_limit (bounded wait, clear error), not
     # here, and Retry-After is not honoured: urllib3 would sleep for it up to

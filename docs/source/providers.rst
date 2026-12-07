@@ -1557,7 +1557,7 @@ Unknown self-hosted instances are detected automatically if the hostname contain
 **Special Notes:**
 
 - **Data-download provider**: Downloads actual files from the repository — no metadata-only extraction (git repositories don't have structured spatial metadata)
-- **Rate limits**: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the ``GITLAB_TOKEN`` environment variable for higher limits.
+- **Rate limits**: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the ``GITLAB_TOKEN`` environment variable for higher limits; it is sent to gitlab.com only. For other GitLab (or Forgejo/Gitea) instances, set ``GEOEXTENT_GIT_TOKENS`` to ``host=token`` pairs separated by commas, e.g. ``GEOEXTENT_GIT_TOKENS="git.geomar.de=glpat-...,gitea.example.org=..."``. Tokens are never sent to hosts that are only detected by the API probe, nor over plain ``http://``.
 - **Self-hosted instances**: Supports any GitLab instance — known hosts are matched instantly, unknown hosts with "gitlab" in the hostname are detected heuristically, and all other hosts are verified via API probe
 - **Nested namespaces**: Supports GitLab's group/subgroup/project hierarchy (e.g. ``nfdi4earth/crosstopics/knowledgehub-maps``)
 - **Directory structure preservation**: Files are downloaded preserving their path structure, which is essential for shapefile components (``.shp`` + ``.shx`` + ``.dbf`` + ``.prj``) and world files

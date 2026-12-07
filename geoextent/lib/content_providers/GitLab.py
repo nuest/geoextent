@@ -14,11 +14,11 @@ Supported identifiers:
 
 API usage: 1 call for project info + N calls for paginated tree listing.
 Unauthenticated limit on gitlab.com: ~400 requests/10 min.
-With token (GITLAB_TOKEN): higher limits per instance configuration.
+With token: higher limits per instance configuration. GITLAB_TOKEN is sent to
+gitlab.com only; tokens for other instances go in GEOEXTENT_GIT_TOKENS.
 """
 
 import logging
-import os
 import re
 from urllib.parse import quote, quote_plus, unquote, urlparse
 
@@ -73,12 +73,16 @@ class GitLab(GitHostProvider):
         self.name = "GitLab"
         self._host = None
         self._api_base = None
+        # The token for the host is added in validate_provider (_configure_auth)
         self._api_headers = {"Accept": "application/json"}
-        # Use GITLAB_TOKEN env var if available for higher rate limits
-        token = os.environ.get("GITLAB_TOKEN")
-        if token:
-            self._api_headers["PRIVATE-TOKEN"] = token
-            self.log.debug("Using GITLAB_TOKEN for authenticated API access")
+
+    # GITLAB_TOKEN is sent to gitlab.com only; other instances need an entry
+    # in GEOEXTENT_GIT_TOKENS
+    token_env = "GITLAB_TOKEN"
+    token_hosts = frozenset({"gitlab.com"})
+
+    def _auth_headers(self, token):
+        return {"PRIVATE-TOKEN": token}
 
     @classmethod
     def provider_info(cls):
@@ -121,7 +125,8 @@ class GitLab(GitHostProvider):
             resp = self._get(
                 f"https://{host}/api/v4/projects?per_page=1",
                 timeout=10,
-                headers=self._api_headers,
+                # No token: the host is not known to be the one it is meant for
+                headers={"Accept": "application/json"},
             )
             if resp.status_code != 200:
                 return False
@@ -177,6 +182,7 @@ class GitLab(GitHostProvider):
         self.reference = reference
         self._host = hostname
         self._api_base = f"{parsed.scheme}://{hostname}/api/v4"
+        self._configure_auth(parsed.scheme, hostname)
         return True
 
     def _parse_reference(self, url):
