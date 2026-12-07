@@ -131,3 +131,53 @@ def test_invalid_non_html_json_keeps_original_error():
         with pytest.raises(ValueError) as exc:
             provider._list_files("g", "p", "main")
     assert not isinstance(exc.value, GitHostResponseError)
+
+
+# --- Single-file (blob) URLs on GitLab ---------------------------------------
+
+
+def _http_error(status):
+    response = requests.Response()
+    response.status_code = status
+    response.url = "https://git.example.org/api/v4/x"
+    return requests.HTTPError(f"{status} Client Error", response=response)
+
+
+def test_gitlab_blob_url_lists_the_single_file():
+    """The tree API rejects a file path (404); fall back to the file API."""
+    provider = _gitlab()
+    file_info = _http_response(
+        '{"file_path": "dir/a b.geojson", "size": 1234, "file_name": "a b.geojson"}',
+        "application/json",
+    )
+    calls = []
+
+    def fake_request(url, **kwargs):
+        calls.append(url)
+        if "/repository/tree" in url:
+            raise _http_error(404)
+        return file_info
+
+    with mock.patch.object(provider, "_request", side_effect=fake_request):
+        files = provider._list_files("g", "p", "main", "dir/a b.geojson")
+
+    assert files == [{"path": "dir/a b.geojson", "size": 1234, "type": "blob"}]
+    assert calls[1] == (
+        "https://git.example.org/api/v4/projects/g%2Fp/repository/files/"
+        "dir%2Fa%20b.geojson?ref=main"
+    )
+
+
+def test_gitlab_missing_path_still_raises_404():
+    provider = _gitlab()
+    with mock.patch.object(provider, "_request", side_effect=_http_error(404)):
+        with pytest.raises(requests.HTTPError):
+            provider._list_files("g", "p", "main", "does/not/exist")
+
+
+def test_gitlab_non_404_errors_are_not_masked():
+    provider = _gitlab()
+    with mock.patch.object(provider, "_request", side_effect=_http_error(500)) as req:
+        with pytest.raises(requests.HTTPError):
+            provider._list_files("g", "p", "main", "dir")
+    assert req.call_count == 1

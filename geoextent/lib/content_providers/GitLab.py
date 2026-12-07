@@ -22,6 +22,8 @@ import os
 import re
 from urllib.parse import quote, quote_plus, unquote, urlparse
 
+from requests import HTTPError
+
 from geoextent.lib.content_providers.GitHostProvider import GitHostProvider
 
 logger = logging.getLogger("geoextent")
@@ -244,7 +246,16 @@ class GitLab(GitHostProvider):
             if path:
                 url += f"&path={quote_plus(path)}"
 
-            resp = self._request(url, headers=self._api_headers)
+            try:
+                resp = self._request(url, headers=self._api_headers)
+            except HTTPError as e:
+                # The tree API answers 404 for a path that is a file (blob URL)
+                status = e.response.status_code if e.response is not None else None
+                if path and page == 1 and status == 404:
+                    single = self._get_file_entry(project_id, ref, path)
+                    if single:
+                        return [single]
+                raise
             items = self._response_json(resp)
 
             if not items:
@@ -266,6 +277,18 @@ class GitLab(GitHostProvider):
             page += 1
 
         return all_files
+
+    def _get_file_entry(self, project_id, ref, path):
+        """Return the listing entry for a single file, or None if there is none."""
+        url = (
+            f"{self._api_base}/projects/{project_id}"
+            f"/repository/files/{quote(path, safe='')}?ref={ref}"
+        )
+        try:
+            info = self._response_json(self._request(url, headers=self._api_headers))
+        except HTTPError:
+            return None
+        return {"path": info["file_path"], "size": info.get("size", 0), "type": "blob"}
 
     def _get_raw_url(self, owner, repo, ref, path):
         # Use API endpoint for reliable raw file access across all instances

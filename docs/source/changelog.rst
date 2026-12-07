@@ -15,6 +15,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix GitLab URLs that point to a single file (``.../-/blob/...``), which failed with a 404.
   - Report a clear error when a GitHub, GitLab or Forgejo API answers with an HTML page instead of JSON, as happens when a host protects its API with a bot check (for example ``git.rwth-aachen.de``).
   - Fix GitHub, GitLab and Forgejo repository URLs whose path contains a space (copied from a browser as ``%20``) finding no files or failing with a 404, and fix downloads of files with spaces or other special characters in their names.
   - Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.
