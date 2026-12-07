@@ -1476,6 +1476,7 @@ GitLab
 - Nested namespace: ``https://gitlab.com/{group}/{subgroup}/{project}``
 - Self-hosted: ``https://{gitlab-host}/{namespace}/{project}``
 - Git suffix: ``https://gitlab.com/{namespace}/{project}.git``
+- Single file: ``https://gitlab.com/{namespace}/{project}/-/blob/{ref}/{path}``
 
 **Known Self-Hosted Instances:**
 
@@ -1520,8 +1521,11 @@ Unknown self-hosted instances are detected automatically if the hostname contain
    # DWD radar network — GeoPackage in EPSG:3035 (reprojected to WGS84)
    python -m geoextent -b https://gitlab.com/Weatherman_/radolan2map/-/tree/master/example/shapes/RadarNetwork
 
-   # Self-hosted GitLab (RWTH Aachen) — NFDI4Earth datasets
-   python -m geoextent -b https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps/-/tree/main/maps/200_datasets/data
+   # Single file (blob URL) — Yogyakarta province outline (GeoJSON)
+   python -m geoextent -b https://gitlab.com/sansan.ahmadinsan/geojson-indonesia/-/blob/master/province-simplified/id-yo.min.geojson
+
+   # Self-hosted GitLab (GEOMAR Kiel) — Meteor M203 cruise track CSV with dates
+   python -m geoextent -b -t https://git.geomar.de/fscarscelli/swot-hunter/-/blob/main/data/M203_track.csv
 
    # Skip non-geospatial files
    python -m geoextent -b --download-skip-nogeo https://gitlab.com/bazylizon/seismicity
@@ -1544,10 +1548,10 @@ Unknown self-hosted instances are detected automatically if the hostname contain
        bbox=True, tbox=False
    )
 
-   # Self-hosted GitLab instance
+   # Single file on a self-hosted GitLab instance (GEOMAR Kiel)
    result = geoextent.from_remote(
-       'https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps/-/tree/main/maps/200_datasets/data',
-       bbox=True, tbox=False, download_skip_nogeo=True
+       'https://git.geomar.de/fscarscelli/swot-hunter/-/blob/main/data/M203_track.csv',
+       bbox=True, tbox=True
    )
 
 **Special Notes:**
