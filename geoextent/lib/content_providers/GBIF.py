@@ -279,7 +279,7 @@ class GBIF(DoiProvider):
             int or None: Content-Length in bytes, or None if unavailable
         """
         try:
-            response = self.session.head(url, allow_redirects=True, timeout=30)
+            response = self._head(url, allow_redirects=True, timeout=30)
             length = response.headers.get("Content-Length")
             if length:
                 return int(length)

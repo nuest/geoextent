@@ -1,6 +1,7 @@
 """Offline tests for HTTP 429 handling in the shared provider request code."""
 
 import http.server
+import io
 import threading
 import time
 from email.utils import format_datetime
@@ -31,6 +32,7 @@ def _response(status=200, headers=None, url="https://api.example.org/data"):
     r.status_code = status
     r.url = url
     r._content = b"{}"
+    r.raw = io.BytesIO(b"")  # real responses always have a raw stream
     for key, value in (headers or {}).items():
         r.headers[key] = str(value)
     return r
@@ -274,3 +276,69 @@ def test_download_fails_fast_on_a_long_rate_limit(tmp_path, sleeps):
         provider._download_file_optimized("https://api.example.org/f", str(target))
     assert sleeps == []
     assert not target.exists()
+
+
+# --- non-raising helpers for call sites with their own status handling ------
+
+
+def test_get_helper_returns_error_responses_without_raising(sleeps):
+    provider = _provider(_response(404))
+    assert provider._get("https://api.example.org/data", timeout=5).status_code == 404
+    assert provider.session.get.call_args.kwargs == {"timeout": 5}
+    assert sleeps == []
+
+
+def test_get_helper_waits_out_a_short_rate_limit(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 3}), _response(200))
+    assert provider._get("https://api.example.org/data").status_code == 200
+    assert sleeps == [3]
+
+
+def test_get_helper_fails_fast_on_a_long_rate_limit(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 900}))
+    with pytest.raises(RateLimitError):
+        provider._get("https://api.example.org/data")
+    assert sleeps == []
+
+
+def test_head_helper_uses_head_with_the_same_bounded_wait(sleeps):
+    provider = _Provider()
+    provider.session = mock.Mock()
+    provider.session.head.side_effect = [
+        _response(429, {"Retry-After": 2}),
+        _response(200, {"Content-Length": 42}),
+    ]
+    response = provider._head("https://api.example.org/f", allow_redirects=True)
+    assert response.headers["Content-Length"] == "42"
+    assert sleeps == [2]
+    assert provider.session.head.call_args.kwargs == {"allow_redirects": True}
+    provider.session.get.assert_not_called()
+
+
+def test_providers_make_no_direct_session_calls():
+    """Every provider request goes through the bounded rate-limit wait."""
+    import pathlib
+    import re
+
+    folder = pathlib.Path(providers.__file__).parent
+    pattern = re.compile(r"\bsession\.(get|head|post|request)\(")
+    offenders = [
+        f"{path.relative_to(folder)}:{number}"
+        for path in folder.rglob("*.py")
+        if path.name != "providers.py"
+        for number, line in enumerate(path.read_text().splitlines(), 1)
+        if pattern.search(line)
+    ]
+    assert offenders == []
+
+
+def test_gitlab_instance_probe_waits_out_a_short_rate_limit(sleeps):
+    from geoextent.lib.content_providers.GitLab import GitLab
+
+    ok = _response(200)
+    ok._content = b"[]"
+    provider = GitLab()
+    provider.session = mock.Mock()
+    provider.session.get.side_effect = [_response(429, {"Retry-After": 5}), ok]
+    assert provider._probe_gitlab_api("gitlab.example.org") is True
+    assert sleeps == [5]

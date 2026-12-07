@@ -119,7 +119,7 @@ class HALODB(ContentProvider):
         )
         logger.debug("Searching HALO DB GeoJSON: %s", search_url)
 
-        response = self.session.get(search_url, timeout=60)
+        response = self._get(search_url, timeout=60)
         response.raise_for_status()
         data = response.json()
 
@@ -143,7 +143,7 @@ class HALODB(ContentProvider):
         url = f"{_BASE_URL}/dataset/{self.dataset_id}"
         logger.debug("Fetching HALO DB dataset page: %s", url)
 
-        response = self.session.get(url, timeout=60)
+        response = self._get(url, timeout=60)
         response.raise_for_status()
 
         soup = BeautifulSoup(response.text, "html.parser")

@@ -335,7 +335,7 @@ class GFZ(DoiProvider):
 
                 # Try to get file size by making a HEAD request
                 try:
-                    head_response = self.session.head(file_url)
+                    head_response = self._head(file_url)
                     head_response.raise_for_status()
                     file_size = int(head_response.headers.get("content-length", 0))
                 except:

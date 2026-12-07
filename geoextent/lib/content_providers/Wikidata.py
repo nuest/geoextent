@@ -124,7 +124,7 @@ class Wikidata(ContentProvider):
         query = _SPARQL_QUERY.format(qid=qid)
         logger.debug(f"SPARQL query for {qid}: {query}")
 
-        response = self.session.get(
+        response = self._get(
             _SPARQL_ENDPOINT,
             params={"query": query, "format": "json"},
             timeout=30,

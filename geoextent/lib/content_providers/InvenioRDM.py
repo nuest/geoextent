@@ -341,7 +341,7 @@ class InvenioRDM(DoiProvider):
         )
 
         try:
-            resp = self.session.get(url, stream=True)
+            resp = self._get(url, stream=True)
             resp.raise_for_status()
             content_type = resp.headers.get("content-type", "").lower()
 
@@ -367,7 +367,7 @@ class InvenioRDM(DoiProvider):
                         os.path.basename(filepath)
                     )
                 )
-                resp = self.session.get(redirect_url, stream=True)
+                resp = self._get(redirect_url, stream=True)
                 resp.raise_for_status()
 
             # Stream binary to file

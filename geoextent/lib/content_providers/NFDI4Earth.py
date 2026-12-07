@@ -137,7 +137,7 @@ class NFDI4Earth(ContentProvider):
         Returns:
             list[dict]: Result bindings from the SPARQL response
         """
-        response = self.session.get(
+        response = self._get(
             _SPARQL_ENDPOINT,
             params={"query": query_str},
             headers={"Accept": "application/sparql-results+json"},
@@ -200,7 +200,7 @@ class NFDI4Earth(ContentProvider):
             dict: Normalized metadata dict, or None on failure
         """
         url = f"{_CORDRA_BASE}/objects/{self.cordra_id}"
-        response = self.session.get(
+        response = self._get(
             url,
             headers={"Accept": "application/json"},
             timeout=30,

@@ -267,7 +267,7 @@ class BGR(DoiProvider):
         try:
             # Follow redirects to get the final landing page URL
             # Use HEAD request first to avoid downloading content
-            response = self.session.head(doi_url, allow_redirects=True, timeout=30)
+            response = self._head(doi_url, allow_redirects=True, timeout=30)
 
             if response.status_code in [200, 302, 303]:
                 resolved_url = response.url
@@ -650,7 +650,7 @@ class BGR(DoiProvider):
         for url in distribution_urls:
             # Try to get file size via HEAD request
             try:
-                head_response = self.session.head(url, timeout=30)
+                head_response = self._head(url, timeout=30)
                 file_size = int(head_response.headers.get("content-length", 0))
             except:
                 file_size = 0  # Unknown size

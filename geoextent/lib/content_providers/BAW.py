@@ -200,7 +200,7 @@ class BAW(DoiProvider):
         else:
             doi_url = doi
 
-        response = self.session.head(doi_url, allow_redirects=True, timeout=30)
+        response = self._head(doi_url, allow_redirects=True, timeout=30)
         if response.status_code in [200, 302, 303]:
             return response.url
         else:
@@ -285,7 +285,7 @@ class BAW(DoiProvider):
 
         files = []
         try:
-            response = self.session.get(url, timeout=30)
+            response = self._get(url, timeout=30)
             response.raise_for_status()
             soup = BeautifulSoup(response.text, "html.parser")
 
@@ -469,7 +469,7 @@ class BAW(DoiProvider):
                 for f in filtered_files:
                     if f["size"] == 0:
                         try:
-                            head = self.session.head(f["url"], timeout=10)
+                            head = self._head(f["url"], timeout=10)
                             f["size"] = int(head.headers.get("content-length", 0))
                         except Exception:
                             pass

@@ -118,7 +118,7 @@ class GitLab(GitHostProvider):
         If it returns a JSON array, the host is a GitLab instance.
         """
         try:
-            resp = self.session.get(
+            resp = self._get(
                 f"https://{host}/api/v4/projects?per_page=1",
                 timeout=10,
                 headers=self._api_headers,

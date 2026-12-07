@@ -91,7 +91,7 @@ class Forgejo(GitHostProvider):
         Forgejo and Gitea instances.
         """
         try:
-            resp = self.session.get(
+            resp = self._get(
                 f"https://{host}/api/v1/version",
                 timeout=10,
                 headers=self._api_headers,

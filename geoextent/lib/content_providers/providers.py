@@ -121,8 +121,100 @@ class ContentProvider:
         """Whether this provider can extract spatial/temporal extent from repository metadata alone."""
         return False
 
+    # Total seconds a single request may wait for rate limit (429) answers
+    rate_limit_max_wait = DEFAULT_RATE_LIMIT_MAX_WAIT
+
     def __init__(self):
         self.log = logging.getLogger("geoextent")
+
+    def _get(self, url, max_wait=None, **kwargs):
+        """``session.get`` with the bounded 429 wait; other errors are returned."""
+        return self._send_with_rate_limit("get", url, max_wait=max_wait, **kwargs)
+
+    def _head(self, url, max_wait=None, **kwargs):
+        """``session.head`` with the bounded 429 wait; other errors are returned."""
+        return self._send_with_rate_limit("head", url, max_wait=max_wait, **kwargs)
+
+    def _send_with_rate_limit(self, method, url, max_wait=None, **kwargs):
+        """Send a request, waiting out HTTP 429 answers within ``max_wait`` seconds.
+
+        The response is returned as it is, also for other HTTP errors, so call
+        sites keep their own status handling. A 429 whose wait would exceed the
+        budget (default: ``rate_limit_max_wait``) raises :class:`RateLimitError`.
+        """
+        budget = self.rate_limit_max_wait if max_wait is None else max_wait
+        waited = 0
+        send = getattr(self.session, method)
+
+        while True:
+            response = send(url, **kwargs)
+            if response.status_code != 429:
+                return response
+
+            wait = self._rate_limit_wait(response)
+            response.close()
+            if waited + wait > budget:
+                until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
+                host = urlparse(url).netloc or url
+                raise RateLimitError(
+                    f"Rate limit exceeded for {host}: the server asks to wait "
+                    f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
+                    f"maximum of {budget} s per request ({waited} s already "
+                    "waited). Try again later, or allow a longer wait for this "
+                    "request with max_wait.",
+                    url=url,
+                    retry_after=wait,
+                    max_wait=budget,
+                    response=response,
+                )
+
+            logger.info(
+                "Rate limited by %s, waiting %d s (%d of %d s used)...",
+                urlparse(url).netloc,
+                wait,
+                waited,
+                budget,
+            )
+            time.sleep(wait)
+            waited += wait
+
+    @staticmethod
+    def _seconds_until_reset(value):
+        """Seconds until a rate limit reset header, or None if it is unusable.
+
+        Hosts send either an epoch timestamp (Zenodo, GitLab) or a number of
+        seconds; values above 1e9 are taken as epoch timestamps.
+        """
+        try:
+            reset = float(value)
+        except (TypeError, ValueError):
+            return None
+        seconds = reset - time.time() if reset > 1e9 else reset
+        return max(1, math.ceil(seconds))
+
+    def _rate_limit_wait(self, response):
+        """Seconds a 429 answer asks us to wait (at least 1)."""
+        retry_after = response.headers.get("Retry-After")
+        if retry_after is not None:
+            try:
+                seconds = float(retry_after)
+            except ValueError:
+                try:
+                    when = parsedate_to_datetime(retry_after)
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    seconds = (when - datetime.now(timezone.utc)).total_seconds()
+                except (TypeError, ValueError):
+                    seconds = None
+            if seconds is not None:
+                return max(1, math.ceil(seconds))
+
+        for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
+            seconds = self._seconds_until_reset(response.headers.get(name))
+            if seconds is not None:
+                return seconds
+
+        return _UNKNOWN_RATE_LIMIT_WAIT
 
 
 class DoiProvider(ContentProvider):
@@ -130,9 +222,6 @@ class DoiProvider(ContentProvider):
     # during provider selection — avoids slow DOI resolution via doi.org when
     # the target service is unreachable.  Override in subclasses.
     doi_prefixes = ()
-
-    # Total seconds a single _request() may wait for rate limit (429) answers
-    rate_limit_max_wait = DEFAULT_RATE_LIMIT_MAX_WAIT
 
     def __init__(self):
         super().__init__()  # Initialize parent class (includes logging)
@@ -551,91 +640,11 @@ class DoiProvider(ContentProvider):
 
     def _get_with_rate_limit(self, url, max_wait=None, **kwargs):
         """GET ``url`` (raising for HTTP errors), waiting out 429 within a budget."""
-        budget = self.rate_limit_max_wait if max_wait is None else max_wait
-        waited = 0
-
-        while True:
-            try:
-                response = self.session.get(url, **kwargs)
-                response.raise_for_status()
-                break  # break while loop
-            except HTTPError as e:
-                # http error
-                # dryad     dict_keys(['undefined', '404', '502', '503'])
-                # figshare  dict_keys(['404', '422'])
-                # zenodo    dict_keys(['410', '502', '404', '504'])
-                # https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
-
-                if e.response is None or e.response.status_code != 429:
-                    status = e.response.status_code if e.response is not None else None
-                    logger.debug("HTTP %s for %s", status, url)
-                    raise
-
-                wait = self._rate_limit_wait(e.response)
-                if waited + wait > budget:
-                    until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
-                    host = urlparse(url).netloc or url
-                    raise RateLimitError(
-                        f"Rate limit exceeded for {host}: the server asks to wait "
-                        f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
-                        f"maximum of {budget} s per request ({waited} s already "
-                        "waited). Try again later, or allow a longer wait for this "
-                        "request with max_wait.",
-                        url=url,
-                        retry_after=wait,
-                        max_wait=budget,
-                        response=e.response,
-                    ) from e
-
-                logger.info(
-                    "Rate limited by %s, waiting %d s (%d of %d s used)...",
-                    urlparse(url).netloc,
-                    wait,
-                    waited,
-                    budget,
-                )
-                time.sleep(wait)
-                waited += wait
-
+        response = self._get(url, max_wait=max_wait, **kwargs)
+        if not response.ok:
+            logger.debug("HTTP %s for %s", response.status_code, url)
+        response.raise_for_status()
         return response
-
-    @staticmethod
-    def _seconds_until_reset(value):
-        """Seconds until a rate limit reset header, or None if it is unusable.
-
-        Hosts send either an epoch timestamp (Zenodo, GitLab) or a number of
-        seconds; values above 1e9 are taken as epoch timestamps.
-        """
-        try:
-            reset = float(value)
-        except (TypeError, ValueError):
-            return None
-        seconds = reset - time.time() if reset > 1e9 else reset
-        return max(1, math.ceil(seconds))
-
-    def _rate_limit_wait(self, response):
-        """Seconds a 429 answer asks us to wait (at least 1)."""
-        retry_after = response.headers.get("Retry-After")
-        if retry_after is not None:
-            try:
-                seconds = float(retry_after)
-            except ValueError:
-                try:
-                    when = parsedate_to_datetime(retry_after)
-                    if when.tzinfo is None:
-                        when = when.replace(tzinfo=timezone.utc)
-                    seconds = (when - datetime.now(timezone.utc)).total_seconds()
-                except (TypeError, ValueError):
-                    seconds = None
-            if seconds is not None:
-                return max(1, math.ceil(seconds))
-
-        for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
-            seconds = self._seconds_until_reset(response.headers.get(name))
-            if seconds is not None:
-                return seconds
-
-        return _UNKNOWN_RATE_LIMIT_WAIT
 
     def _throttle(self, response, max_wait=None):
         """Pause between requests (``throttle=True``).

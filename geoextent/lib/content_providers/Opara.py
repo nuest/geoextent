@@ -112,9 +112,7 @@ class Opara(DoiProvider):
         # Check for direct UUID (36 character hyphenated format) — verify against API
         if re.match(r"^[a-f0-9-]{36}$", reference, re.IGNORECASE):
             try:
-                resp = self.session.get(
-                    f"{self.host['api']}core/items/{reference.lower()}"
-                )
+                resp = self._get(f"{self.host['api']}core/items/{reference.lower()}")
                 if resp.status_code == 200:
                     self.item_uuid = reference.lower()
                     return True

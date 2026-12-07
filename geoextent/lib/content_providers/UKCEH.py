@@ -563,7 +563,7 @@ class UKCEH(DoiProvider):
             # Check size via HEAD if we have a limit
             if max_size_bytes is not None:
                 try:
-                    head_resp = self.session.head(zip_url, allow_redirects=True)
+                    head_resp = self._head(zip_url, allow_redirects=True)
                     content_length = int(head_resp.headers.get("content-length", 0))
                     if content_length > 0:
                         if content_length > max_size_bytes:

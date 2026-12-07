@@ -192,7 +192,7 @@ class STAC(ContentProvider):
 
         # Stage 2: Network fallback — fetch and check for stac_version
         try:
-            response = self.session.get(reference, timeout=30)
+            response = self._get(reference, timeout=30)
             if response.status_code != 200:
                 return False
 
@@ -250,7 +250,7 @@ class STAC(ContentProvider):
         url = self.collection_url
 
         try:
-            response = self.session.get(url, timeout=60)
+            response = self._get(url, timeout=60)
             response.raise_for_status()
 
             content_type = response.headers.get("content-type", "")
@@ -262,7 +262,7 @@ class STAC(ContentProvider):
                 )
                 separator = "&" if "?" in url else "?"
                 json_url = f"{url}{separator}f=application/json"
-                response = self.session.get(json_url, timeout=60)
+                response = self._get(json_url, timeout=60)
                 response.raise_for_status()
 
             return response.json()

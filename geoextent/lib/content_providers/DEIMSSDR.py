@@ -136,7 +136,7 @@ class DEIMSSDR(ContentProvider):
             url = f"{_DEIMS_API_BASE}/sites/{self.resource_uuid}"
 
         logger.debug(f"Fetching DEIMS-SDR metadata from: {url}")
-        response = self.session.get(url, timeout=30)
+        response = self._get(url, timeout=30)
         response.raise_for_status()
         return response.json()
 
