@@ -5,6 +5,10 @@ Changelog
 Unreleased
 ^^^^^^^^^^
 
+- **Breaking changes**
+
+  - Senckenberg datasets can no longer be given as a bare name (``as-sahabi-1``); use the dataset URL (``https://dataportal.senckenberg.de/dataset/as-sahabi-1``), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.
+
 - **Dependencies**
 
   - Allow NumPy 2; the ``numpy<2`` restriction is removed.

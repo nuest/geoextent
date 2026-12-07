@@ -649,8 +649,8 @@ Senckenberg
 - DOI: ``10.12761/sgn.2018.10268``
 - DOI URL: ``https://doi.org/10.12761/sgn.2018.10268``
 - Dataset URL: ``https://dataportal.senckenberg.de/dataset/as-sahabi-1``
-- Dataset ID (name slug): ``as-sahabi-1``
-- Dataset ID (UUID): ``00dda005-68c0-4e92-96e5-ceb68034f3ba``
+- Dataset UUID: ``00dda005-68c0-4e92-96e5-ceb68034f3ba``
+- Bare dataset names (``as-sahabi-1``) are not accepted; use the dataset URL
 - JSON-LD URL: ``https://dataportal.senckenberg.de/dataset/as-sahabi-1.jsonld``
 
 **Example (Recommended - Metadata Only):**

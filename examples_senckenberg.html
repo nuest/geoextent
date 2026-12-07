@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Senckenberg Data Portal Examples &#8212; geoextent 0.13.1.dev31+g9796d975f documentation</title>
+    <title>Senckenberg Data Portal Examples &#8212; geoextent 0.13.1.dev35+ga46c2be06 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=ed8ac35f"></script>
+    <script src="_static/documentation_options.js?v=0679d078"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -82,13 +82,9 @@
 </pre></div>
 </div>
 </section>
-<section id="dataset-ids">
-<h3>Dataset IDs<a class="headerlink" href="#dataset-ids" title="Link to this heading">¶</a></h3>
-<p>Name slugs:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>--no-download-data<span class="w"> </span>as-sahabi-1
-</pre></div>
-</div>
-<p>UUID format:</p>
+<section id="dataset-uuids">
+<h3>Dataset UUIDs<a class="headerlink" href="#dataset-uuids" title="Link to this heading">¶</a></h3>
+<p>Bare dataset names such as <code class="docutils literal notranslate"><span class="pre">as-sahabi-1</span></code> are not accepted; use the dataset URL instead.</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>--no-download-data<span class="w"> </span>00dda005-68c0-4e92-96e5-ceb68034f3ba
 </pre></div>
 </div>
@@ -149,13 +145,6 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">download_data</span><span class="o">=</span><span class="kc">False</span>
 <span class="p">)</span>
-
-<span class="c1"># Using dataset name</span>
-<span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span>
-    <span class="s1">'as-sahabi-1'</span><span class="p">,</span>
-    <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-    <span class="n">download_data</span><span class="o">=</span><span class="kc">False</span>
-<span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -179,7 +168,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <p>Download only a subset of files to stay within size constraints:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--max-download-size<span class="w"> </span>50MB<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>as-sahabi-1
+<span class="w">    </span>https://dataportal.senckenberg.de/dataset/as-sahabi-1
 </pre></div>
 </div>
 </section>
@@ -188,7 +177,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <p>Skip non-geospatial files (like documentation, scripts, etc.):</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span><span class="se">\</span>
 <span class="w">    </span>--download-skip-nogeo<span class="w"> </span><span class="se">\</span>
-<span class="w">    </span>as-sahabi-1
+<span class="w">    </span>https://dataportal.senckenberg.de/dataset/as-sahabi-1
 </pre></div>
 </div>
 <p>This will prioritize downloading:</p>
@@ -206,7 +195,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">geoextent.lib.extent</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">geoextent</span>
 
 <span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">'as-sahabi-1'</span><span class="p">,</span>
+    <span class="s1">'https://dataportal.senckenberg.de/dataset/as-sahabi-1'</span><span class="p">,</span>
     <span class="s1">'10.12761/sgn.2018.10225'</span><span class="p">,</span>
 <span class="p">]</span>
 
@@ -241,7 +230,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 
 <span class="c1"># Extract spatial and temporal extent</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span>
-    <span class="s1">'as-sahabi-1'</span><span class="p">,</span>
+    <span class="s1">'https://dataportal.senckenberg.de/dataset/as-sahabi-1'</span><span class="p">,</span>
     <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">tbox</span><span class="o">=</span><span class="kc">True</span>
 <span class="p">)</span>
@@ -289,7 +278,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Error extracting extent: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
 <span class="c1"># For multiple datasets, check individual errors</span>
-<span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'as-sahabi-1'</span><span class="p">,</span> <span class="s1">'invalid-dataset'</span><span class="p">]</span>
+<span class="n">datasets</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'https://dataportal.senckenberg.de/dataset/as-sahabi-1'</span><span class="p">,</span> <span class="s1">'https://dataportal.senckenberg.de/dataset/invalid-dataset'</span><span class="p">]</span>
 <span class="n">result</span> <span class="o">=</span> <span class="n">geoextent</span><span class="o">.</span><span class="n">from_remote</span><span class="p">(</span><span class="n">datasets</span><span class="p">,</span> <span class="n">bbox</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
 <span class="k">for</span> <span class="n">dataset_id</span><span class="p">,</span> <span class="n">dataset_result</span> <span class="ow">in</span> <span class="n">result</span><span class="p">[</span><span class="s1">'details'</span><span class="p">]</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>

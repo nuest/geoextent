@@ -46,16 +46,10 @@ JSON-LD URLs (metadata format):
 
    python -m geoextent -b --no-download-data https://dataportal.senckenberg.de/dataset/as-sahabi-1.jsonld
 
-Dataset IDs
-^^^^^^^^^^^
+Dataset UUIDs
+^^^^^^^^^^^^^
 
-Name slugs:
-
-.. code-block:: bash
-
-   python -m geoextent -b --no-download-data as-sahabi-1
-
-UUID format:
+Bare dataset names such as ``as-sahabi-1`` are not accepted; use the dataset URL instead.
 
 .. code-block:: bash
 
@@ -125,13 +119,6 @@ Extract spatial extent only from a Senckenberg dataset:
        download_data=False
    )
 
-   # Using dataset name
-   result = geoextent.from_remote(
-       'as-sahabi-1',
-       bbox=True,
-       download_data=False
-   )
-
 Why Use Metadata-Only Mode?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -157,7 +144,7 @@ Download only a subset of files to stay within size constraints:
 
    python -m geoextent -b \
        --max-download-size 50MB \
-       as-sahabi-1
+       https://dataportal.senckenberg.de/dataset/as-sahabi-1
 
 Geospatial Files Only
 ^^^^^^^^^^^^^^^^^^^^^
@@ -168,7 +155,7 @@ Skip non-geospatial files (like documentation, scripts, etc.):
 
    python -m geoextent -b \
        --download-skip-nogeo \
-       as-sahabi-1
+       https://dataportal.senckenberg.de/dataset/as-sahabi-1
 
 This will prioritize downloading:
 
@@ -188,7 +175,7 @@ Extract and merge extents from multiple Senckenberg datasets:
    import geoextent.lib.extent as geoextent
 
    datasets = [
-       'as-sahabi-1',
+       'https://dataportal.senckenberg.de/dataset/as-sahabi-1',
        '10.12761/sgn.2018.10225',
    ]
 
@@ -226,7 +213,7 @@ Basic Usage
 
    # Extract spatial and temporal extent
    result = geoextent.from_remote(
-       'as-sahabi-1',
+       'https://dataportal.senckenberg.de/dataset/as-sahabi-1',
        bbox=True,
        tbox=True
    )
@@ -276,7 +263,7 @@ Error Handling
        print(f"Error extracting extent: {e}")
 
    # For multiple datasets, check individual errors
-   datasets = ['as-sahabi-1', 'invalid-dataset']
+   datasets = ['https://dataportal.senckenberg.de/dataset/as-sahabi-1', 'https://dataportal.senckenberg.de/dataset/invalid-dataset']
    result = geoextent.from_remote(datasets, bbox=True)
 
    for dataset_id, dataset_result in result['details'].items():
