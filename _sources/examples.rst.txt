@@ -258,11 +258,17 @@ Extract extent from public GitLab repositories on gitlab.com and self-hosted ins
 
    python -m geoextent -b https://gitlab.com/eaws/eaws-regions/-/tree/master/public/outline
 
-**Self-hosted GitLab instance** (RWTH Aachen):
+**Single file** (blob URL):
 
 ::
 
-   python -m geoextent -b https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps/-/tree/main/maps/200_datasets/data
+   python -m geoextent -b https://gitlab.com/sansan.ahmadinsan/geojson-indonesia/-/blob/master/province-simplified/id-yo.min.geojson
+
+**Self-hosted GitLab instance** (GEOMAR Kiel, cruise track CSV with dates):
+
+::
+
+   python -m geoextent -b -t https://git.geomar.de/fscarscelli/swot-hunter/-/blob/main/data/M203_track.csv
 
 **Skip non-geospatial files** (recommended for repositories with many non-geospatial files):
 
@@ -270,7 +276,7 @@ Extract extent from public GitLab repositories on gitlab.com and self-hosted ins
 
    python -m geoextent -b --download-skip-nogeo https://gitlab.com/bazylizon/seismicity
 
-The GitLab provider supports nested namespace paths (``group/subgroup/project``), ``/-/tree/{ref}/{path}`` branch/subdirectory URLs, and ``.git`` suffixes. Self-hosted instances are detected via known hosts, hostname heuristic (contains "gitlab"), or API probe. Set the ``GITLAB_TOKEN`` environment variable for higher API rate limits.
+The GitLab provider supports nested namespace paths (``group/subgroup/project``), ``/-/tree/{ref}/{path}`` branch/subdirectory URLs, ``/-/blob/{ref}/{path}`` single-file URLs, and ``.git`` suffixes. Self-hosted instances are detected via known hosts, hostname heuristic (contains "gitlab"), or API probe. Set the ``GITLAB_TOKEN`` environment variable for higher API rate limits.
 
 Software Heritage Example
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -720,7 +726,7 @@ GitLab:
 GitLab (self-hosted):
 ::
 
-   python -m geoextent -b https://git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps/-/tree/main/maps/200_datasets/data
+   python -m geoextent -b -t https://git.geomar.de/fscarscelli/swot-hunter/-/blob/main/data/M203_track.csv
 
 Interactive Showcase Notebooks
 -------------------------------
