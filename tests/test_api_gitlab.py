@@ -10,7 +10,7 @@ Example repositories (one per GitLab instance where possible):
 - gitlab.com/bazylizon/seismicity: CSV with dates, Upper Silesia seismicity 2014-2018
 - gitlab.com/Weatherman_/radolan2map: GeoPackage, DWD radar network (EPSG:3035)
 - git.rwth-aachen.de/nfdi4earth/crosstopics/knowledgehub-maps: GeoPackage, NFDI4Earth
-- git.geomar.de/open-source/mca-dump: GeoPackages, German Baltic waters (GEOMAR)
+- git.geomar.de/open-source/mca-dump: GeoPackages (AGPL-3.0), German Baltic waters (GEOMAR)
 """
 
 import pytest
@@ -315,15 +315,16 @@ class TestGitLabExtraction:
         assert bbox[0] < bbox[2]  # minlat < maxlat
 
     def test_gitlab_geomar_self_hosted(self):
-        """git.geomar.de: MCA-DuMP sediment-type layer (GeoPackage, German Baltic
-        waters) — known self-hosted instance, directory URL.
+        """git.geomar.de: MCA-DuMP support layers (AGPL-3.0, two small GeoPackages).
+
+        Known self-hosted instance. The browser-style URL has a percent-encoded
+        space (``_Support%20Layers``) and the file names contain spaces.
         """
         try:
             result = geoextent.from_remote(
-                "https://git.geomar.de/open-source/mca-dump/-/tree/main/Data/Sediment",
+                "https://git.geomar.de/open-source/mca-dump/-/tree/main/Data/_Support%20Layers",
                 bbox=True,
                 tbox=False,
-                download_skip_nogeo=True,
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -331,6 +332,8 @@ class TestGitLabExtraction:
         assert result is not None
         assert result["format"] == "remote"
         assert result.get("envelope") is not None
+        # Union of both layers: Germany (47.14-55.01 N, 5.57-15.57 E) and the
+        # Baltic area of interest (53.68-55.11 N, 9.41-14.82 E)
         assert result["envelope"] == pytest.approx(
-            [53.818, 9.487, 55.114, 14.816], abs=0.01
+            [47.141, 5.571, 55.114, 15.572], abs=0.01
         )
