@@ -401,10 +401,12 @@ OSF (Open Science Framework)
 
 **Supported Identifier Formats:**
 
-- DOI: ``10.17605/OSF.IO/ABC123``
-- DOI URL: ``https://doi.org/10.17605/OSF.IO/ABC123``
-- OSF URL: ``https://osf.io/abc123/``
-- Short ID: ``abc123``
+- DOI: ``10.17605/OSF.IO/ABC12``
+- DOI URL: ``https://doi.org/10.17605/OSF.IO/ABC12``
+- OSF URL: ``https://osf.io/abc12/``
+- Short form: ``OSF.IO/abc12``
+
+A bare project ID (``abc12``) is not accepted, because any five-character word would otherwise be sent to OSF.
 
 **Example:**
 

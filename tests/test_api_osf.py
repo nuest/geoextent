@@ -78,9 +78,11 @@ class TestOSFProvider:
 
         # Comprehensive test cases covering all supported formats
         test_cases = [
-            # Direct project IDs
-            ("4xe6z", True, "4xe6z"),
-            ("5J9KP", True, "5j9kp"),  # Case insensitive
+            # Bare project IDs are not accepted: any five-character word would
+            # be sent to OSF (use https://osf.io/{id}/ or OSF.IO/{id})
+            ("4xe6z", False, None),
+            ("5J9KP", False, None),
+            ("SO255", False, None),  # a GEOMAR leg label
             # URLs
             ("https://osf.io/4xe6z", True, "4xe6z"),
             ("https://osf.io/4xe6z/", True, "4xe6z"),
@@ -128,7 +130,7 @@ class TestOSFProvider:
         osf = OSF()
         dataset = self.TEST_DATASETS["gis_dataset_shapefiles"]
 
-        osf.validate_provider(dataset["project_id"])
+        osf.validate_provider(f"https://osf.io/{dataset['project_id']}/")
 
         try:
             metadata = osf._get_metadata_via_api()
@@ -164,7 +166,7 @@ class TestOSFProvider:
         osf = OSF()
         dataset = self.TEST_DATASETS["gis_dataset_shapefiles"]
 
-        osf.validate_provider(dataset["project_id"])
+        osf.validate_provider(f"https://osf.io/{dataset['project_id']}/")
 
         with tempfile.TemporaryDirectory() as tmpdir:
             try:
@@ -588,7 +590,7 @@ class TestOSFFilteringCapabilities:
         osf = OSF()
         dataset = TestOSFProvider.TEST_DATASETS["gis_dataset_shapefiles"]
 
-        osf.validate_provider(dataset["project_id"])
+        osf.validate_provider(f"https://osf.io/{dataset['project_id']}/")
 
         try:
             file_metadata = osf._get_file_metadata_via_api()
@@ -615,7 +617,7 @@ class TestOSFFilteringCapabilities:
         osf = OSF()
         dataset = TestOSFProvider.TEST_DATASETS["gis_dataset_shapefiles"]
 
-        osf.validate_provider(dataset["project_id"])
+        osf.validate_provider(f"https://osf.io/{dataset['project_id']}/")
 
         try:
             # Get file metadata

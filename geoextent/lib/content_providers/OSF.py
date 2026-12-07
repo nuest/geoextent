@@ -95,11 +95,10 @@ class OSF(DoiProvider):
             self.project_id = url_match.group(1).lower()
             return True
 
-        # Check for direct project ID (5 character alphanumeric)
-        if re.match(r"^[A-Z0-9]{5}$", reference, re.IGNORECASE):
-            self.project_id = reference.lower()
-            return True
-
+        # A bare project ID ("4xe6z") is not accepted: any five-character word,
+        # such as a mistyped file name or another service's identifier
+        # (e.g. GEOMAR leg "SO255"), would otherwise be sent to OSF. Use
+        # https://osf.io/{id}/ or OSF.IO/{id} instead.
         return False
 
     def _get_metadata_via_api(self):
