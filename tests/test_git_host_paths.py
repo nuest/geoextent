@@ -181,3 +181,63 @@ def test_gitlab_non_404_errors_are_not_masked():
         with pytest.raises(requests.HTTPError):
             provider._list_files("g", "p", "main", "dir")
     assert req.call_count == 1
+
+
+# --- File paths from the API must stay inside the download folder -------------
+
+
+@pytest.mark.parametrize(
+    "provider_cls,reference,subpath",
+    [
+        (GitHub, "https://github.com/o/r/tree/main", None),
+        (GitLab, "https://gitlab.com/g/p/-/tree/main/dir", "dir"),
+        (Forgejo, "https://codeberg.org/o/r/tree/main", None),
+    ],
+    ids=["github", "gitlab", "forgejo"],
+)
+def test_download_skips_paths_outside_the_folder(
+    provider_cls, reference, subpath, tmp_path
+):
+    """A malicious host must not be able to write files outside ``folder``."""
+    provider = provider_cls()
+    provider.reference = reference
+    provider._api_base = "https://git.example.org/api"
+    prefix = f"{subpath}/" if subpath else ""
+    listing = [
+        {"path": f"{prefix}ok/good.geojson", "size": 1, "type": "blob"},
+        {"path": f"{prefix}../../escaped.geojson", "size": 1, "type": "blob"},
+        {"path": f"{prefix}ok/../../../escaped2.geojson", "size": 1, "type": "blob"},
+        {"path": str(tmp_path.parent / "absolute.geojson"), "size": 1, "type": "blob"},
+    ]
+    target = tmp_path / "target"
+    target.mkdir()
+    written = []
+
+    def fake_download(url, local_path):
+        written.append(local_path)
+        with open(local_path, "w") as f:
+            f.write("{}")
+
+    with (
+        mock.patch.object(provider, "_list_files", return_value=listing),
+        mock.patch.object(provider, "_download_file_optimized", fake_download),
+        mock.patch.object(provider, "_get_raw_url", return_value="https://x/y"),
+    ):
+        provider.download(str(target), show_progress=False)
+
+    assert written == [str(target / "ok" / "good.geojson")]
+    assert sorted(p.name for p in tmp_path.rglob("*.geojson")) == ["good.geojson"]
+
+
+@pytest.mark.parametrize(
+    "relative_path",
+    ["", ".", "..", "../x", "a/../../x", "/etc/passwd", "a/./../.."],
+)
+def test_local_path_inside_rejects_escaping_paths(relative_path, tmp_path):
+    assert GitHub._local_path_inside(str(tmp_path), relative_path) is None
+
+
+def test_local_path_inside_keeps_nested_paths(tmp_path):
+    assert GitHub._local_path_inside(str(tmp_path), "a/../b/c d.tif") == str(
+        tmp_path.resolve() / "b" / "c d.tif"
+    )

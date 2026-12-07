@@ -19,6 +19,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix GitHub, GitLab and Forgejo downloads writing files outside the download folder when a host lists file paths with ``..`` or absolute paths; such files are now skipped with a warning.
   - Fix remote extraction blocking for minutes to hours, or failing with an unrelated error, when a server answers with HTTP 429 (rate limit); a wait of up to 60 seconds per request is waited out, a longer one now fails immediately with a message that names the host and the wait the server asks for.
   - Fix CSV files with date-times written with a space between date and time (for example ``2024-08-16 02:54:00``) returning no temporal extent.
   - Fix GitLab URLs that point to a single file (``.../-/blob/...``), which failed with a 404.

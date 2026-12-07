@@ -57,6 +57,22 @@ class GitHostProvider(DoiProvider):
                 ) from None
             raise
 
+    @staticmethod
+    def _local_path_inside(folder, relative_path):
+        """Local path for a repository file, or None if it would leave ``folder``.
+
+        File paths come from the host's API, so a malicious or broken host
+        could send absolute paths or ``..`` components; such files must not be
+        written outside the download folder.
+        """
+        if not relative_path or os.path.isabs(relative_path):
+            return None
+        base = os.path.realpath(folder)
+        local_path = os.path.realpath(os.path.join(base, relative_path))
+        if os.path.commonpath([base, local_path]) != base or local_path == base:
+            return None
+        return local_path
+
     @property
     def supports_metadata_extraction(self):
         """Git hosts have no structured spatial metadata."""
@@ -207,7 +223,15 @@ class GitHostProvider(DoiProvider):
             if strip_prefix and relative_path.startswith(strip_prefix):
                 relative_path = relative_path[len(strip_prefix) :]
 
-            local_path = os.path.join(folder, relative_path)
+            local_path = self._local_path_inside(folder, relative_path)
+            if local_path is None:
+                self.log.warning(
+                    "Skipping %s: the path from the %s API points outside the "
+                    "download folder",
+                    file_path,
+                    self.name,
+                )
+                continue
             os.makedirs(os.path.dirname(local_path), exist_ok=True)
 
             try:
