@@ -189,7 +189,7 @@ Build documentation locally
     # Ensure documentation dependencies are installed
     pip install -e .[docs]
 
-    # Build HTML documentation
+    # Build HTML documentation (uses .venv/bin/sphinx-build when the venv exists)
     cd docs/
     make html
 
@@ -198,6 +198,22 @@ Build documentation locally
 
     # Clean build artifacts
     make clean
+
+Check documentation examples
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Code blocks tagged ``smoke-check`` in ``docs/`` and ``README.md`` are run and compared with the output block that follows them.
+The script runs Python and shell snippets with the project's ``.venv`` (or, without one, the interpreter that runs the script), so it works without activating the venv:
+
+::
+
+    .venv/bin/python scripts/check_docs_examples.py
+
+    # Include examples that need network access
+    .venv/bin/python scripts/check_docs_examples.py --include-network
+
+    # Rewrite expected outputs after an intended change
+    .venv/bin/python scripts/check_docs_examples.py --regenerate
 
 .. _Sphinx: https://www.sphinx-doc.org
 

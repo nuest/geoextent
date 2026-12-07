@@ -337,6 +337,12 @@ def _run_block(block: CodeBlock) -> tuple[int, str]:
     """
     env = os.environ.copy()
     env.setdefault("PYTHONIOENCODING", "utf-8")
+    # Shell snippets call ``python`` / ``geoextent``: resolve them from the same
+    # environment as PYTHON, not from whatever comes first on PATH.
+    bin_dir = str(Path(PYTHON).parent)
+    env["PATH"] = os.pathsep.join([bin_dir, env.get("PATH", "")])
+    if Path(PYTHON) == _VENV_PYTHON:
+        env["VIRTUAL_ENV"] = str(_VENV_PYTHON.parent.parent)
     if block.language in ("python", "python3", "py"):
         proc = subprocess.run(
             [PYTHON, "-c", block.body],

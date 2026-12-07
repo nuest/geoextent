@@ -30,7 +30,10 @@ PYTHON_VERSION="${PYTHON_VERSION:-3.12}"
 # ---------------------------------------------------------------------------
 GEOEXTENT_VERSION="${GEOEXTENT_VERSION:-}"
 if [ -z "${GEOEXTENT_VERSION}" ]; then
-    GEOEXTENT_VERSION="$(cd "${PROJECT_DIR}" && python -c 'from setuptools_scm import get_version; print(get_version())' 2>/dev/null || true)"
+    # Prefer the project's .venv (it has setuptools-scm), else python3 on PATH
+    HOST_PYTHON="${PROJECT_DIR}/.venv/bin/python"
+    [ -x "${HOST_PYTHON}" ] || HOST_PYTHON="python3"
+    GEOEXTENT_VERSION="$(cd "${PROJECT_DIR}" && "${HOST_PYTHON}" -c 'from setuptools_scm import get_version; print(get_version())' 2>/dev/null || true)"
 fi
 if [ -z "${GEOEXTENT_VERSION}" ]; then
     GEOEXTENT_VERSION="$(cd "${PROJECT_DIR}" && git describe --tags --always 2>/dev/null | sed 's/^v//' || echo "0.0.0")"
