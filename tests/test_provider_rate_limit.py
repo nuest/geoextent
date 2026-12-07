@@ -1,0 +1,276 @@
+"""Offline tests for HTTP 429 handling in the shared provider request code."""
+
+import http.server
+import threading
+import time
+from email.utils import format_datetime
+from datetime import datetime, timedelta, timezone
+from unittest import mock
+
+import pytest
+import requests
+
+import geoextent.lib.content_providers.providers as providers
+from geoextent.lib.content_providers.providers import (
+    DEFAULT_RATE_LIMIT_MAX_WAIT,
+    DoiProvider,
+    RateLimitError,
+)
+
+
+class _Provider(DoiProvider):
+    def validate_provider(self, reference):
+        return False
+
+    def download(self, *args, **kwargs):
+        pass
+
+
+def _response(status=200, headers=None, url="https://api.example.org/data"):
+    r = requests.Response()
+    r.status_code = status
+    r.url = url
+    r._content = b"{}"
+    for key, value in (headers or {}).items():
+        r.headers[key] = str(value)
+    return r
+
+
+def _provider(*responses):
+    """Provider whose session returns the given responses in order."""
+    provider = _Provider()
+    provider.session = mock.Mock()
+    provider.session.get.side_effect = list(responses)
+    return provider
+
+
+@pytest.fixture
+def sleeps():
+    """Record sleeps requested by the provider code instead of waiting."""
+    recorded = []
+    with mock.patch.object(providers.time, "sleep", recorded.append):
+        yield recorded
+
+
+def test_default_maximum_wait_is_60_seconds():
+    assert DEFAULT_RATE_LIMIT_MAX_WAIT == 60
+    assert _Provider().rate_limit_max_wait == 60
+
+
+# --- how long does the server ask us to wait? -------------------------------
+
+
+@pytest.mark.parametrize(
+    "headers,expected",
+    [
+        ({"Retry-After": "7"}, 7),
+        ({"Retry-After": "0"}, 1),  # never a busy loop
+        ({}, 60),  # no information: historical default
+        ({"Retry-After": "bogus"}, 60),
+        # gitlab.com style: reset header without a remaining header (used to crash)
+        ({"RateLimit-Reset": "{epoch+30}"}, 30),
+        ({"X-RateLimit-Reset": "{epoch+12}", "X-RateLimit-Remaining": "0"}, 12),
+        # reset given as a number of seconds
+        ({"RateLimit-Reset": "45", "RateLimit-Remaining": "0"}, 45),
+        # Retry-After wins over reset headers
+        ({"Retry-After": "5", "RateLimit-Reset": "{epoch+500}"}, 5),
+    ],
+)
+def test_wait_seconds_from_headers(headers, expected):
+    now = int(time.time())
+    headers = {
+        k: v.format(
+            **{"epoch+30": now + 30, "epoch+12": now + 12, "epoch+500": now + 500}
+        )
+        for k, v in headers.items()
+    }
+    wait = _Provider()._rate_limit_wait(_response(429, headers))
+    assert wait == pytest.approx(expected, abs=1)
+
+
+def test_wait_seconds_from_http_date():
+    when = datetime.now(timezone.utc) + timedelta(seconds=20)
+    wait = _Provider()._rate_limit_wait(
+        _response(429, {"Retry-After": format_datetime(when, usegmt=True)})
+    )
+    assert wait == pytest.approx(20, abs=2)
+
+
+def test_reset_in_the_past_waits_at_least_one_second():
+    past = int(time.time()) - 100
+    assert _Provider()._rate_limit_wait(_response(429, {"RateLimit-Reset": past})) == 1
+
+
+# --- _request ---------------------------------------------------------------
+
+
+def test_short_rate_limit_is_waited_out_and_retried(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 5}), _response(200))
+    assert provider._request("https://api.example.org/data").status_code == 200
+    assert sleeps == [5]
+    assert provider.session.get.call_count == 2
+
+
+def test_long_rate_limit_fails_immediately_with_clear_error(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 3226}))
+    with pytest.raises(RateLimitError) as exc:
+        provider._request("https://api.example.org/data")
+    assert sleeps == []
+    assert provider.session.get.call_count == 1
+    message = str(exc.value)
+    assert "api.example.org" in message
+    assert "3226" in message
+    assert "60" in message  # the limit that was exceeded
+    assert exc.value.retry_after == 3226
+
+
+def test_maximum_wait_can_be_raised_per_request(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 300}), _response(200))
+    response = provider._request("https://api.example.org/data", max_wait=600)
+    assert response.status_code == 200
+    assert sleeps == [300]
+
+
+def test_maximum_wait_can_be_lowered_per_request(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 30}))
+    with pytest.raises(RateLimitError):
+        provider._request("https://api.example.org/data", max_wait=10)
+    assert sleeps == []
+
+
+def test_maximum_wait_can_be_set_per_provider(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 30}), _response(200))
+    provider.rate_limit_max_wait = 120
+    assert provider._request("https://api.example.org/data").status_code == 200
+    assert sleeps == [30]
+
+
+def test_zero_maximum_wait_never_waits(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 1}))
+    with pytest.raises(RateLimitError):
+        provider._request("https://api.example.org/data", max_wait=0)
+    assert sleeps == []
+
+
+def test_maximum_wait_is_a_total_budget_per_request(sleeps):
+    """Three 429s of 30 s each: two are waited out (60 s), the third would exceed it."""
+    provider = _provider(*[_response(429, {"Retry-After": 30})] * 3)
+    with pytest.raises(RateLimitError):
+        provider._request("https://api.example.org/data")
+    assert sleeps == [30, 30]
+    assert provider.session.get.call_count == 3
+
+
+def test_budget_is_per_request_not_per_provider(sleeps):
+    provider = _provider(
+        _response(429, {"Retry-After": 50}),
+        _response(200),
+        _response(429, {"Retry-After": 50}),
+        _response(200),
+    )
+    assert provider._request("https://api.example.org/a").status_code == 200
+    assert provider._request("https://api.example.org/b").status_code == 200
+    assert sleeps == [50, 50]
+
+
+def test_max_wait_is_not_passed_on_to_requests(sleeps):
+    provider = _provider(_response(200))
+    provider._request("https://api.example.org/data", max_wait=5, timeout=7)
+    assert provider.session.get.call_args.kwargs == {"timeout": 7}
+
+
+def test_other_http_errors_are_raised_unchanged(sleeps):
+    provider = _provider(_response(404))
+    with pytest.raises(requests.HTTPError):
+        provider._request("https://api.example.org/data")
+    assert sleeps == []
+
+
+def test_rate_limit_error_is_a_request_exception():
+    """So `except NETWORK_SKIP_EXCEPTIONS` in network tests also covers it."""
+    assert issubclass(RateLimitError, requests.RequestException)
+    assert not issubclass(RateLimitError, requests.HTTPError)
+
+
+# --- proactive throttling (throttle=True) -----------------------------------
+
+
+def test_throttle_pauses_one_second_between_requests(sleeps):
+    provider = _provider(_response(200))
+    provider._request("https://api.example.org/data", throttle=True)
+    assert sleeps == [1]
+
+
+def test_throttle_waits_for_reset_when_quota_is_used_up_but_capped(sleeps):
+    reset = int(time.time()) + 5000
+    ok = _response(200, {"X-RateLimit-Remaining": 0, "X-RateLimit-Reset": reset})
+    provider = _provider(ok)
+    provider._request("https://api.example.org/data", throttle=True)
+    assert sleeps == [60]
+
+
+# --- the real session ---------------------------------------------------------
+
+
+def test_session_does_not_sleep_through_retry_after():
+    """urllib3 used to wait Retry-After up to 3 times (hours for gitlab.com)."""
+    hits = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            hits.append(1)
+            self.send_response(429)
+            self.send_header("Retry-After", "30")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        start = time.time()
+        response = _Provider().session.get(
+            f"http://127.0.0.1:{server.server_address[1]}/"
+        )
+        elapsed = time.time() - start
+    finally:
+        server.shutdown()
+    assert response.status_code == 429
+    assert len(hits) == 1
+    assert elapsed < 5
+
+
+# --- downloads use the same bounded wait -------------------------------------
+
+
+def _stream_response(body=b"hello", status=200, headers=None):
+    import io
+
+    r = _response(status, headers)
+    r._content = False
+    r.raw = io.BytesIO(body)
+    return r
+
+
+def test_download_waits_out_a_short_rate_limit(tmp_path, sleeps):
+    provider = _provider(
+        _stream_response(b"", 429, {"Retry-After": 4}), _stream_response(b"hello")
+    )
+    target = tmp_path / "file.bin"
+    assert (
+        provider._download_file_optimized("https://api.example.org/f", str(target)) == 5
+    )
+    assert target.read_bytes() == b"hello"
+    assert sleeps == [4]
+    assert provider.session.get.call_args.kwargs == {"stream": True}
+
+
+def test_download_fails_fast_on_a_long_rate_limit(tmp_path, sleeps):
+    provider = _provider(_stream_response(b"", 429, {"Retry-After": 3600}))
+    target = tmp_path / "file.bin"
+    with pytest.raises(RateLimitError):
+        provider._download_file_optimized("https://api.example.org/f", str(target))
+    assert sleeps == []
+    assert not target.exists()

@@ -1,9 +1,12 @@
-from requests import Session, HTTPError
+from requests import Session, HTTPError, RequestException
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 from geoextent.lib import helpfunctions as hf
 import logging
 import math
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlparse
 
 logger = logging.getLogger("geoextent")
 import time
@@ -16,6 +19,23 @@ from threading import Lock
 # session's Retry policy may retry). No read timeout is set, so large or slow
 # downloads are not cut off once connected.
 DEFAULT_CONNECT_TIMEOUT = 10
+
+# Total seconds one request may spend waiting for HTTP 429 (rate limit) answers.
+# Override per provider (``rate_limit_max_wait``) or per request (``max_wait=``).
+DEFAULT_RATE_LIMIT_MAX_WAIT = 60
+
+# Wait used when a 429 answer gives no hint about how long to wait
+_UNKNOWN_RATE_LIMIT_WAIT = 60
+
+
+class RateLimitError(RequestException):
+    """A server's rate limit asks for a longer wait than we are allowed to spend."""
+
+    def __init__(self, message, url=None, retry_after=None, max_wait=None, **kwargs):
+        super().__init__(message, **kwargs)
+        self.url = url
+        self.retry_after = retry_after
+        self.max_wait = max_wait
 
 
 class _DefaultTimeoutAdapter(HTTPAdapter):
@@ -111,6 +131,9 @@ class DoiProvider(ContentProvider):
     # the target service is unreachable.  Override in subclasses.
     doi_prefixes = ()
 
+    # Total seconds a single _request() may wait for rate limit (429) answers
+    rate_limit_max_wait = DEFAULT_RATE_LIMIT_MAX_WAIT
+
     def __init__(self):
         super().__init__()  # Initialize parent class (includes logging)
         self.session = self._create_optimized_session()
@@ -124,11 +147,15 @@ class DoiProvider(ContentProvider):
         session = Session()
 
         # Configure retry strategy
+        # 429 is handled in _request (bounded wait, clear error), not here, and
+        # Retry-After is not honoured: urllib3 would sleep for it up to three times
+        # (hours for some hosts) without any message.
         retry_strategy = Retry(
             total=3,
-            status_forcelist=[429, 500, 502, 503, 504],
+            status_forcelist=[500, 502, 503, 504],
             backoff_factor=0.5,
             raise_on_status=False,
+            respect_retry_after_header=False,
         )
 
         # Configure HTTP adapter with connection pooling
@@ -163,9 +190,7 @@ class DoiProvider(ContentProvider):
 
         try:
             # Use streaming to avoid loading entire file into memory
-            with self.session.get(url, stream=True) as response:
-                response.raise_for_status()
-
+            with self._get_with_rate_limit(url, stream=True) as response:
                 # Get file size if available
                 total_size = int(response.headers.get("content-length", 0))
 
@@ -508,7 +533,27 @@ class DoiProvider(ContentProvider):
 
         return results
 
-    def _request(self, url, throttle=False, **kwargs):
+    def _request(self, url, throttle=False, max_wait=None, **kwargs):
+        """GET ``url`` and raise for HTTP errors.
+
+        HTTP 429 answers are waited out as long as the total waiting time of this
+        call stays within ``max_wait`` seconds (default: ``rate_limit_max_wait``,
+        60). If the server asks for more, :class:`RateLimitError` is raised at once
+        instead of blocking. All other keyword arguments go to ``session.get``.
+        """
+        response = self._get_with_rate_limit(url, max_wait=max_wait, **kwargs)
+
+        if throttle:
+            budget = self.rate_limit_max_wait if max_wait is None else max_wait
+            self._throttle(response, max_wait=budget)
+
+        return response
+
+    def _get_with_rate_limit(self, url, max_wait=None, **kwargs):
+        """GET ``url`` (raising for HTTP errors), waiting out 429 within a budget."""
+        budget = self.rate_limit_max_wait if max_wait is None else max_wait
+        waited = 0
+
         while True:
             try:
                 response = self.session.get(url, **kwargs)
@@ -521,59 +566,108 @@ class DoiProvider(ContentProvider):
                 # zenodo    dict_keys(['410', '502', '404', '504'])
                 # https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status
 
-                if e.response.status_code == 429:
-                    self._throttle(e.response)
-                else:
-                    logger.debug("HTTP %s for %s", e.response.status_code, url)
+                if e.response is None or e.response.status_code != 429:
+                    status = e.response.status_code if e.response is not None else None
+                    logger.debug("HTTP %s for %s", status, url)
                     raise
 
-        if throttle:
-            self._throttle(response)
+                wait = self._rate_limit_wait(e.response)
+                if waited + wait > budget:
+                    until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
+                    host = urlparse(url).netloc or url
+                    raise RateLimitError(
+                        f"Rate limit exceeded for {host}: the server asks to wait "
+                        f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
+                        f"maximum of {budget} s per request ({waited} s already "
+                        "waited). Try again later, or allow a longer wait for this "
+                        "request with max_wait.",
+                        url=url,
+                        retry_after=wait,
+                        max_wait=budget,
+                        response=e.response,
+                    ) from e
+
+                logger.info(
+                    "Rate limited by %s, waiting %d s (%d of %d s used)...",
+                    urlparse(url).netloc,
+                    wait,
+                    waited,
+                    budget,
+                )
+                time.sleep(wait)
+                waited += wait
 
         return response
 
-    def _throttle(self, response):
-        values = [
-            (response.headers.get("x-ratelimit-remaining")),  # Zenodo
-            (response.headers.get("x-ratelimit-reset")),  # Zenodo
-            (response.headers.get("ratelimit-remaining")),  # Dryad
-            (response.headers.get("ratelimit-reset")),  # Dryad
-        ]
-        http_error = response.status_code
+    @staticmethod
+    def _seconds_until_reset(value):
+        """Seconds until a rate limit reset header, or None if it is unusable.
 
-        wait_seconds = 1
+        Hosts send either an epoch timestamp (Zenodo, GitLab) or a number of
+        seconds; values above 1e9 are taken as epoch timestamps.
+        """
+        try:
+            reset = float(value)
+        except (TypeError, ValueError):
+            return None
+        seconds = reset - time.time() if reset > 1e9 else reset
+        return max(1, math.ceil(seconds))
 
-        match values:
-            case [None, None, None, None]:
-                if http_error == 429:
-                    wait_seconds = 60
-                else:
-                    wait_seconds = 1
+    def _rate_limit_wait(self, response):
+        """Seconds a 429 answer asks us to wait (at least 1)."""
+        retry_after = response.headers.get("Retry-After")
+        if retry_after is not None:
+            try:
+                seconds = float(retry_after)
+            except ValueError:
+                try:
+                    when = parsedate_to_datetime(retry_after)
+                    if when.tzinfo is None:
+                        when = when.replace(tzinfo=timezone.utc)
+                    seconds = (when - datetime.now(timezone.utc)).total_seconds()
+                except (TypeError, ValueError):
+                    seconds = None
+            if seconds is not None:
+                return max(1, math.ceil(seconds))
 
-            case [_, _, None, None]:
-                remaining = int(values[0])
-                reset = int(values[1])
+        for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
+            seconds = self._seconds_until_reset(response.headers.get(name))
+            if seconds is not None:
+                return seconds
 
-                if remaining < 2 or http_error == 429:
-                    wait_seconds = math.ceil(reset - time.time())
+        return _UNKNOWN_RATE_LIMIT_WAIT
 
-            case [None, None, _, _]:
-                remaining = int(values[2])
-                reset = int(values[3])
+    def _throttle(self, response, max_wait=None):
+        """Pause between requests (``throttle=True``).
 
-                if remaining < 2 or http_error == 429:
-                    wait_seconds = math.ceil(reset - time.time())
+        Waits one second, or until the rate limit resets when the remaining quota
+        is nearly used up. Never longer than ``max_wait``; a request that then
+        hits the limit gets a clear error from :meth:`_request`.
+        """
+        if max_wait is None:
+            max_wait = self.rate_limit_max_wait
+        headers = response.headers
 
-            case _:
-                if http_error == 429:
-                    wait_seconds = 60
-                else:
-                    wait_seconds = 1
+        remaining = None
+        for name in ("x-ratelimit-remaining", "ratelimit-remaining"):  # Zenodo, Dryad
+            try:
+                remaining = int(headers[name])
+                break
+            except (KeyError, ValueError):
+                continue
 
-        logger.info("Rate limited, sleeping %d s...", wait_seconds)
-        time.sleep(wait_seconds)
+        wait = 1
+        if remaining is not None and remaining < 2:
+            for name in ("x-ratelimit-reset", "ratelimit-reset"):
+                seconds = self._seconds_until_reset(headers.get(name))
+                if seconds is not None:
+                    wait = seconds
+                    break
 
-        return
+        wait = min(wait, max_wait)
+        if wait > 0:
+            logger.info("Throttling, sleeping %d s...", wait)
+            time.sleep(wait)
 
     def _type_of_reference(self):
         if hf.doi_regexp.match(self.reference):
