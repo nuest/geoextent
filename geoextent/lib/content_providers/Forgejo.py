@@ -180,6 +180,9 @@ class Forgejo(GitHostProvider):
             project_path = path
 
         segments = [s for s in project_path.split("/") if s]
+        if any(s in (".", "..") for s in segments):
+            # Decoded "%2E%2E" etc.; would change which API path is requested
+            raise ValueError(f"Invalid repository path in {url}")
 
         if len(segments) >= 2:
             owner = segments[0]
@@ -209,7 +212,8 @@ class Forgejo(GitHostProvider):
 
         while True:
             url = (
-                f"{self._api_base}/repos/{owner}/{repo}/git/trees/{ref}"
+                f"{self._api_base}/repos/{owner}/{repo}/git/trees/"
+                f"{quote(ref, safe='')}"
                 f"?recursive=true&per_page={per_page}&page={page}"
             )
 
@@ -247,4 +251,7 @@ class Forgejo(GitHostProvider):
         return all_files
 
     def _get_raw_url(self, owner, repo, ref, path):
-        return f"{self._api_base}/repos/{owner}/{repo}/raw/{quote(path)}?ref={ref}"
+        return (
+            f"{self._api_base}/repos/{owner}/{repo}/raw/{quote(path)}"
+            f"?ref={quote(ref, safe='')}"
+        )

@@ -396,3 +396,87 @@ def test_datacite_lookup_gives_up_on_a_long_rate_limit(sleeps):
     with mock.patch.object(external_metadata, "_get_session", return_value=session):
         assert external_metadata.get_datacite_metadata("10.1234/abc") is None
     assert sleeps == []
+
+
+# --- header values a server could use to break the wait computation ---------
+
+
+@pytest.mark.parametrize(
+    "headers,expected",
+    [
+        ({"Retry-After": "nan"}, 60),
+        ({"Retry-After": "inf"}, 60),
+        ({"Retry-After": "-inf"}, 60),
+        ({"RateLimit-Reset": "nan"}, 60),
+        ({"X-RateLimit-Reset": "inf"}, 60),
+        # a non-finite Retry-After falls through to a usable reset header
+        ({"Retry-After": "nan", "RateLimit-Reset": "45"}, 45),
+    ],
+)
+def test_non_finite_header_values_are_ignored(headers, expected):
+    assert _Provider()._rate_limit_wait(_response(429, headers)) == expected
+
+
+@pytest.mark.parametrize("retry_after", ["1e308", "99999999999"])
+def test_absurd_wait_fails_with_rate_limit_error(retry_after, sleeps):
+    provider = _provider(_response(429, {"Retry-After": retry_after}))
+    with pytest.raises(RateLimitError) as exc:
+        provider._request("https://api.example.org/data")
+    assert sleeps == []
+    assert "api.example.org" in str(exc.value)
+
+
+def test_rate_limit_error_names_the_date_of_a_long_wait(sleeps):
+    provider = _provider(_response(429, {"Retry-After": 3 * 86400}))
+    with pytest.raises(RateLimitError) as exc:
+        provider._request("https://api.example.org/data")
+    day = (datetime.now(timezone.utc) + timedelta(days=3)).strftime("%Y-%m-%d")
+    assert f"until {day} " in str(exc.value)
+
+
+# --- failed streaming downloads give their connection back ------------------
+
+
+def test_failed_streaming_download_closes_the_response(tmp_path, sleeps):
+    failed = _stream_response(b"not found", 404)
+    provider = _provider(failed)
+    with pytest.raises(requests.HTTPError):
+        provider._download_file_optimized(
+            "https://api.example.org/f", str(tmp_path / "f.bin")
+        )
+    assert failed.raw.closed
+
+
+def test_non_streaming_error_body_stays_readable(sleeps):
+    """Callers inspect error bodies (e.g. Software Heritage token errors)."""
+    failed = _response(403)
+    failed._content = b'{"exception": "AuthenticationFailed"}'
+    provider = _provider(failed)
+    with pytest.raises(requests.HTTPError) as exc:
+        provider._request("https://api.example.org/data")
+    assert exc.value.response.json() == {"exception": "AuthenticationFailed"}
+
+
+# --- DOIs are encoded into the DataCite URL ---------------------------------
+
+
+@pytest.mark.parametrize(
+    "doi,path",
+    [
+        ("10.1234/abc", "/dois/10.1234%2Fabc"),
+        (
+            "10.1234/../../providers?query=x#y",
+            "/dois/10.1234%2F..%2F..%2Fproviders%3Fquery%3Dx%23y",
+        ),
+    ],
+)
+def test_datacite_url_encodes_the_doi(doi, path, sleeps):
+    from geoextent.lib import external_metadata
+
+    session = mock.Mock()
+    session.get.side_effect = [_datacite_ok()]
+    with mock.patch.object(external_metadata, "_get_session", return_value=session):
+        external_metadata.get_datacite_metadata(doi)
+    url = session.get.call_args.args[0]
+    assert url == "https://api.datacite.org" + path
+    assert requests.Request("GET", url).prepare().path_url == path

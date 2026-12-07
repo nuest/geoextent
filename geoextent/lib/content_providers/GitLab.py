@@ -208,6 +208,9 @@ class GitLab(GitHostProvider):
 
         # Split into namespace segments
         segments = [s for s in project_path.split("/") if s]
+        if any(s in (".", "..") for s in segments):
+            # Decoded "%2E%2E" etc.; would change which API path is requested
+            raise ValueError(f"Invalid repository path in {url}")
 
         # For GitLab: namespace can be nested (group/subgroup/.../project)
         # owner = everything except last segment, repo = last segment
@@ -247,7 +250,8 @@ class GitLab(GitHostProvider):
         while True:
             url = (
                 f"{self._api_base}/projects/{project_id}/repository/tree"
-                f"?ref={ref}&recursive=true&per_page={per_page}&page={page}"
+                f"?ref={quote(ref, safe='')}&recursive=true"
+                f"&per_page={per_page}&page={page}"
             )
             if path:
                 url += f"&path={quote_plus(path)}"
@@ -288,7 +292,7 @@ class GitLab(GitHostProvider):
         """Return the listing entry for a single file, or None if there is none."""
         url = (
             f"{self._api_base}/projects/{project_id}"
-            f"/repository/files/{quote(path, safe='')}?ref={ref}"
+            f"/repository/files/{quote(path, safe='')}?ref={quote(ref, safe='')}"
         )
         try:
             info = self._response_json(self._request(url, headers=self._api_headers))
@@ -303,5 +307,5 @@ class GitLab(GitHostProvider):
         encoded_path = quote(path, safe="")
         return (
             f"{self._api_base}/projects/{project_id}"
-            f"/repository/files/{encoded_path}/raw?ref={ref}"
+            f"/repository/files/{encoded_path}/raw?ref={quote(ref, safe='')}"
         )

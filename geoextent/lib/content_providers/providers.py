@@ -160,6 +160,8 @@ def _seconds_until_reset(value):
         reset = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(reset):  # "nan", "inf"
+        return None
     seconds = reset - time.time() if reset > 1e9 else reset
     return max(1, math.ceil(seconds))
 
@@ -178,7 +180,7 @@ def rate_limit_wait(response):
                 seconds = (when - datetime.now(timezone.utc)).total_seconds()
             except (TypeError, ValueError):
                 seconds = None
-        if seconds is not None:
+        if seconds is not None and math.isfinite(seconds):  # not "nan", "inf"
             return max(1, math.ceil(seconds))
 
     for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
@@ -187,6 +189,15 @@ def rate_limit_wait(response):
             return seconds
 
     return _UNKNOWN_RATE_LIMIT_WAIT
+
+
+def _until(wait):
+    """`` (until <UTC time>)`` for a wait in seconds, or "" if out of range."""
+    try:
+        until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
+    except (OverflowError, OSError, ValueError):
+        return ""
+    return f" (until {until:%Y-%m-%d %H:%M:%S} UTC)"
 
 
 def send_with_rate_limit(session, method, url, max_wait=None, **kwargs):
@@ -209,11 +220,10 @@ def send_with_rate_limit(session, method, url, max_wait=None, **kwargs):
         wait = rate_limit_wait(response)
         response.close()
         if waited + wait > budget:
-            until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
             host = urlparse(url).netloc or url
             raise RateLimitError(
                 f"Rate limit exceeded for {host}: the server asks to wait "
-                f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
+                f"{wait} s{_until(wait)}, more than the "
                 f"maximum of {budget} s per request ({waited} s already "
                 "waited). Try again later, or allow a longer wait for this "
                 "request with max_wait.",
@@ -674,6 +684,9 @@ class DoiProvider(ContentProvider):
         response = self._get(url, max_wait=max_wait, **kwargs)
         if not response.ok:
             logger.debug("HTTP %s for %s", response.status_code, url)
+            if kwargs.get("stream"):
+                # Nobody reads an error body; give the connection back to the pool
+                response.close()
         response.raise_for_status()
         return response
 

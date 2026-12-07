@@ -241,3 +241,56 @@ def test_local_path_inside_keeps_nested_paths(tmp_path):
     assert GitHub._local_path_inside(str(tmp_path), "a/../b/c d.tif") == str(
         tmp_path.resolve() / "b" / "c d.tif"
     )
+
+
+# --- Decoded URL parts must not change which API request is made -------------
+
+
+def test_gitlab_ref_is_encoded_in_api_urls():
+    provider = _gitlab()
+    ref = GitLab()._parse_reference(
+        "https://gitlab.com/g/p/-/tree/main%26path%3D..%23x/sub"
+    )["ref"]
+    assert ref == "main&path=..#x"
+    calls = []
+
+    def fake_request(url, **kwargs):
+        calls.append(url)
+        return _http_response("[]", "application/json")
+
+    with mock.patch.object(provider, "_request", side_effect=fake_request):
+        provider._list_files("g", "p", ref)
+    assert "?ref=main%26path%3D..%23x&recursive=true" in calls[0]
+    assert provider._get_raw_url("g", "p", ref, "a.tif").endswith(
+        "/raw?ref=main%26path%3D..%23x"
+    )
+
+
+def test_forgejo_ref_is_encoded_in_api_urls():
+    provider = _forgejo()
+    calls = []
+
+    def fake_request(url, **kwargs):
+        calls.append(url)
+        return _http_response('{"tree": []}', "application/json")
+
+    with mock.patch.object(provider, "_request", side_effect=fake_request):
+        provider._list_files("o", "r", "main?x=1")
+    assert "/git/trees/main%3Fx%3D1?recursive=true" in calls[0]
+    assert provider._get_raw_url("o", "r", "main?x=1", "a.tif").endswith(
+        "/raw/a.tif?ref=main%3Fx%3D1"
+    )
+
+
+@pytest.mark.parametrize(
+    "provider_cls,url",
+    [
+        (GitLab, "https://gitlab.com/g/%2E%2E/p"),
+        (GitLab, "https://gitlab.com/g/p/%2e%2e%2fother/-/tree/main"),
+        (Forgejo, "https://codeberg.org/%2E%2E/r"),
+        (Forgejo, "https://codeberg.org/o/./tree/main"),
+    ],
+)
+def test_dot_segments_in_repository_path_are_rejected(provider_cls, url):
+    with pytest.raises(ValueError, match="Invalid repository path"):
+        provider_cls()._parse_reference(url)

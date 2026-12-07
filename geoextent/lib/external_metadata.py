@@ -7,6 +7,7 @@ from CrossRef and DataCite registries.
 
 import logging
 import re
+from urllib.parse import quote
 
 logger = logging.getLogger("geoextent")
 
@@ -144,7 +145,9 @@ def get_datacite_metadata(doi: str) -> dict | None:
         from .content_providers.providers import send_with_rate_limit
 
         # Use DataCite REST API (public, no authentication required)
-        api_url = f"https://api.datacite.org/dois/{doi}"
+        # Encode the whole DOI ("/" too): a DOI found in a web page could
+        # otherwise add "../" segments or a query to the API URL
+        api_url = f"https://api.datacite.org/dois/{quote(doi, safe='')}"
         response = send_with_rate_limit(_get_session(), "get", api_url, timeout=10)
 
         if response.status_code != 200:
