@@ -228,7 +228,7 @@ class GitLab(GitHostProvider):
             f"{self._api_base}/projects/{project_id}",
             headers=self._api_headers,
         )
-        return resp.json()["default_branch"]
+        return self._response_json(resp)["default_branch"]
 
     def _list_files(self, owner, repo, ref, path=None):
         project_id = self._get_project_id(owner, repo)
@@ -245,7 +245,7 @@ class GitLab(GitHostProvider):
                 url += f"&path={quote_plus(path)}"
 
             resp = self._request(url, headers=self._api_headers)
-            items = resp.json()
+            items = self._response_json(resp)
 
             if not items:
                 break

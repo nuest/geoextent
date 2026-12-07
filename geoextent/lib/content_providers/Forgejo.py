@@ -196,7 +196,7 @@ class Forgejo(GitHostProvider):
             f"{self._api_base}/repos/{owner}/{repo}",
             headers=self._api_headers,
         )
-        return resp.json()["default_branch"]
+        return self._response_json(resp)["default_branch"]
 
     def _list_files(self, owner, repo, ref, path=None):
         all_files = []
@@ -210,7 +210,7 @@ class Forgejo(GitHostProvider):
             )
 
             resp = self._request(url, headers=self._api_headers)
-            data = resp.json()
+            data = self._response_json(resp)
 
             tree = data.get("tree", [])
             if not tree:

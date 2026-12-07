@@ -15,6 +15,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Report a clear error when a GitHub, GitLab or Forgejo API answers with an HTML page instead of JSON, as happens when a host protects its API with a bot check (for example ``git.rwth-aachen.de``).
   - Fix GitHub, GitLab and Forgejo repository URLs whose path contains a space (copied from a browser as ``%20``) finding no files or failing with a 404, and fix downloads of files with spaces or other special characters in their names.
   - Remote extraction no longer hangs indefinitely when a server does not accept connections; connection attempts now time out after 10 seconds.
   - Report a clear "PANGAEA is temporarily unavailable … try again later" error when PANGAEA is down, instead of a confusing combination of follow-up errors.

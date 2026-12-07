@@ -5,9 +5,13 @@ sub-path before comparing it with the (decoded) file paths returned by the host 
 and must encode file paths correctly again when building raw-download URLs.
 """
 
+from unittest import mock
+
 import pytest
+import requests
 
 from geoextent.lib.content_providers.Forgejo import Forgejo
+from geoextent.lib.content_providers.GitHostProvider import GitHostResponseError
 from geoextent.lib.content_providers.GitHub import GitHub
 from geoextent.lib.content_providers.GitLab import GitLab
 
@@ -59,3 +63,71 @@ def test_github_raw_url_encodes_path():
         "https://raw.githubusercontent.com/owner/repo/main/"
         "My%20Data/sub%20dir/a%20b%231.gpkg"
     )
+
+
+# --- Non-JSON (e.g. bot-protection) API responses ---------------------------
+
+_ANUBIS_PAGE = (
+    "<!doctype html><html><head><title>Making sure you're not a bot!</title>"
+    "</head><body>...</body></html>"
+)
+
+
+def _http_response(body, content_type, url="https://git.example.org/api/v4/x"):
+    r = requests.Response()
+    r.status_code = 200
+    r.url = url
+    r.headers["Content-Type"] = content_type
+    r._content = body.encode()
+    return r
+
+
+def _gitlab():
+    provider = GitLab()
+    provider._api_base = "https://git.example.org/api/v4"
+    return provider
+
+
+def _forgejo():
+    provider = Forgejo()
+    provider._api_base = "https://git.example.org/api/v1"
+    return provider
+
+
+@pytest.mark.parametrize(
+    "provider,call",
+    [
+        (_gitlab(), lambda p: p._list_files("g", "p", "main", "dir")),
+        (_gitlab(), lambda p: p._get_default_branch("g", "p")),
+        (_forgejo(), lambda p: p._list_files("o", "r", "main")),
+        (_forgejo(), lambda p: p._get_default_branch("o", "r")),
+        (GitHub(), lambda p: p._list_files("o", "r", "main")),
+        (GitHub(), lambda p: p._get_default_branch("o", "r")),
+    ],
+    ids=[
+        "gitlab-list",
+        "gitlab-branch",
+        "forgejo-list",
+        "forgejo-branch",
+        "github-list",
+        "github-branch",
+    ],
+)
+def test_html_instead_of_json_gives_clear_error(provider, call):
+    html = _http_response(_ANUBIS_PAGE, "text/html; charset=utf-8")
+    with mock.patch.object(provider, "_request", return_value=html):
+        with pytest.raises(GitHostResponseError) as exc:
+            call(provider)
+    message = str(exc.value)
+    assert "HTML page instead of JSON" in message
+    assert "bot" in message
+    assert "https://git.example.org/api/v4/x" in message
+
+
+def test_invalid_non_html_json_keeps_original_error():
+    provider = _gitlab()
+    garbage = _http_response("not json at all", "text/plain")
+    with mock.patch.object(provider, "_request", return_value=garbage):
+        with pytest.raises(ValueError) as exc:
+            provider._list_files("g", "p", "main")
+    assert not isinstance(exc.value, GitHostResponseError)

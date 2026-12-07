@@ -26,11 +26,36 @@ from geoextent.lib.content_providers.providers import DoiProvider
 logger = logging.getLogger("geoextent")
 
 
+class GitHostResponseError(Exception):
+    """A git host API answered with something other than the expected JSON."""
+
+
 class GitHostProvider(DoiProvider):
     """Abstract base class for git hosting platform content providers."""
 
     # Git hosts are not DOI-based
     doi_prefixes = ()
+
+    @staticmethod
+    def _response_json(resp):
+        """Parse a JSON API response, explaining HTML answers.
+
+        Some hosts put a bot check (e.g. Anubis) in front of their API; it
+        answers HTTP 200 with an HTML page that geoextent cannot pass.
+        """
+        try:
+            return resp.json()
+        except ValueError:
+            content_type = resp.headers.get("Content-Type", "").lower()
+            head = resp.text.lstrip()[:15].lower()
+            if "html" in content_type or head.startswith(("<!doctype", "<html")):
+                raise GitHostResponseError(
+                    f"{resp.url} returned an HTML page instead of JSON "
+                    f"(HTTP {resp.status_code}). The host probably protects its "
+                    "API with a bot check that geoextent cannot pass; try again "
+                    "later or use another source for this data."
+                ) from None
+            raise
 
     @property
     def supports_metadata_extraction(self):

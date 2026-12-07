@@ -99,14 +99,14 @@ class GitHub(GitHostProvider):
             f"{_GITHUB_API}/repos/{owner}/{repo}",
             headers=self._api_headers,
         )
-        return resp.json()["default_branch"]
+        return self._response_json(resp)["default_branch"]
 
     def _list_files(self, owner, repo, ref, path=None):
         resp = self._request(
             f"{_GITHUB_API}/repos/{owner}/{repo}/git/trees/{ref}?recursive=1",
             headers=self._api_headers,
         )
-        data = resp.json()
+        data = self._response_json(resp)
 
         files = [
             {"path": item["path"], "size": item.get("size", 0), "type": item["type"]}
