@@ -17,6 +17,7 @@ Unreleased
 
 - **Improvements**
 
+  - Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``osis.geomar.de`` expedition URLs, using the positions and times of the expedition's stations and deployments (:issue:`126`).
   - Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``maps.geomar.de`` expedition URLs, using the ship track and the expedition dates (:issue:`125`).
   - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
 

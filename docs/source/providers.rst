@@ -19,7 +19,7 @@ All content providers support:
 Metadata-First Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
+Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
 
 1. **Phase 1 (metadata):** If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).
 2. **Phase 2 (fallback):** If metadata didn't yield the requested extents, or if the provider doesn't support metadata, fall back to downloading and processing data files.
@@ -163,6 +163,9 @@ Quick Reference
    * - GEOMAR Maps
      - Expedition URLs
      - https://maps.geomar.de/mapgen_ds/expeditions/{leg}
+   * - GEOMAR OSIS
+     - Expedition URLs
+     - https://osis.geomar.de/app/expeditions/{id}
    * - GitHub
      - Repository URLs
      - https://github.com/{owner}/{repo}
@@ -1440,6 +1443,34 @@ Bare leg labels such as ``SO255`` are not accepted, because many of them are als
 - **Spatial extent**: from the simplified ship track; the research area polygon is used when a leg has no track
 - **Temporal extent**: from the research area's start and end dates (derived from the recorded events); when they are missing, from the expedition's departure and arrival dates
 - **Antimeridian**: geoextent does not support extents that cross the antimeridian, so a track that crosses it (e.g. SO255 near New Zealand) gives an extent that spans all longitudes
+
+GEOMAR OSIS (Ocean Science Information System)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** OSIS, the Ocean Science Information System of the GEOMAR Helmholtz Centre for Ocean Research Kiel, catalogues research expeditions (cruise legs) with their events: station work and gear deployments, each with a position and a time. This provider takes the spatial extent from the event positions and the temporal extent from the first and last event (:issue:`126`).
+
+**Website:** https://osis.geomar.de/app/
+
+**Supported Identifier Formats:**
+
+- Expedition URL: ``https://osis.geomar.de/app/expeditions/358411``
+- API URL: ``https://osis.geomar.de/api/v1/expeditions/358411`` (optionally ending in ``/events``)
+
+Bare expedition ids (``358411``) are not accepted, so that arbitrary numbers are not sent to OSIS.
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Expedition AL556 of RV Alkor in the Baltic Sea, May 2021
+   python -m geoextent -b -t https://osis.geomar.de/app/expeditions/358411
+
+**Special Notes:**
+
+- **Metadata-only provider**: OSIS has no data files to download; only open-access expeditions are available
+- **Planned expeditions** have no events yet and give no extent
+- **Antimeridian**: events on both sides of the antimeridian give an extent that spans all longitudes (see GEOMAR Maps above)
 
 GitHub
 ~~~~~~

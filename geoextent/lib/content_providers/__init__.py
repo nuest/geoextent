@@ -30,6 +30,7 @@ from . import MDIDE
 from . import GDIDE
 from . import HALODB
 from . import GEOMARMaps
+from . import OSIS
 from . import GBIF
 from . import SEANOE
 from . import GeoScienceWorld
@@ -70,6 +71,7 @@ __all__ = [
     "GDIDE",
     "HALODB",
     "GEOMARMaps",
+    "OSIS",
     "GBIF",
     "SEANOE",
     "GeoScienceWorld",
