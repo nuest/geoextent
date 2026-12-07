@@ -61,7 +61,7 @@ class TestPangaeaUnavailable:
     ):
         get = mock.Mock(return_value=_response(503), side_effect=side_effect)
         with (
-            mock.patch("requests.get", get),
+            mock.patch.object(provider.session, "get", get),
             mock.patch.object(provider, "_get_metadata") as pangaeapy_fallback,
         ):
             with pytest.raises(pangaea_module.PangaeaUnavailableError) as exc:
@@ -77,7 +77,7 @@ class TestPangaeaUnavailable:
         # pangaeapy itself failing (e.g. pangaeapy 1.1.3 raising TypeError on a
         # 503) must still end in the clear outage error from the web fallback.
         with (
-            mock.patch("requests.get", return_value=_response(503)),
+            mock.patch.object(provider.session, "get", return_value=_response(503)),
             mock.patch(
                 "pangaeapy.pandataset.PanDataSet",
                 side_effect=TypeError("cannot unpack non-iterable NoneType object"),
@@ -90,7 +90,9 @@ class TestPangaeaUnavailable:
 
     def test_client_error_keeps_existing_message(self, provider, tmp_path):
         with (
-            mock.patch("requests.get", return_value=_response(404, "Not Found")),
+            mock.patch.object(
+                provider.session, "get", return_value=_response(404, "Not Found")
+            ),
             mock.patch.object(
                 provider, "_get_metadata", side_effect=Exception("no dataset")
             ),

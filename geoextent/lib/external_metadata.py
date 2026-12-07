@@ -10,6 +10,19 @@ import re
 
 logger = logging.getLogger("geoextent")
 
+_session = None
+
+
+def _get_session():
+    """Shared HTTP session (pooling, retries, connect timeout), created on first use."""
+    global _session
+    if _session is None:
+        from .content_providers.providers import create_session
+
+        _session = create_session()
+    return _session
+
+
 # DOI pattern matching
 DOI_PATTERN = re.compile(r"10\.\d{4,}(?:\.\d+)*\/\S+")
 
@@ -128,11 +141,11 @@ def get_datacite_metadata(doi: str) -> dict | None:
         Dictionary with metadata fields or None if retrieval fails
     """
     try:
-        import requests
+        from .content_providers.providers import send_with_rate_limit
 
         # Use DataCite REST API (public, no authentication required)
         api_url = f"https://api.datacite.org/dois/{doi}"
-        response = requests.get(api_url, timeout=10)
+        response = send_with_rate_limit(_get_session(), "get", api_url, timeout=10)
 
         if response.status_code != 200:
             logger.debug(

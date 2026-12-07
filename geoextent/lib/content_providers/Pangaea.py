@@ -133,7 +133,7 @@ class Pangaea(DoiProvider):
         self.log.debug(f"Fetching web metadata from {url}")
 
         try:
-            response = requests.get(url, timeout=30)
+            response = self._get(url, timeout=30)
             response.raise_for_status()
             html_content = response.text
 
@@ -692,7 +692,7 @@ class Pangaea(DoiProvider):
             for i, url in enumerate(download_urls):
                 try:
                     # Get file info without downloading
-                    head_response = requests.head(url, timeout=30)
+                    head_response = self._head(url, timeout=30)
                     head_response.raise_for_status()
 
                     filename = self._get_filename_from_response(head_response, url)
@@ -769,7 +769,7 @@ class Pangaea(DoiProvider):
                             self.log.debug(f"Progress bar update error: {pbar_error}")
 
                     self.log.debug(f"Downloading from URL: {url}")
-                    response = requests.get(url, stream=True, timeout=300)
+                    response = self._get(url, stream=True, timeout=300)
                     response.raise_for_status()
 
                     filepath = os.path.join(target_folder, filename)

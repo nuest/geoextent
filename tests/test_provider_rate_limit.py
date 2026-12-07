@@ -214,8 +214,11 @@ def test_throttle_waits_for_reset_when_quota_is_used_up_but_capped(sleeps):
 # --- the real session ---------------------------------------------------------
 
 
-def test_session_does_not_sleep_through_retry_after():
+def test_session_does_not_sleep_through_retry_after(monkeypatch):
     """urllib3 used to wait Retry-After up to 3 times (hours for gitlab.com)."""
+    # The local test server must be reached directly, also when a proxy is set
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.setenv(name, "127.0.0.1,localhost")
     hits = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -321,10 +324,12 @@ def test_providers_make_no_direct_session_calls():
     import re
 
     folder = pathlib.Path(providers.__file__).parent
-    pattern = re.compile(r"\bsession\.(get|head|post|request)\(")
+    # GeoScienceWorld uses curl_cffi (browser impersonation), not requests
+    pattern = re.compile(r"\b(session|requests)\.(get|head|post|request)\(")
+    files = [*folder.rglob("*.py"), folder.parent / "external_metadata.py"]
     offenders = [
-        f"{path.relative_to(folder)}:{number}"
-        for path in folder.rglob("*.py")
+        f"{path.name}:{number}"
+        for path in files
         if path.name != "providers.py"
         for number, line in enumerate(path.read_text().splitlines(), 1)
         if pattern.search(line)
@@ -342,3 +347,52 @@ def test_gitlab_instance_probe_waits_out_a_short_rate_limit(sleeps):
     provider.session.get.side_effect = [_response(429, {"Retry-After": 5}), ok]
     assert provider._probe_gitlab_api("gitlab.example.org") is True
     assert sleeps == [5]
+
+
+# --- module-level helper (code without a provider object) -------------------
+
+
+def test_module_helper_waits_out_a_short_rate_limit(sleeps):
+    session = mock.Mock()
+    session.get.side_effect = [_response(429, {"Retry-After": 4}), _response(200)]
+    response = providers.send_with_rate_limit(
+        session, "get", "https://x.org/a", timeout=3
+    )
+    assert response.status_code == 200
+    assert sleeps == [4]
+    assert session.get.call_args.kwargs == {"timeout": 3}
+
+
+def test_module_helper_fails_fast_on_a_long_rate_limit(sleeps):
+    session = mock.Mock()
+    session.get.side_effect = [_response(429, {"Retry-After": 999})]
+    with pytest.raises(RateLimitError):
+        providers.send_with_rate_limit(session, "get", "https://x.org/a")
+    assert sleeps == []
+
+
+def _datacite_ok():
+    r = _response(200)
+    r._content = b'{"data": {"attributes": {"titles": [{"title": "T"}]}}}'
+    return r
+
+
+def test_datacite_lookup_waits_out_a_short_rate_limit(sleeps):
+    from geoextent.lib import external_metadata
+
+    session = mock.Mock()
+    session.get.side_effect = [_response(429, {"Retry-After": 2}), _datacite_ok()]
+    with mock.patch.object(external_metadata, "_get_session", return_value=session):
+        metadata = external_metadata.get_datacite_metadata("10.1234/abc")
+    assert metadata["title"] == "T"
+    assert sleeps == [2]
+
+
+def test_datacite_lookup_gives_up_on_a_long_rate_limit(sleeps):
+    from geoextent.lib import external_metadata
+
+    session = mock.Mock()
+    session.get.side_effect = [_response(429, {"Retry-After": 3600})]
+    with mock.patch.object(external_metadata, "_get_session", return_value=session):
+        assert external_metadata.get_datacite_metadata("10.1234/abc") is None
+    assert sleeps == []

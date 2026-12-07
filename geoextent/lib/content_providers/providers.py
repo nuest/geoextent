@@ -110,6 +110,114 @@ def find_provider(reference, content_providers):
     return None
 
 
+def create_session():
+    """A requests session with connection pooling, 5xx retries and a connect timeout."""
+    session = Session()
+
+    # 429 is handled in send_with_rate_limit (bounded wait, clear error), not
+    # here, and Retry-After is not honoured: urllib3 would sleep for it up to
+    # three times (hours for some hosts) without any message.
+    retry_strategy = Retry(
+        total=3,
+        status_forcelist=[500, 502, 503, 504],
+        backoff_factor=0.5,
+        raise_on_status=False,
+        respect_retry_after_header=False,
+    )
+    adapter = _DefaultTimeoutAdapter(
+        pool_connections=10,  # Number of connection pools
+        pool_maxsize=20,  # Maximum number of connections in pool
+        max_retries=retry_strategy,
+    )
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
+
+
+def _seconds_until_reset(value):
+    """Seconds until a rate limit reset header, or None if it is unusable.
+
+    Hosts send either an epoch timestamp (Zenodo, GitLab) or a number of
+    seconds; values above 1e9 are taken as epoch timestamps.
+    """
+    try:
+        reset = float(value)
+    except (TypeError, ValueError):
+        return None
+    seconds = reset - time.time() if reset > 1e9 else reset
+    return max(1, math.ceil(seconds))
+
+
+def rate_limit_wait(response):
+    """Seconds a 429 answer asks us to wait (at least 1)."""
+    retry_after = response.headers.get("Retry-After")
+    if retry_after is not None:
+        try:
+            seconds = float(retry_after)
+        except ValueError:
+            try:
+                when = parsedate_to_datetime(retry_after)
+                if when.tzinfo is None:
+                    when = when.replace(tzinfo=timezone.utc)
+                seconds = (when - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError):
+                seconds = None
+        if seconds is not None:
+            return max(1, math.ceil(seconds))
+
+    for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
+        seconds = _seconds_until_reset(response.headers.get(name))
+        if seconds is not None:
+            return seconds
+
+    return _UNKNOWN_RATE_LIMIT_WAIT
+
+
+def send_with_rate_limit(session, method, url, max_wait=None, **kwargs):
+    """Send a request, waiting out HTTP 429 answers within ``max_wait`` seconds.
+
+    The response is returned as it is, also for other HTTP errors, so callers
+    keep their own status handling. A 429 whose wait would exceed the budget
+    (default: ``DEFAULT_RATE_LIMIT_MAX_WAIT``) raises :class:`RateLimitError`.
+    Other keyword arguments go to ``session.<method>``.
+    """
+    budget = DEFAULT_RATE_LIMIT_MAX_WAIT if max_wait is None else max_wait
+    waited = 0
+    send = getattr(session, method)
+
+    while True:
+        response = send(url, **kwargs)
+        if response.status_code != 429:
+            return response
+
+        wait = rate_limit_wait(response)
+        response.close()
+        if waited + wait > budget:
+            until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
+            host = urlparse(url).netloc or url
+            raise RateLimitError(
+                f"Rate limit exceeded for {host}: the server asks to wait "
+                f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
+                f"maximum of {budget} s per request ({waited} s already "
+                "waited). Try again later, or allow a longer wait for this "
+                "request with max_wait.",
+                url=url,
+                retry_after=wait,
+                max_wait=budget,
+                response=response,
+            )
+
+        logger.info(
+            "Rate limited by %s, waiting %d s (%d of %d s used)...",
+            urlparse(url).netloc,
+            wait,
+            waited,
+            budget,
+        )
+        time.sleep(wait)
+        waited += wait
+
+
 class ContentProvider:
     @classmethod
     def provider_info(cls):
@@ -136,85 +244,17 @@ class ContentProvider:
         return self._send_with_rate_limit("head", url, max_wait=max_wait, **kwargs)
 
     def _send_with_rate_limit(self, method, url, max_wait=None, **kwargs):
-        """Send a request, waiting out HTTP 429 answers within ``max_wait`` seconds.
-
-        The response is returned as it is, also for other HTTP errors, so call
-        sites keep their own status handling. A 429 whose wait would exceed the
-        budget (default: ``rate_limit_max_wait``) raises :class:`RateLimitError`.
-        """
+        """Send with ``self.session``; see :func:`send_with_rate_limit`."""
         budget = self.rate_limit_max_wait if max_wait is None else max_wait
-        waited = 0
-        send = getattr(self.session, method)
+        return send_with_rate_limit(
+            self.session, method, url, max_wait=budget, **kwargs
+        )
 
-        while True:
-            response = send(url, **kwargs)
-            if response.status_code != 429:
-                return response
-
-            wait = self._rate_limit_wait(response)
-            response.close()
-            if waited + wait > budget:
-                until = datetime.fromtimestamp(time.time() + wait, timezone.utc)
-                host = urlparse(url).netloc or url
-                raise RateLimitError(
-                    f"Rate limit exceeded for {host}: the server asks to wait "
-                    f"{wait} s (until {until:%H:%M:%S} UTC), more than the "
-                    f"maximum of {budget} s per request ({waited} s already "
-                    "waited). Try again later, or allow a longer wait for this "
-                    "request with max_wait.",
-                    url=url,
-                    retry_after=wait,
-                    max_wait=budget,
-                    response=response,
-                )
-
-            logger.info(
-                "Rate limited by %s, waiting %d s (%d of %d s used)...",
-                urlparse(url).netloc,
-                wait,
-                waited,
-                budget,
-            )
-            time.sleep(wait)
-            waited += wait
-
-    @staticmethod
-    def _seconds_until_reset(value):
-        """Seconds until a rate limit reset header, or None if it is unusable.
-
-        Hosts send either an epoch timestamp (Zenodo, GitLab) or a number of
-        seconds; values above 1e9 are taken as epoch timestamps.
-        """
-        try:
-            reset = float(value)
-        except (TypeError, ValueError):
-            return None
-        seconds = reset - time.time() if reset > 1e9 else reset
-        return max(1, math.ceil(seconds))
+    _seconds_until_reset = staticmethod(_seconds_until_reset)
 
     def _rate_limit_wait(self, response):
         """Seconds a 429 answer asks us to wait (at least 1)."""
-        retry_after = response.headers.get("Retry-After")
-        if retry_after is not None:
-            try:
-                seconds = float(retry_after)
-            except ValueError:
-                try:
-                    when = parsedate_to_datetime(retry_after)
-                    if when.tzinfo is None:
-                        when = when.replace(tzinfo=timezone.utc)
-                    seconds = (when - datetime.now(timezone.utc)).total_seconds()
-                except (TypeError, ValueError):
-                    seconds = None
-            if seconds is not None:
-                return max(1, math.ceil(seconds))
-
-        for name in ("x-ratelimit-reset", "ratelimit-reset"):  # Zenodo, Dryad/GitLab
-            seconds = self._seconds_until_reset(response.headers.get(name))
-            if seconds is not None:
-                return seconds
-
-        return _UNKNOWN_RATE_LIMIT_WAIT
+        return rate_limit_wait(response)
 
 
 class DoiProvider(ContentProvider):
@@ -233,32 +273,7 @@ class DoiProvider(ContentProvider):
 
     def _create_optimized_session(self):
         """Create an optimized session with connection pooling and retry strategy"""
-        session = Session()
-
-        # Configure retry strategy
-        # 429 is handled in _request (bounded wait, clear error), not here, and
-        # Retry-After is not honoured: urllib3 would sleep for it up to three times
-        # (hours for some hosts) without any message.
-        retry_strategy = Retry(
-            total=3,
-            status_forcelist=[500, 502, 503, 504],
-            backoff_factor=0.5,
-            raise_on_status=False,
-            respect_retry_after_header=False,
-        )
-
-        # Configure HTTP adapter with connection pooling
-        adapter = _DefaultTimeoutAdapter(
-            pool_connections=10,  # Number of connection pools
-            pool_maxsize=20,  # Maximum number of connections in pool
-            max_retries=retry_strategy,
-        )
-
-        # Mount adapter for both HTTP and HTTPS
-        session.mount("http://", adapter)
-        session.mount("https://", adapter)
-
-        return session
+        return create_session()
 
     def _download_file_optimized(
         self, url, filepath, chunk_size=None, show_progress=False
