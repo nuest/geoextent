@@ -180,7 +180,11 @@ def get_all_row_elements(row_name, elements, exp_data=None):
             for x in elements:
                 try:
                     if x[indexOf] != row_name:
-                        values.append(x[indexOf].replace(" ", ""))
+                        if exp_data == "time":
+                            # keep inner spaces: "2024-08-16 02:54:00" must stay parseable
+                            values.append(x[indexOf].strip())
+                        else:
+                            values.append(x[indexOf].replace(" ", ""))
                 except IndexError as e:
                     logger.info(
                         "Row skipped,file might be corrupted. Error {}".format(e)

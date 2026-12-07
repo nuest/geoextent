@@ -699,3 +699,30 @@ class TestCSVEdgeCases:
         """Test handling of empty CSV file"""
         result = extract_bbox_only(get_test_file("csv", "empty"))
         assert_empty_result(result)
+
+
+class TestCSVSpaceSeparatedDatetime:
+    """Date-times written as ``YYYY-MM-DD HH:MM:SS`` (a space between date and time)."""
+
+    def _write(self, tmp_path, timestamps):
+        path = tmp_path / "track.csv"
+        rows = ["time,lat,lon"] + [
+            f"{t},{10 + i * 0.1},{-20 - i * 0.1}" for i, t in enumerate(timestamps)
+        ]
+        path.write_text("\n".join(rows) + "\n")
+        return str(path)
+
+    def test_space_separated_datetime_gives_tbox(self, tmp_path):
+        path = self._write(
+            tmp_path,
+            ["2024-08-16 02:54:00", "2024-08-17 11:30:00", "2024-08-20 23:59:59"],
+        )
+        result = extract_tbox_only(path)
+        assert_tbox_result(result, ["2024-08-16", "2024-08-20"])
+
+    def test_space_separated_datetime_keeps_time_of_day_in_iso8601(self, tmp_path):
+        import geoextent.lib.extent as geoextent
+
+        path = self._write(tmp_path, ["2024-08-16 02:54:00", "2024-08-16 03:10:30"])
+        result = geoextent.from_file(path, tbox=True, time_format="iso8601")
+        assert result["tbox"] == ["2024-08-16T02:54:00Z", "2024-08-16T03:10:30Z"]
