@@ -352,7 +352,7 @@ def get_arg_parser():
         "--max-download-size",
         action="store",
         default=None,
-        help="maximum download size limit (e.g. '100MB', '2GB'). Uses filesizelib for parsing.",
+        help="maximum download size limit (e.g. '100MB', '2GB'), for all files together; a download is stopped once it passes the limit, also when the repository does not report file sizes. Uses filesizelib for parsing.",
     )
 
     parser.add_argument(
@@ -766,18 +766,31 @@ def _call_from_remote_with_size_prompt(kwargs):
             raise
 
         mb = exc.estimated_size / (1024 * 1024)
-        print(
-            f"\n{exc.provider}: the download is approximately {mb:,.1f} MB "
-            f"(limit is {exc.max_size / (1024 * 1024):,.0f} MB).",
-            file=sys.stderr,
-        )
-        answer = input("Proceed with download? [y/N] ").strip().lower()
+        limit_mb = exc.max_size / (1024 * 1024)
+        if exc.size_known:
+            print(
+                f"\n{exc.provider}: the download is approximately {mb:,.1f} MB "
+                f"(limit is {limit_mb:,.0f} MB).",
+                file=sys.stderr,
+            )
+            question = "Proceed with download? [y/N] "
+        else:
+            print(
+                f"\n{exc.provider}: the download was stopped after {mb:,.1f} MB "
+                f"(limit is {limit_mb:,.0f} MB); its total size is not known.",
+                file=sys.stderr,
+            )
+            question = "Download without a size limit? [y/N] "
+        answer = input(question).strip().lower()
         if answer not in ("y", "yes"):
             logger.info("Download cancelled by user")
             return None
 
-        # Retry with an increased limit (format as bytes string for filesizelib)
-        kwargs["max_download_size"] = f"{exc.estimated_size + 1}B"
+        if exc.size_known:
+            # Retry with an increased limit (format as bytes string for filesizelib)
+            kwargs["max_download_size"] = f"{exc.estimated_size + 1}B"
+        else:
+            kwargs["max_download_size"] = None
         return extent.from_remote(**kwargs)
 
 

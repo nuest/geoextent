@@ -30,6 +30,9 @@ class DownloadSizeExceeded(Exception):
         provider: Name of the content provider
     """
 
+    # False for DownloadLimitReached: the total size was not known in advance
+    size_known = True
+
     def __init__(self, estimated_size, max_size, provider):
         self.estimated_size = estimated_size
         self.max_size = max_size
@@ -37,4 +40,24 @@ class DownloadSizeExceeded(Exception):
         super().__init__(
             f"{provider}: estimated download size {estimated_size:,} bytes "
             f"exceeds limit of {max_size:,} bytes"
+        )
+
+
+class DownloadLimitReached(DownloadSizeExceeded):
+    """Raised while downloading, once the bytes received pass the size limit.
+
+    The size check before a download can only use the sizes a repository
+    reports. This exception covers the rest: files of unknown size, and
+    sizes that turn out larger than reported. The total size is not known,
+    so ``estimated_size`` holds the bytes received when the download stopped.
+    """
+
+    size_known = False
+
+    def __init__(self, received, max_size, provider):
+        super().__init__(received, max_size, provider)
+        self.args = (
+            f"{provider}: download stopped after {received:,} bytes, over the "
+            f"limit of {max_size:,} bytes; the total size was not known in "
+            f"advance",
         )

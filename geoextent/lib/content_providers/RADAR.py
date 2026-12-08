@@ -3,6 +3,7 @@ import os
 import logging
 from urllib.parse import urlparse
 from .providers import DoiProvider
+from ..exceptions import DownloadLimitReached
 from .. import helpfunctions as hf
 
 logger = logging.getLogger("geoextent")
@@ -278,6 +279,11 @@ class RADAR(DoiProvider):
                 download_url, tar_path, show_progress=show_progress
             )
             logger.info(f"Downloaded RADAR archive to: {tar_path}")
+        except DownloadLimitReached as e:
+            # Raised again with the soft limit, otherwise skipped like an
+            # archive whose known size is over the limit
+            self._download_limit_reached(e)
+            return folder
         except Exception as e:
             logger.error(f"Error downloading RADAR archive: {e}")
             raise

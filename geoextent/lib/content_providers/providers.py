@@ -15,6 +15,8 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 
+from geoextent.lib.exceptions import DownloadLimitReached
+
 # Seconds to wait for a TCP connection before giving up (per attempt; the
 # session's Retry policy may retry).
 DEFAULT_CONNECT_TIMEOUT = 10
@@ -323,11 +325,49 @@ class DoiProvider(ContentProvider):
         """Create an optimized session with connection pooling and retry strategy"""
         return create_session()
 
+    def _check_download_budget(self):
+        """Raise DownloadLimitReached if this extraction's limit is passed."""
+        budget = getattr(self, "_download_budget", None)
+        if budget is not None:
+            budget.check()
+
+    def _count_downloaded(self, nbytes):
+        """Count received bytes against this extraction's download limit."""
+        budget = getattr(self, "_download_budget", None)
+        if budget is not None:
+            budget.add(nbytes)
+
+    def _download_limit_reached(self, exc):
+        """Handle DownloadLimitReached from a download.
+
+        With the soft limit (the CLI asks the user) the exception is raised
+        again. Otherwise downloading stops, like files skipped by the size
+        filter, and extraction goes on with the files already complete.
+        """
+        if getattr(self, "_download_size_soft_limit", False):
+            raise exc
+        budget = getattr(self, "_download_budget", None)
+        if budget is None or not budget.reported:
+            if budget is not None:
+                budget.reported = True
+            self.log.warning(
+                "%s: stopped downloading after %s bytes, over the limit of %s "
+                "bytes (--max-download-size); the size of some files was not "
+                "known in advance. Extracting from the files downloaded "
+                "completely.",
+                self.name,
+                f"{exc.estimated_size:,}",
+                f"{exc.max_size:,}",
+            )
+
     def _download_file_optimized(
         self, url, filepath, chunk_size=None, show_progress=False
     ):
         """
         Optimized file download with proper buffering and streaming.
+
+        Received bytes count against the extraction's download limit; once it
+        is passed, the partial file is removed and DownloadLimitReached raised.
 
         Args:
             url: URL to download from
@@ -339,6 +379,7 @@ class DoiProvider(ContentProvider):
             chunk_size = self.download_chunk_size
 
         self.log.debug(f"Downloading {url} to {filepath} with {chunk_size} byte chunks")
+        self._check_download_budget()
 
         try:
             # Use streaming to avoid loading entire file into memory
@@ -352,6 +393,7 @@ class DoiProvider(ContentProvider):
                         if chunk:  # Filter out keep-alive chunks
                             f.write(chunk)
                             downloaded += len(chunk)
+                            self._count_downloaded(len(chunk))
 
                             if show_progress and total_size > 0:
                                 progress = (downloaded / total_size) * 100
@@ -361,7 +403,8 @@ class DoiProvider(ContentProvider):
                 return downloaded
 
         except Exception as e:
-            self.log.error(f"Failed to download {url}: {e}")
+            if not isinstance(e, DownloadLimitReached):
+                self.log.error(f"Failed to download {url}: {e}")
             # Clean up partial file
             if os.path.exists(filepath):
                 os.remove(filepath)
@@ -678,14 +721,27 @@ class DoiProvider(ContentProvider):
         else:
             results = self.parallel_manager.download_files_parallel(download_tasks)
 
+        # Files stopped by the download limit are not failures
+        stopped = [
+            r for r in results if isinstance(r.get("exception"), DownloadLimitReached)
+        ]
+        if stopped:
+            self._download_limit_reached(stopped[0]["exception"])
+
         # Log results
         successful = sum(1 for r in results if r["success"])
-        failed = len(results) - successful
+        failed = len(results) - successful - len(stopped)
 
         self.log.info(f"Downloaded {successful} files successfully, {failed} failed")
+        if stopped:
+            self.log.info(
+                f"Not downloaded because of the size limit: {len(stopped)} files"
+            )
 
         if failed > 0:
-            failed_files = [r["task"][1] for r in results if not r["success"]]
+            failed_files = [
+                r["task"][1] for r in results if not r["success"] and r not in stopped
+            ]
             self.log.warning(
                 f"Failed downloads: {[os.path.basename(f) for f in failed_files]}"
             )
@@ -781,6 +837,37 @@ class DoiProvider(ContentProvider):
             return self.reference
 
 
+class DownloadBudget:
+    """Count the bytes one extraction downloads against ``max_download_size``.
+
+    The size filter before a download only knows the sizes a repository
+    reports, and lets files of unknown size through uncounted. The budget
+    counts the bytes as they arrive, so downloads stop once the total passes
+    the limit. It is shared by parallel downloads, hence the lock.
+    """
+
+    def __init__(self, max_bytes, provider):
+        self.max_bytes = max_bytes
+        self.provider = provider
+        self.received = 0
+        self.exceeded = False
+        self.reported = False
+        self._lock = Lock()
+
+    def check(self):
+        """Raise DownloadLimitReached if the limit has been passed."""
+        if self.exceeded:
+            raise DownloadLimitReached(self.received, self.max_bytes, self.provider)
+
+    def add(self, nbytes):
+        """Count ``nbytes`` received; raise once the total passes the limit."""
+        with self._lock:
+            self.received += nbytes
+            if self.received > self.max_bytes:
+                self.exceeded = True
+        self.check()
+
+
 class ParallelDownloadManager:
     """Manager for parallel file downloads with progress tracking and error handling."""
 
@@ -833,6 +920,7 @@ class ParallelDownloadManager:
                             "success": False,
                             "bytes_downloaded": 0,
                             "error": str(e),
+                            "exception": e,
                         }
                     )
 
@@ -862,6 +950,7 @@ class ParallelDownloadManager:
                     "success": False,
                     "bytes_downloaded": 0,
                     "error": str(e),
+                    "exception": e,
                 }
 
             results.append(download_result)

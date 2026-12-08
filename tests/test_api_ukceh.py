@@ -470,3 +470,39 @@ class TestUkcehDataPackageSizeLimit:
         provider._download_size_soft_limit = True
         provider.download(str(tmp_path), max_size_bytes=1)
         assert downloads == ["https://data-package.example.org/x.zip"]
+
+    @staticmethod
+    def _stopped_download(monkeypatch, provider):
+        from geoextent.lib.exceptions import DownloadLimitReached
+
+        def stop(url, path, **kwargs):
+            raise DownloadLimitReached(2, 1, provider.name)
+
+        monkeypatch.setattr(provider, "_download_file_optimized", stop)
+        fallbacks = []
+        monkeypatch.setattr(
+            provider,
+            "_create_metadata_geojson",
+            lambda folder, metadata: fallbacks.append(folder),
+        )
+        return fallbacks
+
+    def test_unknown_size_over_soft_limit_raises_while_downloading(
+        self, tmp_path, monkeypatch
+    ):
+        from geoextent.lib.exceptions import DownloadSizeExceeded
+
+        provider, _ = self._provider(monkeypatch, content_length=None)
+        provider._download_size_soft_limit = True
+        fallbacks = self._stopped_download(monkeypatch, provider)
+        with pytest.raises(DownloadSizeExceeded):
+            provider.download(str(tmp_path), max_size_bytes=1)
+        assert fallbacks == []
+
+    def test_unknown_size_over_limit_falls_back_to_metadata(
+        self, tmp_path, monkeypatch
+    ):
+        provider, _ = self._provider(monkeypatch, content_length=None)
+        fallbacks = self._stopped_download(monkeypatch, provider)
+        provider.download(str(tmp_path), max_size_bytes=1)
+        assert fallbacks == [str(tmp_path)]

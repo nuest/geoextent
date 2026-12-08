@@ -23,6 +23,7 @@ import re
 from bs4 import BeautifulSoup
 
 from .providers import DoiProvider
+from ..exceptions import DownloadLimitReached
 from .. import helpfunctions as hf
 
 logger = logging.getLogger("geoextent")
@@ -597,6 +598,11 @@ class UKCEH(DoiProvider):
                 logger.info(
                     "Downloaded data-package ZIP for UKCEH record %s", self.record_id
                 )
+                return
+            except DownloadLimitReached as e:
+                # Raised again with the soft limit, otherwise metadata only
+                self._download_limit_reached(e)
+                self._create_metadata_geojson(folder, metadata)
                 return
             except Exception:
                 logger.warning(

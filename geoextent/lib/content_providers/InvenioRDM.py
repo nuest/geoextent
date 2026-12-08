@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 from requests import HTTPError
 
 from .providers import DoiProvider
+from ..exceptions import DownloadLimitReached
 from .. import helpfunctions as hf
 
 logger = logging.getLogger("geoextent")
@@ -339,6 +340,7 @@ class InvenioRDM(DoiProvider):
         self.log.debug(
             "Downloading {} to {} with {} byte chunks".format(url, filepath, chunk_size)
         )
+        self._check_download_budget()
 
         try:
             resp = self._get(url, stream=True)
@@ -377,12 +379,14 @@ class InvenioRDM(DoiProvider):
                     if chunk:
                         f.write(chunk)
                         downloaded += len(chunk)
+                        self._count_downloaded(len(chunk))
 
             self.log.debug("Download completed: {} bytes".format(downloaded))
             return downloaded
 
         except Exception as e:
-            self.log.error("Failed to download {}: {}".format(url, e))
+            if not isinstance(e, DownloadLimitReached):
+                self.log.error("Failed to download {}: {}".format(url, e))
             if os.path.exists(filepath):
                 os.remove(filepath)
             raise

@@ -428,6 +428,10 @@ class GBIF(DoiProvider):
             self._download_file_optimized(
                 dwca_url, zip_path, show_progress=show_progress
             )
+        except DownloadSizeExceeded:
+            # The archive's size was unknown and the download passed the
+            # limit; raised as for a known size above
+            raise
         except Exception as e:
             logger.warning(
                 "DwC-A download failed for GBIF dataset %s: %s. "

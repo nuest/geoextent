@@ -22,6 +22,7 @@ from abc import abstractmethod
 
 from geoextent.lib import helpfunctions as hf
 from geoextent.lib.content_providers.providers import DoiProvider
+from geoextent.lib.exceptions import DownloadLimitReached
 
 logger = logging.getLogger("geoextent")
 
@@ -298,6 +299,9 @@ class GitHostProvider(DoiProvider):
             try:
                 self._download_file_optimized(url, local_path)
                 downloaded_count += 1
+            except DownloadLimitReached as e:
+                self._download_limit_reached(e)
+                break
             except Exception as e:
                 self.log.warning("Failed to download %s: %s", file_path, e)
 

@@ -1729,6 +1729,16 @@ def _process_remote_download(
     # Set soft limit flag on provider so it can raise DownloadSizeExceeded
     repository._download_size_soft_limit = download_size_soft_limit
 
+    # Count the bytes actually downloaded against the limit, which also covers
+    # files whose size the repository does not report
+    from .content_providers.providers import DownloadBudget
+
+    repository._download_budget = (
+        DownloadBudget(max_size_bytes, repository.name)
+        if max_size_bytes is not None
+        else None
+    )
+
     # Warn when size limit is set but provider is metadata-only (no data download)
     if (
         max_size_bytes is not None

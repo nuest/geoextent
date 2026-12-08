@@ -24,3 +24,4 @@
 
 - Create sessions with ``create_session()`` from ``providers.py``, never with ``requests.Session()``: it adds the 5xx retries and the default timeouts (connect 10 s, read 120 s; the read timeout bounds silence between data, not the total download time).
 - Make requests through ``self._get`` / ``self._head`` / ``self._request`` so HTTP 429 handling applies; pass an explicit ``timeout=`` only when an API is known to need longer.
+- Download files with ``_download_file_optimized`` or ``_download_files_batch``: they count the bytes received against ``--max-download-size`` (``DownloadBudget``), which also covers files of unknown size. A provider with its own streaming loop calls ``self._count_downloaded(len(chunk))`` per chunk, and passes ``DownloadLimitReached`` to ``self._download_limit_reached(e)`` instead of a broad ``except``.
