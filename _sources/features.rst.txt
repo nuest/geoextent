@@ -668,6 +668,8 @@ Example: With files of sizes [10MB, 15MB, 8MB, 12MB] and 20MB limit:
 
 Shapefile components are kept together as a single unit. If a shapefile's total size (.shp + .shx + .dbf + .prj) fits within remaining space, all components are selected together. Otherwise, all are skipped together.
 
+Some repositories do not report file sizes, for example when they build a ZIP archive on request. Such files cannot be selected by size in advance, so geoextent also counts the bytes as they arrive: once the total passes the limit, the download stops and the incomplete file is removed. The extent is then extracted from the files that were downloaded completely; on the command line, geoextent instead asks whether to download without a size limit.
+
 Advanced Examples
 ^^^^^^^^^^^^^^^^^
 

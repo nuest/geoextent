@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Examples &#8212; geoextent 0.13.1.dev48+g1e74ecedf documentation</title>
+    <title>Examples &#8212; geoextent 0.13.1.dev60+gc5a78c500 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=639f9331"></script>
+    <script src="_static/documentation_options.js?v=0c54beb3"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -188,8 +188,8 @@
 <h3>CKAN Example<a class="headerlink" href="#ckan-example" title="Link to this heading">¶</a></h3>
 <p>Extract extent from any CKAN open data portal. The generic CKAN provider works with all CKAN instances.</p>
 <p><strong>Metadata-only extraction</strong> (fast, no file downloads):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># GeoKur TU Dresden — global cropland extent with temporal range</span>
-<span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">download</span><span class="o">-</span><span class="n">data</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">geokur</span><span class="o">-</span><span class="n">dmp</span><span class="o">.</span><span class="n">geo</span><span class="o">.</span><span class="n">tu</span><span class="o">-</span><span class="n">dresden</span><span class="o">.</span><span class="n">de</span><span class="o">/</span><span class="n">dataset</span><span class="o">/</span><span class="n">cropland</span><span class="o">-</span><span class="n">extent</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Ireland — harbour seal survey area with temporal range</span>
+<span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">download</span><span class="o">-</span><span class="n">data</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">data</span><span class="o">.</span><span class="n">gov</span><span class="o">.</span><span class="n">ie</span><span class="o">/</span><span class="n">dataset</span><span class="o">/</span><span class="n">harbour</span><span class="o">-</span><span class="n">seal</span><span class="o">-</span><span class="n">moult</span><span class="o">-</span><span class="n">thermal</span><span class="o">-</span><span class="n">imaging</span><span class="o">-</span><span class="n">aerial</span><span class="o">-</span><span class="n">survey</span><span class="o">-</span><span class="mi">2024</span>
 
 <span class="c1"># German GovData — Rhine surface water sampling dataset</span>
 <span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">download</span><span class="o">-</span><span class="n">data</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">ckan</span><span class="o">.</span><span class="n">govdata</span><span class="o">.</span><span class="n">de</span><span class="o">/</span><span class="n">dataset</span><span class="o">/</span><span class="n">a</span><span class="o">-</span><span class="n">spatially</span><span class="o">-</span><span class="n">distributed</span><span class="o">-</span><span class="n">sampling</span><span class="o">-</span><span class="n">of</span><span class="o">-</span><span class="n">rhine</span><span class="o">-</span><span class="n">surface</span><span class="o">-</span><span class="n">water</span><span class="o">-</span><span class="k">for</span><span class="o">-</span><span class="n">non</span><span class="o">-</span><span class="n">target</span><span class="o">-</span><span class="n">screening</span>

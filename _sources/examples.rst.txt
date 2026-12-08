@@ -192,8 +192,8 @@ Extract extent from any CKAN open data portal. The generic CKAN provider works w
 
 ::
 
-   # GeoKur TU Dresden — global cropland extent with temporal range
-   python -m geoextent -b -t --no-download-data https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent
+   # Ireland — harbour seal survey area with temporal range
+   python -m geoextent -b -t --no-download-data https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024
 
    # German GovData — Rhine surface water sampling dataset
    python -m geoextent -b -t --no-download-data https://ckan.govdata.de/dataset/a-spatially-distributed-sampling-of-rhine-surface-water-for-non-target-screening
