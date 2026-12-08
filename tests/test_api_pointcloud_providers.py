@@ -44,22 +44,25 @@ class TestZenodoPointCloud:
         assert 45.0 < bbox[0] < 46.5  # latitude range
         assert 11.0 < bbox[1] < 12.0  # longitude range
 
-    def test_zenodo_laz_epsg5514_iphone(self):
-        """Zenodo record 15421291: iPhone LiDAR point cloud (LAZ, EPSG:5514).
+    def test_zenodo_laz_wkt_compound_crs(self):
+        """Zenodo record 13367159: GRASS GIS course data (LAZ 1.4, WKT CRS).
 
-        DOI: 10.5281/zenodo.15421291
-        File: iPhone.laz (~11 MB)
-        CRS: EPSG:5514 (S-JTSK / Krovak East North)
-        Expected: Czech Republic area
+        DOI: 10.5281/zenodo.13367159
+        File: points2.laz (~19 MB)
+        CRS: WKT compound CRS NAD83(2011) / UTM zone 13N + NAVD88 height,
+        which has no single EPSG code
+        Expected: New Mexico (~36.08N, 108.0W)
         """
         try:
-            # The record also holds LAZ files of several GB; the two
-            # smallest files are GroundTruth.xlsx and iPhone.laz
+            # The record also holds points2_clean.laz (~19 MB) and a
+            # notebook (~12 MB); skipping the notebook, the smallest files
+            # up to 20 MB include points2.laz but not points2_clean.laz
             result = geoextent.from_remote(
-                "10.5281/zenodo.15421291",
+                "10.5281/zenodo.13367159",
                 bbox=True,
-                max_download_size="15MB",
+                max_download_size="20MB",
                 max_download_method="smallest",
+                download_skip_nogeo=True,
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -68,9 +71,8 @@ class TestZenodoPointCloud:
         assert "envelope" in result
         bbox = result["envelope"]
         assert bbox is not None
-        # Czech Republic is roughly at 49-51N, 12-19E
-        assert 48.0 < bbox[0] < 52.0  # latitude range
-        assert 11.0 < bbox[1] < 20.0  # longitude range
+        assert 35.5 < bbox[0] < 36.5  # latitude range
+        assert -108.5 < bbox[1] < -107.5  # longitude range
 
     def test_zenodo_ply_not_handled(self):
         """Zenodo record 10122133: PLY point cloud (NOT handled by Phase 1).
@@ -103,21 +105,20 @@ class TestZenodoPointCloud:
 class TestFigsharePointCloud:
     """Test point cloud extraction from Figshare datasets"""
 
-    @pytest.mark.large_download
-    def test_figshare_las_santorini(self):
-        """Figshare record 1138736: Santorini LiDAR point cloud (LAS, ~35 MB).
+    def test_figshare_las_florida_keys(self):
+        """Figshare record 12597404: bathymetric LiDAR sample (LAS 1.2).
 
-        DOI: 10.6084/m9.figshare.1138736
-        File: LDR-...-12.LAS
-        Expected: Santorini area (~36.4N, 25.4E)
+        DOI: 10.6084/m9.figshare.12597404
+        File: MarGeod_Sample_lasfile_clipped.las (~6.4 MB)
+        CRS: EPSG:26917 (NAD83 / UTM zone 17N) via GeoTIFF keys
+        Expected: Florida Keys (~24.48N, 81.69W)
         """
         try:
-            # The record holds twelve LAS files (about 1 GB); -12 is the
-            # smallest
+            # The record also holds a flight path CSV (~12 MB)
             result = geoextent.from_remote(
-                "10.6084/m9.figshare.1138736",
+                "10.6084/m9.figshare.12597404",
                 bbox=True,
-                max_download_size="40MB",
+                max_download_size="7MB",
                 max_download_method="smallest",
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
@@ -127,9 +128,8 @@ class TestFigsharePointCloud:
         assert "envelope" in result
         bbox = result["envelope"]
         assert bbox is not None
-        # Santorini is roughly at 36.4N, 25.4E
-        assert 35.0 < bbox[0] < 38.0  # latitude range
-        assert 24.0 < bbox[1] < 27.0  # longitude range
+        assert 24.0 < bbox[0] < 25.0  # latitude range
+        assert -82.0 < bbox[1] < -81.0  # longitude range
 
 
 class TestDryadPointCloud:
