@@ -256,7 +256,7 @@ class TestOSFProvider:
         osf = OSF()
 
         # Test with non-existent project
-        osf.validate_provider("zzzzz")  # Likely non-existent
+        assert osf.validate_provider("https://osf.io/zzzzz/")  # Likely non-existent
 
         try:
             metadata = osf._get_metadata_via_api()
