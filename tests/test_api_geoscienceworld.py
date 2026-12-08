@@ -316,12 +316,15 @@ class TestGeoScienceWorldProvider:
         assert result is not None
         assert result.get("convex_hull") is True
 
-        bbox = result.get("envelope")
-        assert bbox is not None, "Expected bbox from merged coordinates"
-        # In convex hull mode, bbox is a GeoJSON Polygon dict
-        assert isinstance(bbox, dict), f"Expected dict, got {type(bbox)}"
-        assert bbox.get("type") == "Polygon"
-        coords = bbox["coordinates"][0]
+        envelope = result.get("envelope")
+        assert (
+            isinstance(envelope, list) and len(envelope) == 4
+        ), "Expected bbox from merged coordinates"
+        # In convex hull mode, the hull is the GeoJSON Polygon in "geometry"
+        hull = result.get("geometry")
+        assert isinstance(hull, dict), f"Expected hull geometry dict, got {type(hull)}"
+        assert hull.get("type") == "Polygon"
+        coords = hull["coordinates"][0]
         # Two non-overlapping polygons should produce >4 unique vertices
         unique_coords = set(tuple(c) for c in coords[:-1])
         assert len(unique_coords) > 4, (

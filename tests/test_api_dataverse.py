@@ -682,7 +682,7 @@ class TestDataverseProvider:
         try:
             # Test the from_remote function directly
             result = extent.from_remote(
-                repository_identifier=test_doi,
+                remote_identifier=test_doi,
                 bbox=True,
                 tbox=False,  # Focus on spatial extent for this test
                 details=True,
@@ -745,7 +745,7 @@ class TestDataverseProvider:
 
             # Test Python API
             api_result = extent.from_remote(
-                repository_identifier=test_doi,
+                remote_identifier=test_doi,
                 bbox=True,
                 tbox=False,
                 details=True,

@@ -25,13 +25,11 @@ class TestMultipleRepositories:
             if "918707" in repo_id:
                 return {
                     "format": "remote",
-                    "crs": "4326",
-                    "bbox": [76.5, -21.5, 76.5, -21.5],
+                    "envelope": [76.5, -21.5, 76.5, -21.5],
                     "details": {
                         "pangaea_918707.geojson": {
                             "format": "geojson",
-                            "bbox": [76.5, -21.5, 76.5, -21.5],
-                            "crs": "4326",
+                            "envelope": [76.5, -21.5, 76.5, -21.5],
                         }
                     },
                 }
@@ -85,8 +83,7 @@ class TestMultipleRepositories:
             def mock_from_remote(repo_id, **kwargs):
                 return {
                     "format": "remote",
-                    "crs": "4326",
-                    "bbox": [76.5, -21.5, 76.5, -21.5],
+                    "envelope": [76.5, -21.5, 76.5, -21.5],
                     "details": {},
                 }
 
@@ -233,8 +230,7 @@ class TestMultipleRepositories:
             def mock_from_remote(repo_id, **kwargs):
                 return {
                     "format": "remote",
-                    "crs": "4326",
-                    "bbox": [76.5, -21.5, 76.5, -21.5],
+                    "envelope": [76.5, -21.5, 76.5, -21.5],
                     "details": {},
                 }
 

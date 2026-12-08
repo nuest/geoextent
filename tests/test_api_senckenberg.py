@@ -82,7 +82,7 @@ class TestSenckenbergProvider:
         test_cases = [
             (dataset["url"], True, "Direct dataset URL"),
             (dataset["jsonld_url"], True, "JSON-LD URL"),
-            (dataset["dataset_id"], True, "Dataset ID (name slug)"),
+            (dataset["dataset_id"], False, "Bare dataset name (not accepted)"),
             (
                 self.TEST_DATASETS["grazer_model"]["dataset_id"],
                 True,
@@ -159,15 +159,11 @@ class TestSenckenbergProvider:
         assert "url" in zip_file, "File should have download URL"
         assert zip_file["url"].startswith("https://"), "Download URL should be HTTPS"
 
-    @pytest.mark.parametrize("reference_type", ["url", "dataset_id"])
+    @pytest.mark.parametrize("reference_type", ["url", "jsonld_url"])
     def test_senckenberg_extraction_different_references(self, reference_type):
         """Test extraction works with different reference formats"""
         dataset = self.TEST_DATASETS["as_sahabi"]
-
-        if reference_type == "url":
-            reference = dataset["url"]
-        else:
-            reference = dataset["dataset_id"]
+        reference = dataset[reference_type]
 
         # Extract spatial extent
         result = geoextent.from_remote(reference, bbox=True, tbox=False)
@@ -203,7 +199,7 @@ class TestSenckenbergProvider:
 
         # Test with adequate size limit
         result = geoextent.from_remote(
-            dataset["dataset_id"],
+            dataset["url"],
             bbox=True,
             max_download_size="1MB",  # Should be enough for the small ZIP
         )
@@ -216,7 +212,7 @@ class TestSenckenbergProvider:
 
         # Test with geospatial filtering (should include ZIP files but skip R and CSV)
         result = geoextent.from_remote(
-            dataset["dataset_id"],
+            dataset["url"],
             bbox=True,
             download_skip_nogeo=True,
         )
@@ -229,7 +225,7 @@ class TestSenckenbergProvider:
 
         # Test metadata-only mode (should not download files)
         result = geoextent.from_remote(
-            dataset["dataset_id"],
+            dataset["url"],
             bbox=True,
             download_data=False,
         )
@@ -258,7 +254,7 @@ class TestSenckenbergProvider:
 
         # Full extraction test
         result = geoextent.from_remote(
-            dataset["dataset_id"],
+            dataset["url"],
             bbox=True,
             tbox=True,
         )
@@ -333,7 +329,7 @@ class TestSenckenbergProvider:
     def test_senckenberg_multiple_datasets(self):
         """Test extraction from multiple Senckenberg datasets"""
         dataset_ids = [
-            self.TEST_DATASETS["as_sahabi"]["dataset_id"],
+            self.TEST_DATASETS["as_sahabi"]["url"],
             self.TEST_DATASETS["grazer_model"]["dataset_id"],
         ]
 

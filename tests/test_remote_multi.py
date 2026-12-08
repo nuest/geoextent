@@ -5,6 +5,7 @@ Tests for bulk remote extraction functionality
 import unittest
 from unittest.mock import patch, MagicMock
 from geoextent.lib import extent
+from geoextent.lib.geospatial_extent import make_extent
 
 
 class TestMultiRemoteExtraction(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestMultiRemoteExtraction(unittest.TestCase):
         """Test that from_remote accepts both string and list inputs"""
         # String input should not raise ValueError
         with patch("geoextent.lib.extent._extract_from_remote") as mock_extract:
-            mock_extract.return_value = {"bbox": [1, 2, 3, 4], "crs": "4326"}
+            mock_extract.return_value = make_extent(envelope=[1, 2, 3, 4])
 
             # This should work without raising
             result = extent.from_remote("10.5281/zenodo.123", bbox=True)
@@ -35,8 +36,8 @@ class TestMultiRemoteExtraction(unittest.TestCase):
         """Test that from_remote processes multiple remote identifiers"""
         # Mock successful responses
         mock_extract.side_effect = [
-            {"bbox": [5.0, 50.0, 6.0, 51.0], "crs": "4326"},
-            {"bbox": [7.0, 52.0, 8.0, 53.0], "crs": "4326"},
+            make_extent(envelope=[5.0, 50.0, 6.0, 51.0]),
+            make_extent(envelope=[7.0, 52.0, 8.0, 53.0]),
         ]
 
         identifiers = ["10.5281/zenodo.123", "10.25532/OPARA-456"]
@@ -64,9 +65,9 @@ class TestMultiRemoteExtraction(unittest.TestCase):
         """Test that from_remote handles individual failures"""
         # Mock with first succeeds, second fails, third succeeds
         mock_extract.side_effect = [
-            {"bbox": [5.0, 50.0, 6.0, 51.0], "crs": "4326"},
+            make_extent(envelope=[5.0, 50.0, 6.0, 51.0]),
             Exception("Provider not found"),
-            {"bbox": [7.0, 52.0, 8.0, 53.0], "crs": "4326"},
+            make_extent(envelope=[7.0, 52.0, 8.0, 53.0]),
         ]
 
         identifiers = ["10.5281/zenodo.123", "invalid-doi", "10.25532/OPARA-789"]
@@ -85,8 +86,6 @@ class TestMultiRemoteExtraction(unittest.TestCase):
     @patch("geoextent.lib.helpfunctions.bbox_merge")
     def test_from_remote_merges_bboxes(self, mock_bbox_merge, mock_extract):
         """Test that from_remote merges bounding boxes correctly"""
-        from geoextent.lib.geospatial_extent import make_extent
-
         mock_extract.side_effect = [
             make_extent(envelope=[5.0, 50.0, 6.0, 51.0]),
             make_extent(envelope=[7.0, 52.0, 8.0, 53.0]),
@@ -144,7 +143,7 @@ class TestMultiRemoteExtraction(unittest.TestCase):
 
         # Verify parameters were passed to _extract_from_remote
         call_kwargs = mock_extract.call_args[1]
-        self.assertTrue(call_kwargs["envelope"])
+        self.assertTrue(call_kwargs["bbox"])
         self.assertTrue(call_kwargs["tbox"])
         self.assertTrue(call_kwargs["convex_hull"])
         self.assertTrue(call_kwargs["details"])

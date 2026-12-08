@@ -5,6 +5,7 @@ Tests to verify from_remote works correctly with single string inputs
 import unittest
 from unittest.mock import patch, MagicMock
 from geoextent.lib import extent
+from geoextent.lib.geospatial_extent import make_extent
 
 
 class TestFromRemoteWrapper(unittest.TestCase):
@@ -14,20 +15,21 @@ class TestFromRemoteWrapper(unittest.TestCase):
     def test_from_remote_processes_single_identifier(self, mock_extract):
         """Test that from_remote handles single string identifier correctly"""
         # Mock _extract_from_remote to return extent data
-        mock_extract.return_value = {
-            "bbox": [5.0, 50.0, 6.0, 51.0],
-            "crs": "4326",
-            "tbox": ["2020-01-01", "2020-12-31"],
-        }
+        mock_extract.return_value = make_extent(
+            envelope=[5.0, 50.0, 6.0, 51.0],
+            tbox=["2020-01-01", "2020-12-31"],
+        )
 
         # Call from_remote with a single identifier
         result = extent.from_remote("10.5281/zenodo.4593540", bbox=True, tbox=True)
 
         # Verify it returns the expected format
-        self.assertIn("bbox", result)
+        self.assertIn("envelope", result)
         self.assertIn("tbox", result)
         self.assertEqual(result["format"], "remote")  # Should preserve 'remote' format
-        self.assertEqual(result["envelope"], [5.0, 50.0, 6.0, 51.0])
+        # Internal [minlon, minlat, maxlon, maxlat] comes out in native
+        # EPSG:4326 order [minlat, minlon, maxlat, maxlon]
+        self.assertEqual(result["envelope"], [50.0, 5.0, 51.0, 6.0])
 
     @patch("geoextent.lib.extent._extract_from_remote")
     def test_from_remote_raises_exception_on_error(self, mock_extract):
@@ -45,7 +47,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
     def test_from_remote_passes_all_parameters(self, mock_extract):
         """Test that from_remote passes all parameters through correctly"""
         # Mock _extract_from_remote to return extent data
-        mock_extract.return_value = {"bbox": [1, 2, 3, 4], "crs": "4326"}
+        mock_extract.return_value = make_extent(envelope=[1, 2, 3, 4])
 
         result = extent.from_remote(
             "10.5281/zenodo.123",
@@ -61,7 +63,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         # Verify the instance method was called with correct parameters
         call_kwargs = mock_extract.call_args[1]
-        self.assertTrue(call_kwargs["envelope"])
+        self.assertTrue(call_kwargs["bbox"])
         self.assertTrue(call_kwargs["tbox"])
         self.assertTrue(call_kwargs["convex_hull"])
         self.assertTrue(call_kwargs["details"])
@@ -74,11 +76,10 @@ class TestFromRemoteWrapper(unittest.TestCase):
     def test_from_remote_backward_compatibility(self, mock_extract):
         """Test that from_remote maintains backward compatibility with existing code"""
         # Mock _extract_from_remote to return extent data
-        mock_extract.return_value = {
-            "bbox": [7.6, 51.95, 7.65, 52.0],
-            "crs": "4326",
-            "tbox": ["2019-01-01", "2019-12-31"],
-        }
+        mock_extract.return_value = make_extent(
+            envelope=[7.6, 51.95, 7.65, 52.0],
+            tbox=["2019-01-01", "2019-12-31"],
+        )
 
         # This is how existing code would call from_remote
         result = extent.from_remote(
@@ -103,8 +104,6 @@ class TestFromRemoteWrapper(unittest.TestCase):
         ``extract_placename_from_bbox`` which rejected it as a "non-4-element
         bbox". Hits every ``--convex-hull --placename`` use on remote sources.
         """
-        from geoextent.lib.geospatial_extent import make_extent
-
         ring = [
             [8.818816, 54.260189],
             [8.818816, 54.268402],
@@ -127,7 +126,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         mock_gazetteer.assert_called_once()
         gaz_kwargs = mock_gazetteer.call_args.kwargs
-        self.assertIsNone(gaz_kwargs["envelope"])
+        self.assertIsNone(gaz_kwargs["bbox"])
         self.assertEqual(gaz_kwargs["convex_hull_coords"], ring)
         self.assertEqual(result["placename"], "Schleswig-Holstein, Deutschland")
 
@@ -144,10 +143,7 @@ class TestFromRemoteWrapper(unittest.TestCase):
         step, so --placename produced no ``placename`` field and the
         ``geojsonio_url`` had no placename property either.
         """
-        mock_extract.return_value = {
-            "bbox": [13.45, 53.29, 13.88, 53.44],
-            "crs": "4326",
-        }
+        mock_extract.return_value = make_extent(envelope=[13.45, 53.29, 13.88, 53.44])
         mock_gazetteer.return_value = "Deutschland, Uckermark, Brandenburg"
 
         result = extent.from_remote(
@@ -159,7 +155,8 @@ class TestFromRemoteWrapper(unittest.TestCase):
 
         mock_gazetteer.assert_called_once()
         gaz_kwargs = mock_gazetteer.call_args.kwargs
-        self.assertEqual(gaz_kwargs["envelope"], [13.45, 53.29, 13.88, 53.44])
+        # The gazetteer gets the internal lon/lat order, before the output swap
+        self.assertEqual(gaz_kwargs["bbox"], [13.45, 53.29, 13.88, 53.44])
         self.assertEqual(gaz_kwargs["service_name"], "nominatim")
 
         self.assertEqual(result["placename"], "Deutschland, Uckermark, Brandenburg")

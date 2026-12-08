@@ -395,8 +395,8 @@ class TestZenodoZIPFileHandling:
                 bbox=True,
                 tbox=False,
                 download_data=True,
-                max_download_size=2 * 1024 * 1024,  # 2MB limit
-                quiet=True,
+                max_download_size="2MiB",
+                show_progress=False,
             )
 
             assert result is not None, "Result should not be None"
@@ -441,8 +441,8 @@ class TestZenodoZIPFileHandling:
                 tbox=False,
                 details=True,
                 download_data=True,
-                max_download_size=2 * 1024 * 1024,  # 2MB limit
-                quiet=True,
+                max_download_size="2MiB",
+                show_progress=False,
             )
 
             assert result is not None

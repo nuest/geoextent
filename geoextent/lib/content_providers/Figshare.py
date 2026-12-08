@@ -71,7 +71,8 @@ class Figshare(DoiProvider):
         from urllib.parse import urlparse
 
         parsed_url = urlparse(url)
-        if parsed_url.hostname and parsed_url.hostname.endswith("figshare.com"):
+        hostname = parsed_url.hostname or ""
+        if hostname == "figshare.com" or hostname.endswith(".figshare.com"):
             figshare_pattern = re.compile(r"/(\d+)(?:/\d+)?/?$")
             match = figshare_pattern.search(url)
             if match:

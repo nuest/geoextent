@@ -376,6 +376,7 @@ class TestFigshareEdgeCases:
             "https://figshare.com/articles/",  # Incomplete
             "https://figshare.com/articles/abc",  # Non-numeric ID
             "https://notfigshare.com/articles/123456",  # Wrong domain
+            "https://evil-figshare.com/articles/dataset/x/123456",  # Lookalike domain
             "",  # Empty string
         ]
 
