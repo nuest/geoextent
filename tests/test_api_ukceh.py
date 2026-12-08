@@ -420,3 +420,53 @@ class TestUkcehProvider:
         assert tbox is not None
         assert tbox[0] == "2020-01-01"
         assert tbox[1] == "2022-12-31"
+
+
+class TestUkcehDataPackageSizeLimit:
+    """Offline checks of the size limit for data-package ZIPs (no network)."""
+
+    @staticmethod
+    def _provider(monkeypatch, content_length):
+        import requests
+
+        from geoextent.lib.content_providers.UKCEH import UKCEH
+
+        provider = UKCEH()
+        provider.record_id = "dd35316a-cecc-4f6d-9a21-74a0f6599e9e"
+        provider.reference = provider.record_id
+        monkeypatch.setattr(provider, "_get_metadata", lambda: {})
+        monkeypatch.setattr(
+            provider,
+            "_get_download_urls",
+            lambda metadata: {
+                "datastore_url": None,
+                "data_package_url": "https://data-package.example.org/x.zip",
+            },
+        )
+        head = requests.Response()
+        head.status_code = 200
+        if content_length is not None:
+            head.headers["content-length"] = str(content_length)
+        monkeypatch.setattr(provider, "_head", lambda *a, **k: head)
+        downloads = []
+        monkeypatch.setattr(
+            provider,
+            "_download_file_optimized",
+            lambda url, path, **kwargs: downloads.append(url),
+        )
+        return provider, downloads
+
+    def test_known_size_over_soft_limit_raises(self, tmp_path, monkeypatch):
+        from geoextent.lib.exceptions import DownloadSizeExceeded
+
+        provider, downloads = self._provider(monkeypatch, content_length=21417)
+        provider._download_size_soft_limit = True
+        with pytest.raises(DownloadSizeExceeded):
+            provider.download(str(tmp_path), max_size_bytes=1)
+        assert downloads == []
+
+    def test_unknown_size_is_downloaded(self, tmp_path, monkeypatch):
+        provider, downloads = self._provider(monkeypatch, content_length=None)
+        provider._download_size_soft_limit = True
+        provider.download(str(tmp_path), max_size_bytes=1)
+        assert downloads == ["https://data-package.example.org/x.zip"]

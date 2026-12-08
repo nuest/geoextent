@@ -562,29 +562,31 @@ class UKCEH(DoiProvider):
 
             # Check size via HEAD if we have a limit
             if max_size_bytes is not None:
+                # The ZIP is built on request, so its size is often unknown (no
+                # Content-Length); an unknown size is downloaded, as elsewhere
+                content_length = 0
                 try:
                     head_resp = self._head(zip_url, allow_redirects=True)
                     content_length = int(head_resp.headers.get("content-length", 0))
-                    if content_length > 0:
-                        if content_length > max_size_bytes:
-                            if getattr(self, "_download_size_soft_limit", False):
-                                from ..exceptions import DownloadSizeExceeded
-
-                                raise DownloadSizeExceeded(
-                                    provider=self.name,
-                                    estimated_size=content_length,
-                                    max_size=max_size_bytes,
-                                )
-                            logger.warning(
-                                "Data-package ZIP (%s bytes) exceeds size limit "
-                                "(%s bytes). Falling back to metadata.",
-                                f"{content_length:,}",
-                                f"{max_size_bytes:,}",
-                            )
-                            self._create_metadata_geojson(folder, metadata)
-                            return
                 except Exception:
                     logger.debug("HEAD request failed for %s", zip_url)
+                if content_length > max_size_bytes:
+                    if getattr(self, "_download_size_soft_limit", False):
+                        from ..exceptions import DownloadSizeExceeded
+
+                        raise DownloadSizeExceeded(
+                            provider=self.name,
+                            estimated_size=content_length,
+                            max_size=max_size_bytes,
+                        )
+                    logger.warning(
+                        "Data-package ZIP (%s bytes) exceeds size limit "
+                        "(%s bytes). Falling back to metadata.",
+                        f"{content_length:,}",
+                        f"{max_size_bytes:,}",
+                    )
+                    self._create_metadata_geojson(folder, metadata)
+                    return
 
             # Download the ZIP
             zip_path = os.path.join(folder, f"ukceh_{self.record_id}.zip")

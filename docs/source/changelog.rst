@@ -24,6 +24,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.
   - Fix BGR data downloads failing with an error about ``progress_callback``.
   - Fix ``--placename`` returning the parts of a place name in random order (for example ``Deutschland, Münster, Nordrhein-Westfalen``) when combining several gazetteer answers; the gazetteer's order is kept.
   - Fix remote extraction hanging indefinitely when a server stops sending data; such a request now fails after 120 seconds without data, while large downloads that keep receiving data are not cut off.
