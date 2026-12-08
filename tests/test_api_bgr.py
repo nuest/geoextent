@@ -18,6 +18,9 @@ class TestBGRProvider:
             "title_de": "Hubschrauber-Elektromagnetik (HEM) Gebiet 149 Langeoog2",
             # Reference bbox from BGR metadata (Langeoog island, Germany) - Retrieved 2025-01-16
             "expected_bbox": [53.74, 7.48, 53.76, 7.62],  # [S, W, N, E]
+            # Extent of the downloaded GeoTIFFs, wider than the catalogue's
+            # rectangle (retrieved 2026-12-08)
+            "expected_data_bbox": [53.681182, 7.353038, 53.849428, 7.737772],
             "expected_tbox": ["2017-03-31", "2017-03-31"],  # Survey date
             "distribution_urls": [
                 "https://download.bgr.de/bgr/aerogeophysik/149Langeoog2HEM/geotiff/149Langeoog2HEM.zip",
@@ -195,9 +198,9 @@ class TestBGRProvider:
             # Check geographic coverage
             if "envelope" in result:
                 bbox = result["envelope"]
-                expected_bbox = dataset["expected_bbox"]
+                expected_bbox = dataset["expected_data_bbox"]
 
-                # Compare against precise reference values (retrieved 2025-01-16)
+                # Compare against precise reference values
                 assert len(bbox) == 4
                 assert abs(bbox[0] - expected_bbox[0]) < tolerance
                 assert abs(bbox[1] - expected_bbox[1]) < tolerance
@@ -515,12 +518,15 @@ class TestBGRFullPortalURL:
             xml_root = bgr._get_record_by_id(catalog_uuid)
             metadata = bgr._extract_metadata_from_iso(xml_root)
 
-            # Check that dataset UUID was extracted
+            # Check that dataset UUID was extracted. The record's file
+            # identifier is now the catalogue UUID; the former file identifier
+            # 6f4e0e16-9218-4b5d-9f3f-ac6269293e37 is its MD_Identifier code
+            # (checked 2026-12-08)
             assert metadata.get("dataset_uuid") is not None
-            assert metadata["dataset_uuid"] == "6f4e0e16-9218-4b5d-9f3f-ac6269293e37"
+            assert metadata["dataset_uuid"] == catalog_uuid
 
             # Check that it was also stored in the instance
-            assert bgr.dataset_uuid == "6f4e0e16-9218-4b5d-9f3f-ac6269293e37"
+            assert bgr.dataset_uuid == catalog_uuid
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
