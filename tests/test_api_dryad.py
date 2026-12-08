@@ -500,10 +500,10 @@ class TestDryadEdgeCases:
             pytest.skip(f"Network error: {e}")
 
 
-@pytest.mark.network
 class TestDryadFilteringCapabilities:
     """Test Dryad provider filtering capabilities for geospatial files and size limits"""
 
+    @pytest.mark.network
     def test_dryad_metadata_extraction(self):
         """Test that Dryad provider can extract file metadata"""
         from geoextent.lib.content_providers.Dryad import Dryad
@@ -534,7 +534,6 @@ class TestDryadFilteringCapabilities:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
-    # TODO: offline test, failing and kept out of the core suite: readme.txt counts as geospatial since d424c22 (GBIF); decide the filter rule
     def test_dryad_geospatial_filtering_logic(self):
         """Test that Dryad provider filtering logic works correctly"""
         from geoextent.lib.content_providers.Dryad import Dryad
@@ -597,6 +596,7 @@ class TestDryadFilteringCapabilities:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_dryad_download_with_size_filtering(self):
         """Test Dryad download with size filtering"""
         import tempfile
@@ -621,6 +621,7 @@ class TestDryadFilteringCapabilities:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_dryad_combined_filtering(self):
         """Test Dryad download with both geospatial and size filtering"""
         import tempfile

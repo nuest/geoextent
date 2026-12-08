@@ -28,6 +28,24 @@ DEFAULT_RATE_LIMIT_MAX_WAIT = 60
 _UNKNOWN_RATE_LIMIT_WAIT = 60
 
 
+# File names (without extension, lower case) of documentation files that are
+# never geospatial; names starting with "readme" are matched as well
+_DOCUMENTATION_FILE_STEMS = frozenset(
+    {
+        "authors",
+        "changelog",
+        "changes",
+        "citation",
+        "code_of_conduct",
+        "contributing",
+        "copying",
+        "licence",
+        "license",
+        "notice",
+    }
+)
+
+
 class RateLimitError(RequestException):
     """A server's rate limit asks for a longer wait than we are allowed to spend."""
 
@@ -357,7 +375,8 @@ class DoiProvider(ContentProvider):
             additional_extensions: Set of additional file extensions to consider geospatial
 
         Returns:
-            bool: True if file extension suggests geospatial content
+            bool: True if file extension suggests geospatial content and the
+            file is not a documentation file such as a README or LICENSE
         """
         # Single comprehensive list of geospatial file extensions
         geospatial_extensions = {
@@ -401,6 +420,12 @@ class DoiProvider(ContentProvider):
                     for ext in additional_extensions
                 }
             )
+
+        # Documentation files (README.txt, LICENSE, ...) are skipped by name,
+        # even with an extension that is otherwise geospatial (.txt, .csv)
+        stem = Path(filename).stem.lower()
+        if stem in _DOCUMENTATION_FILE_STEMS or stem.startswith("readme"):
+            return False
 
         file_ext = Path(filename).suffix.lower()
         return file_ext in geospatial_extensions

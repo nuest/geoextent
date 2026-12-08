@@ -247,8 +247,6 @@ class TestOparaProvider:
         # Test completely invalid URL
         assert not provider.validate_provider("https://example.com/invalid")
 
-    # TODO: offline test, failing and kept out of the core suite: readme.txt counts as geospatial since d424c22 (GBIF); decide the filter rule
-    @pytest.mark.network
     def test_opara_geospatial_file_filtering(self):
         """Test that geospatial file filtering works correctly"""
         from geoextent.lib.content_providers.Opara import Opara

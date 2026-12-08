@@ -561,7 +561,7 @@ def get_arg_parser():
         "--download-skip-nogeo",
         action="store_true",
         default=False,
-        help="skip downloading files that don't appear to contain geospatial data (e.g., PDFs, images, plain text)",
+        help="skip downloading files that don't appear to contain geospatial data (e.g., PDFs, images, README and LICENSE files)",
     )
 
     parser.add_argument(
