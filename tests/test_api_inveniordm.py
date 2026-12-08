@@ -275,7 +275,7 @@ class TestInvenioRDMExtraction:
             assert bbox[2] == pytest.approx(31.05, abs=0.1), f"North lat: {bbox[2]}"
             assert bbox[3] == pytest.approx(103.58, abs=0.2), f"East lon: {bbox[3]}"
 
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -288,7 +288,10 @@ class TestInvenioRDMExtraction:
                 bbox=True,
                 tbox=False,
                 download_data=True,
-                max_download_size="10MB",
+                # The two smallest files: a CSV without coordinates and the
+                # Shapefile ZIP (catchments_shp.zip, 8.7 MB)
+                max_download_size="12MB",
+                max_download_method="smallest",
             )
 
             assert result is not None
@@ -304,7 +307,7 @@ class TestInvenioRDMExtraction:
             assert bbox[2] == pytest.approx(49.18, abs=0.5), f"North lat: {bbox[2]}"
             assert bbox[3] == pytest.approx(17.27, abs=0.5), f"East lon: {bbox[3]}"
 
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -332,7 +335,7 @@ class TestInvenioRDMExtraction:
             assert bbox[2] == pytest.approx(69.10, abs=2.0), f"North lat: {bbox[2]}"
             assert bbox[3] == pytest.approx(24.70, abs=2.0), f"East lon: {bbox[3]}"
 
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -426,7 +429,7 @@ class TestInvenioRDMExtraction:
             assert bbox[2] == pytest.approx(67.5, abs=7.5), f"North lat: {bbox[2]}"
             assert bbox[3] == pytest.approx(40.0, abs=10.0), f"East lon: {bbox[3]}"
 
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

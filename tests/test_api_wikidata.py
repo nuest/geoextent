@@ -237,7 +237,7 @@ class TestWikidataExtraction:
         assert 13.0 <= bbox[1] <= 13.2, f"West longitude {bbox[1]} out of range"
         assert 52.5 <= bbox[2] <= 53.0, f"North latitude {bbox[2]} out of range"
         assert 13.5 <= bbox[3] <= 14.0, f"East longitude {bbox[3]} out of range"
-        assert result.get("crs") == "4326"
+        assert "crs" not in result  # output is always EPSG:4326
 
     def test_wikidata_denmark_bbox_extraction(self):
         """Test bbox extraction for Denmark (Q35).

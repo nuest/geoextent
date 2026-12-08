@@ -53,9 +53,13 @@ class TestZenodoPointCloud:
         Expected: Czech Republic area
         """
         try:
+            # The record also holds LAZ files of several GB; the two
+            # smallest files are GroundTruth.xlsx and iPhone.laz
             result = geoextent.from_remote(
                 "10.5281/zenodo.15421291",
                 bbox=True,
+                max_download_size="15MB",
+                max_download_method="smallest",
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -108,9 +112,13 @@ class TestFigsharePointCloud:
         Expected: Santorini area (~36.4N, 25.4E)
         """
         try:
+            # The record holds twelve LAS files (about 1 GB); -12 is the
+            # smallest
             result = geoextent.from_remote(
                 "10.6084/m9.figshare.1138736",
                 bbox=True,
+                max_download_size="40MB",
+                max_download_method="smallest",
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

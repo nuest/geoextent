@@ -104,7 +104,7 @@ class TestOparaProvider:
         assert zip_file["url"].startswith("https://"), "Download URL should be HTTPS"
 
     @pytest.mark.network
-    @pytest.mark.parametrize("reference_type", ["doi", "url", "handle", "uuid"])
+    @pytest.mark.parametrize("reference_type", ["doi", "url", "handle", "item_uuid"])
     def test_opara_extraction_different_references(self, reference_type):
         """Test extraction works with different reference formats"""
         dataset = self.TEST_DATASETS["glacier_calving_fronts"]

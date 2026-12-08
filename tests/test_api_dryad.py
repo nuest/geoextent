@@ -483,12 +483,9 @@ class TestDryadEdgeCases:
             assert (
                 extraction_metadata["format"] == "remote"
             ), "Format should be 'remote'"
-            assert (
-                "crs" in extraction_metadata
-            ), "Extraction metadata should contain CRS field"
-            assert (
-                extraction_metadata["crs"] == "4326"
-            ), "CRS should be WGS84 (EPSG:4326)"
+            # Per RFC 7946 the GeoJSON output is always EPSG:4326; the
+            # extraction metadata no longer surfaces a `crs` field.
+            assert "crs" not in extraction_metadata
 
         except subprocess.TimeoutExpired:
             pytest.skip("CLI test skipped due to timeout (network issues)")

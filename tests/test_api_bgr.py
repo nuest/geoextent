@@ -237,18 +237,15 @@ class TestBGRProvider:
 
         bgr = BGR()
 
-        # Valid UUID-like identifiers
-        valid_uuids = [
-            "d764e73b-27e4-4aaa-b187-b6141c115eb4",
+        # A bare UUID is accepted only if the BGR catalogue knows it, so that
+        # UUIDs of other repositories are not claimed by BGR
+        assert BGR().validate_provider("d764e73b-27e4-4aaa-b187-b6141c115eb4")
+
+        for uuid in [
             "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
             "12345678-1234-1234-1234-123456789012",
-        ]
-
-        for uuid in valid_uuids:
-            bgr_instance = BGR()
-            # These should at least pass the validation pattern check
-            result = bgr_instance.validate_provider(uuid)
-            assert result == True, f"UUID {uuid} should validate"
+        ]:
+            assert not BGR().validate_provider(uuid), f"UUID {uuid} is not in BGR"
 
     def test_bgr_langeoog_dataset_geographic_bounds(self):
         """Test that Langeoog dataset coordinates are reasonable for North Sea region"""

@@ -212,7 +212,7 @@ class TestEdmondExtraction:
         assert 5.0 <= bbox[2] <= 10.0, f"North latitude {bbox[2]} out of range"
         assert -70.0 <= bbox[3] <= -60.0, f"East longitude {bbox[3]} out of range"
 
-        assert result.get("crs") == "4326"
+        assert "crs" not in result  # output is always EPSG:4326
 
     @pytest.mark.network
     def test_edmond_netcdf_extraction(self):
@@ -242,7 +242,7 @@ class TestEdmondExtraction:
         assert 10.0 <= bbox[2] <= 15.0, f"North latitude {bbox[2]} out of range"
         assert -70.0 <= bbox[3] <= -60.0, f"East longitude {bbox[3]} out of range"
 
-        assert result.get("crs") == "4326"
+        assert "crs" not in result  # output is always EPSG:4326
 
     @pytest.mark.network
     def test_edmond_identifier_variants_extraction(self):

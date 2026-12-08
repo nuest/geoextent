@@ -231,7 +231,7 @@ class TestFourTUProvider:
             assert bbox[0] < bbox[2]  # minlat < maxlat
             assert bbox[1] < bbox[3]  # minlon < maxlon
 
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
             # Temporal extent from metadata temporal sidecar
             tbox = result.get("tbox")

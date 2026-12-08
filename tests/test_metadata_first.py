@@ -104,7 +104,7 @@ class TestMetadataFirstNetwork:
             assert result is not None
             assert result.get("extraction_method") == "metadata"
             assert result.get("envelope") is not None
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -122,7 +122,7 @@ class TestMetadataFirstNetwork:
             assert result is not None
             assert result.get("extraction_method") == "metadata"
             assert result.get("envelope") is not None
-            assert result.get("crs") == "4326"
+            assert "crs" not in result  # output is always EPSG:4326
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

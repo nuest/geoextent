@@ -497,12 +497,9 @@ class TestFigshareEdgeCases:
             assert (
                 extraction_metadata["format"] == "remote"
             ), "Format should be 'remote'"
-            assert (
-                "crs" in extraction_metadata
-            ), "Extraction metadata should contain CRS field"
-            assert (
-                extraction_metadata["crs"] == "4326"
-            ), "CRS should be WGS84 (EPSG:4326)"
+            # Per RFC 7946 the GeoJSON output is always EPSG:4326; the
+            # extraction metadata no longer surfaces a `crs` field.
+            assert "crs" not in extraction_metadata
 
         except subprocess.TimeoutExpired:
             pytest.skip("CLI test skipped due to timeout (network issues)")
@@ -674,9 +671,11 @@ class TestFigshareExtendedDatasets:
             )
             assert result is not None
             assert "envelope" in result
-            # Expected: [11.36, -117.64, 33.94, 46.25]
+            # cea.tif (California) and the ENVISAT scene (Mediterranean). The
+            # earlier reference [11.36, -117.64, 33.94, 46.25] was recorded
+            # with the lon/lat swap for geographic rasters fixed in #134.
             self._assert_bbox_near(
-                result["envelope"], [11.36, -117.64, 33.94, 46.25], "GeoTIFF ENVISAT"
+                result["envelope"], [32.20, -117.64, 46.25, 28.28], "GeoTIFF ENVISAT"
             )
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")

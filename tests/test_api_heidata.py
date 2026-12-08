@@ -185,7 +185,7 @@ class TestHeiDataExtraction:
         assert -24.0 <= bbox[2] <= -22.0, f"North latitude {bbox[2]} out of range"
         assert -44.0 <= bbox[3] <= -42.0, f"East longitude {bbox[3]} out of range"
 
-        assert result.get("crs") == "4326"
+        assert "crs" not in result  # output is always EPSG:4326
 
     @pytest.mark.network
     def test_heidata_identifier_variants_extraction(self):
