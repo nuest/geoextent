@@ -22,20 +22,15 @@ from geoextent.lib.helpfunctions import DEFAULT_DOWNLOAD_SAMPLE_SEED
 class TestDownloadSizeIntegration:
     """Integration tests comparing actual WKT extents from different sampling strategies."""
 
-    # TODO: offline test, failing and kept out of the core suite: --max-download-size only limits repository downloads, not local folders
-    @pytest.mark.network
     @pytest.mark.integration
-    def test_cli_size_limits_produce_different_wkt_extents(self):
-        """Test that CLI with different size limits produces different WKT extents."""
-
-        # This test would ideally use a real repository, but for CI/testing,
-        # we'll create a controlled scenario with mock data
+    def test_cli_max_download_size_does_not_limit_local_folders(self):
+        """--max-download-size limits downloads only, not files in a local folder."""
 
         with tempfile.TemporaryDirectory() as temp_dir:
             # Create mock GeoJSON files with different spatial extents
             self._create_mock_geojson_files(temp_dir)
 
-            # Test with small size limit (should process only first file)
+            # A limit smaller than any of the files
             result_small = subprocess.run(
                 [
                     sys.executable,
@@ -52,14 +47,14 @@ class TestDownloadSizeIntegration:
                 text=True,
             )
 
-            # Test with large size limit (should process all files)
+            # No limit
             result_large = subprocess.run(
                 [sys.executable, "-m", "geoextent", "-b", "--format", "wkt", temp_dir],
                 capture_output=True,
                 text=True,
             )
 
-            # Both should succeed but produce different extents
+            # Both should succeed and read every file
             assert result_small.returncode == 0
             assert result_large.returncode == 0
 
@@ -72,8 +67,8 @@ class TestDownloadSizeIntegration:
             assert "POLYGON" in wkt_small
             assert "POLYGON" in wkt_large
 
-            # The extents should be different (small processes fewer files)
-            assert wkt_small != wkt_large
+            # The limit does not apply to local folders, so the extents match
+            assert wkt_small == wkt_large
 
     def test_ordered_vs_random_sampling_produces_different_extents(self):
         """Test that ordered vs random sampling produces different spatial extents."""
