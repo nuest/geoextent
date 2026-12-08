@@ -276,7 +276,7 @@ Extract extent from public GitLab repositories on gitlab.com and self-hosted ins
 
    python -m geoextent -b --download-skip-nogeo https://gitlab.com/bazylizon/seismicity
 
-The GitLab provider supports nested namespace paths (``group/subgroup/project``), ``/-/tree/{ref}/{path}`` branch/subdirectory URLs, ``/-/blob/{ref}/{path}`` single-file URLs, and ``.git`` suffixes. Self-hosted instances are detected via known hosts, hostname heuristic (contains "gitlab"), or API probe. Set the ``GITLAB_TOKEN`` environment variable for higher API rate limits.
+The GitLab provider supports nested namespace paths (``group/subgroup/project``), ``/-/tree/{ref}/{path}`` branch/subdirectory URLs, ``/-/blob/{ref}/{path}`` single-file URLs, and ``.git`` suffixes. Self-hosted instances are detected via known hosts, hostname heuristic (contains "gitlab"), or API probe. Set the ``GITLAB_TOKEN`` environment variable for higher API rate limits on gitlab.com, and ``GEOEXTENT_GIT_TOKENS="host=token,..."`` for other instances.
 
 Software Heritage Example
 ^^^^^^^^^^^^^^^^^^^^^^^^^

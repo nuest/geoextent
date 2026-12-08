@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev35+ga46c2be06 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev46+g95ba9b793 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=0679d078"></script>
+    <script src="_static/documentation_options.js?v=02121556"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -53,6 +53,8 @@
 <ul class="simple">
 <li><p><strong>Breaking changes</strong></p>
 <ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> and <code class="docutils literal notranslate"><span class="pre">FORGEJO_TOKEN</span></code> are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as <code class="docutils literal notranslate"><span class="pre">GEOEXTENT_GIT_TOKENS=&quot;host=token,...&quot;</span></code> (see <a class="reference internal" href="providers.html"><span class="doc">Content Providers</span></a>).</p></li>
+<li><p>OSF projects can no longer be given as a bare project ID (<code class="docutils literal notranslate"><span class="pre">4xe6z</span></code>); use the project URL (<code class="docutils literal notranslate"><span class="pre">https://osf.io/4xe6z/</span></code>), <code class="docutils literal notranslate"><span class="pre">OSF.IO/4xe6z</span></code> or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like <code class="docutils literal notranslate"><span class="pre">SO255</span></code>, was sent to OSF.</p></li>
 <li><p>Senckenberg datasets can no longer be given as a bare name (<code class="docutils literal notranslate"><span class="pre">as-sahabi-1</span></code>); use the dataset URL (<code class="docutils literal notranslate"><span class="pre">https://dataportal.senckenberg.de/dataset/as-sahabi-1</span></code>), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.</p></li>
 </ul>
 </li>
@@ -63,11 +65,16 @@
 </li>
 <li><p><strong>Improvements</strong></p>
 <ul>
+<li><p>Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">osis.geomar.de</span></code> expedition URLs, using the positions and times of the expedition’s stations and deployments (<a class="reference external" href="https://github.com/nuest/geoextent/issues/126">#126</a>).</p></li>
+<li><p>Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">maps.geomar.de</span></code> expedition URLs, using the ship track and the expedition dates (<a class="reference external" href="https://github.com/nuest/geoextent/issues/125">#125</a>).</p></li>
 <li><p>Recognise <code class="docutils literal notranslate"><span class="pre">git.geomar.de</span></code> (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (<a class="reference external" href="https://github.com/nuest/geoextent/issues/128">#128</a>).</p></li>
 </ul>
 </li>
 <li><p><strong>Bug fixes</strong></p>
 <ul>
+<li><p>Fix GitHub, GitLab and Forgejo downloads writing files outside the download folder when a host lists file paths with <code class="docutils literal notranslate"><span class="pre">..</span></code> or absolute paths; such files are now skipped with a warning.</p></li>
+<li><p>Fix a crash with an unrelated <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> or <code class="docutils literal notranslate"><span class="pre">OverflowError</span></code> when a server answers a rate-limited request with an invalid or absurdly long wait time; such answers now give the usual rate limit error.</p></li>
+<li><p>Fix GitLab and Forgejo URLs whose branch name contains characters such as <code class="docutils literal notranslate"><span class="pre">&amp;</span></code>, <code class="docutils literal notranslate"><span class="pre">?</span></code> or <code class="docutils literal notranslate"><span class="pre">#</span></code>.</p></li>
 <li><p>Fix remote extraction blocking for minutes to hours, or failing with an unrelated error, when a server answers with HTTP 429 (rate limit); a wait of up to 60 seconds per request is waited out, a longer one now fails immediately with a message that names the host and the wait the server asks for.</p></li>
 <li><p>Fix CSV files with date-times written with a space between date and time (for example <code class="docutils literal notranslate"><span class="pre">2024-08-16</span> <span class="pre">02:54:00</span></code>) returning no temporal extent.</p></li>
 <li><p>Fix GitLab URLs that point to a single file (<code class="docutils literal notranslate"><span class="pre">.../-/blob/...</span></code>), which failed with a 404.</p></li>

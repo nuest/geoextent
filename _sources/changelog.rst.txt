@@ -7,6 +7,8 @@ Unreleased
 
 - **Breaking changes**
 
+  - ``GITLAB_TOKEN`` and ``FORGEJO_TOKEN`` are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as ``GEOEXTENT_GIT_TOKENS="host=token,..."`` (see :doc:`providers`).
+  - OSF projects can no longer be given as a bare project ID (``4xe6z``); use the project URL (``https://osf.io/4xe6z/``), ``OSF.IO/4xe6z`` or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like ``SO255``, was sent to OSF.
   - Senckenberg datasets can no longer be given as a bare name (``as-sahabi-1``); use the dataset URL (``https://dataportal.senckenberg.de/dataset/as-sahabi-1``), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.
 
 - **Dependencies**
@@ -15,10 +17,15 @@ Unreleased
 
 - **Improvements**
 
+  - Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``osis.geomar.de`` expedition URLs, using the positions and times of the expedition's stations and deployments (:issue:`126`).
+  - Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``maps.geomar.de`` expedition URLs, using the ship track and the expedition dates (:issue:`125`).
   - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
 
 - **Bug fixes**
 
+  - Fix GitHub, GitLab and Forgejo downloads writing files outside the download folder when a host lists file paths with ``..`` or absolute paths; such files are now skipped with a warning.
+  - Fix a crash with an unrelated ``ValueError`` or ``OverflowError`` when a server answers a rate-limited request with an invalid or absurdly long wait time; such answers now give the usual rate limit error.
+  - Fix GitLab and Forgejo URLs whose branch name contains characters such as ``&``, ``?`` or ``#``.
   - Fix remote extraction blocking for minutes to hours, or failing with an unrelated error, when a server answers with HTTP 429 (rate limit); a wait of up to 60 seconds per request is waited out, a longer one now fails immediately with a message that names the host and the wait the server asks for.
   - Fix CSV files with date-times written with a space between date and time (for example ``2024-08-16 02:54:00``) returning no temporal extent.
   - Fix GitLab URLs that point to a single file (``.../-/blob/...``), which failed with a 404.

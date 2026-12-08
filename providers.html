@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Content Providers &#8212; geoextent 0.13.1.dev35+ga46c2be06 documentation</title>
+    <title>Content Providers &#8212; geoextent 0.13.1.dev46+g95ba9b793 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=0679d078"></script>
+    <script src="_static/documentation_options.js?v=02121556"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -63,7 +63,7 @@
 </ul>
 <section id="metadata-first-extraction">
 <h3>Metadata-First Extraction<a class="headerlink" href="#metadata-first-extraction" title="Link to this heading">¶</a></h3>
-<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
+<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
 <ol class="arabic simple">
 <li><p><strong>Phase 1 (metadata):</strong> If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).</p></li>
 <li><p><strong>Phase 2 (fallback):</strong> If metadata didn’t yield the requested extents, or if the provider doesn’t support metadata, fall back to downloading and processing data files.</p></li>
@@ -223,6 +223,14 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <tr class="row-even"><td><p>CKAN (any)</p></td>
 <td><p>Dataset URLs</p></td>
 <td><p><a class="reference external" href="https:/">https:/</a>/{host}/dataset/{id}</p></td>
+</tr>
+<tr class="row-odd"><td><p>GEOMAR Maps</p></td>
+<td><p>Expedition URLs</p></td>
+<td><p><a class="reference external" href="https://maps.geomar.de/mapgen_ds/expeditions">https://maps.geomar.de/mapgen_ds/expeditions</a>/{leg}</p></td>
+</tr>
+<tr class="row-even"><td><p>GEOMAR OSIS</p></td>
+<td><p>Expedition URLs</p></td>
+<td><p><a class="reference external" href="https://osis.geomar.de/app/expeditions">https://osis.geomar.de/app/expeditions</a>/{id}</p></td>
 </tr>
 <tr class="row-odd"><td><p>GitHub</p></td>
 <td><p>Repository URLs</p></td>
@@ -430,11 +438,12 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <p><strong>DOI Prefix:</strong> <code class="docutils literal notranslate"><span class="pre">10.17605/OSF.IO</span></code></p>
 <p><strong>Supported Identifier Formats:</strong></p>
 <ul class="simple">
-<li><p>DOI: <code class="docutils literal notranslate"><span class="pre">10.17605/OSF.IO/ABC123</span></code></p></li>
-<li><p>DOI URL: <code class="docutils literal notranslate"><span class="pre">https://doi.org/10.17605/OSF.IO/ABC123</span></code></p></li>
-<li><p>OSF URL: <code class="docutils literal notranslate"><span class="pre">https://osf.io/abc123/</span></code></p></li>
-<li><p>Short ID: <code class="docutils literal notranslate"><span class="pre">abc123</span></code></p></li>
+<li><p>DOI: <code class="docutils literal notranslate"><span class="pre">10.17605/OSF.IO/ABC12</span></code></p></li>
+<li><p>DOI URL: <code class="docutils literal notranslate"><span class="pre">https://doi.org/10.17605/OSF.IO/ABC12</span></code></p></li>
+<li><p>OSF URL: <code class="docutils literal notranslate"><span class="pre">https://osf.io/abc12/</span></code></p></li>
+<li><p>Short form: <code class="docutils literal notranslate"><span class="pre">OSF.IO/abc12</span></code></p></li>
 </ul>
+<p>A bare project ID (<code class="docutils literal notranslate"><span class="pre">abc12</span></code>) is not accepted, because any five-character word would otherwise be sent to OSF.</p>
 <p><strong>Example:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>https://osf.io/4xe6z/
 </pre></div>
@@ -1357,6 +1366,52 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <li><p>Senckenberg (<code class="docutils literal notranslate"><span class="pre">dataportal.senckenberg.de</span></code>) has a dedicated provider and is excluded from generic CKAN matching</p></li>
 </ul>
 </section>
+<section id="geomar-maps-expedition-tracks">
+<h3>GEOMAR Maps (expedition tracks)<a class="headerlink" href="#geomar-maps-expedition-tracks" title="Link to this heading">¶</a></h3>
+<p><strong>Description:</strong> The GEOMAR Helmholtz Centre for Ocean Research Kiel publishes the ship tracks, research areas and dates of its research expeditions (cruise legs) through its maps service. This provider takes the spatial extent from the ship track and the temporal extent from the expedition dates (<a class="reference external" href="https://github.com/nuest/geoextent/issues/125">#125</a>).</p>
+<p><strong>Website:</strong> <a class="reference external" href="https://maps.geomar.de/maps_docu/">https://maps.geomar.de/maps_docu/</a></p>
+<p><strong>Supported Identifier Formats:</strong></p>
+<ul class="simple">
+<li><p>Expedition URL: <code class="docutils literal notranslate"><span class="pre">https://maps.geomar.de/mapgen_ds/expeditions/SO255</span></code>, optionally ending in <code class="docutils literal notranslate"><span class="pre">/track</span></code>, <code class="docutils literal notranslate"><span class="pre">/researchArea</span></code> or <code class="docutils literal notranslate"><span class="pre">/webinfo</span></code></p></li>
+<li><p>Track URL: <code class="docutils literal notranslate"><span class="pre">https://maps.geomar.de/mapgen_ds/expeditions/trackPostGis/SO255</span></code></p></li>
+<li><p>Leg labels with a slash are written <code class="docutils literal notranslate"><span class="pre">%252F</span></code> (or <code class="docutils literal notranslate"><span class="pre">%2F</span></code>) in the URL, e.g. <code class="docutils literal notranslate"><span class="pre">AL328%252F1</span></code> for <code class="docutils literal notranslate"><span class="pre">AL328/1</span></code></p></li>
+</ul>
+<p>Bare leg labels such as <code class="docutils literal notranslate"><span class="pre">SO255</span></code> are not accepted, because many of them are also valid OSF project identifiers.</p>
+<p><strong>Example (Metadata Only):</strong></p>
+<div class="smoke-check-network highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Leg AL328/1 of RV Alkor in the North Sea, October 2008</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span><span class="s2">"https://maps.geomar.de/mapgen_ds/expeditions/AL328%252F1"</span>
+</pre></div>
+</div>
+<p><strong>Special Notes:</strong></p>
+<ul class="simple">
+<li><p><strong>Metadata-only provider</strong>: the service has no data files to download</p></li>
+<li><p><strong>Spatial extent</strong>: from the simplified ship track; the research area polygon is used when a leg has no track</p></li>
+<li><p><strong>Temporal extent</strong>: from the research area’s start and end dates (derived from the recorded events); when they are missing, from the expedition’s departure and arrival dates</p></li>
+<li><p><strong>Antimeridian</strong>: geoextent does not support extents that cross the antimeridian, so a track that crosses it (e.g. SO255 near New Zealand) gives an extent that spans all longitudes</p></li>
+</ul>
+</section>
+<section id="geomar-osis-ocean-science-information-system">
+<h3>GEOMAR OSIS (Ocean Science Information System)<a class="headerlink" href="#geomar-osis-ocean-science-information-system" title="Link to this heading">¶</a></h3>
+<p><strong>Description:</strong> OSIS, the Ocean Science Information System of the GEOMAR Helmholtz Centre for Ocean Research Kiel, catalogues research expeditions (cruise legs) with their events: station work and gear deployments, each with a position and a time. This provider takes the spatial extent from the event positions and the temporal extent from the first and last event (<a class="reference external" href="https://github.com/nuest/geoextent/issues/126">#126</a>).</p>
+<p><strong>Website:</strong> <a class="reference external" href="https://osis.geomar.de/app/">https://osis.geomar.de/app/</a></p>
+<p><strong>Supported Identifier Formats:</strong></p>
+<ul class="simple">
+<li><p>Expedition URL: <code class="docutils literal notranslate"><span class="pre">https://osis.geomar.de/app/expeditions/358411</span></code></p></li>
+<li><p>API URL: <code class="docutils literal notranslate"><span class="pre">https://osis.geomar.de/api/v1/expeditions/358411</span></code> (optionally ending in <code class="docutils literal notranslate"><span class="pre">/events</span></code>)</p></li>
+</ul>
+<p>Bare expedition ids (<code class="docutils literal notranslate"><span class="pre">358411</span></code>) are not accepted, so that arbitrary numbers are not sent to OSIS.</p>
+<p><strong>Example (Metadata Only):</strong></p>
+<div class="smoke-check-network highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Expedition AL556 of RV Alkor in the Baltic Sea, May 2021</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>https://osis.geomar.de/app/expeditions/358411
+</pre></div>
+</div>
+<p><strong>Special Notes:</strong></p>
+<ul class="simple">
+<li><p><strong>Metadata-only provider</strong>: OSIS has no data files to download; only open-access expeditions are available</p></li>
+<li><p><strong>Planned expeditions</strong> have no events yet and give no extent</p></li>
+<li><p><strong>Antimeridian</strong>: events on both sides of the antimeridian give an extent that spans all longitudes (see GEOMAR Maps above)</p></li>
+</ul>
+</section>
 <section id="github">
 <h3>GitHub<a class="headerlink" href="#github" title="Link to this heading">¶</a></h3>
 <p><strong>Description:</strong> GitHub is the most widely used platform for hosting research code and data, including research compendia that bundle geospatial data alongside analysis scripts. This provider downloads geospatial files from public GitHub repositories and extracts their spatial and temporal extent. It uses the Git Trees API (2 API calls per repo) and raw file downloads, preserving directory structure for co-located files (e.g. shapefile components).</p>
@@ -1507,7 +1562,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <p><strong>Special Notes:</strong></p>
 <ul class="simple">
 <li><p><strong>Data-download provider</strong>: Downloads actual files from the repository — no metadata-only extraction (git repositories don’t have structured spatial metadata)</p></li>
-<li><p><strong>Rate limits</strong>: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the <code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> environment variable for higher limits.</p></li>
+<li><p><strong>Rate limits</strong>: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the <code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> environment variable for higher limits; it is sent to gitlab.com only. For other GitLab (or Forgejo/Gitea) instances, set <code class="docutils literal notranslate"><span class="pre">GEOEXTENT_GIT_TOKENS</span></code> to <code class="docutils literal notranslate"><span class="pre">host=token</span></code> pairs separated by commas, e.g. <code class="docutils literal notranslate"><span class="pre">GEOEXTENT_GIT_TOKENS=&quot;git.geomar.de=glpat-...,gitea.example.org=...&quot;</span></code>. Tokens are never sent to hosts that are only detected by the API probe, nor over plain <code class="docutils literal notranslate"><span class="pre">http://</span></code>.</p></li>
 <li><p><strong>Self-hosted instances</strong>: Supports any GitLab instance — known hosts are matched instantly, unknown hosts with “gitlab” in the hostname are detected heuristically, and all other hosts are verified via API probe</p></li>
 <li><p><strong>Nested namespaces</strong>: Supports GitLab’s group/subgroup/project hierarchy (e.g. <code class="docutils literal notranslate"><span class="pre">nfdi4earth/crosstopics/knowledgehub-maps</span></code>)</p></li>
 <li><p><strong>Directory structure preservation</strong>: Files are downloaded preserving their path structure, which is essential for shapefile components (<code class="docutils literal notranslate"><span class="pre">.shp</span></code> + <code class="docutils literal notranslate"><span class="pre">.shx</span></code> + <code class="docutils literal notranslate"><span class="pre">.dbf</span></code> + <code class="docutils literal notranslate"><span class="pre">.prj</span></code>) and world files</p></li>

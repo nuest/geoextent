@@ -19,7 +19,7 @@ All content providers support:
 Metadata-First Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
+Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
 
 1. **Phase 1 (metadata):** If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).
 2. **Phase 2 (fallback):** If metadata didn't yield the requested extents, or if the provider doesn't support metadata, fall back to downloading and processing data files.
@@ -160,6 +160,12 @@ Quick Reference
    * - CKAN (any)
      - Dataset URLs
      - https://{host}/dataset/{id}
+   * - GEOMAR Maps
+     - Expedition URLs
+     - https://maps.geomar.de/mapgen_ds/expeditions/{leg}
+   * - GEOMAR OSIS
+     - Expedition URLs
+     - https://osis.geomar.de/app/expeditions/{id}
    * - GitHub
      - Repository URLs
      - https://github.com/{owner}/{repo}
@@ -398,10 +404,12 @@ OSF (Open Science Framework)
 
 **Supported Identifier Formats:**
 
-- DOI: ``10.17605/OSF.IO/ABC123``
-- DOI URL: ``https://doi.org/10.17605/OSF.IO/ABC123``
-- OSF URL: ``https://osf.io/abc123/``
-- Short ID: ``abc123``
+- DOI: ``10.17605/OSF.IO/ABC12``
+- DOI URL: ``https://doi.org/10.17605/OSF.IO/ABC12``
+- OSF URL: ``https://osf.io/abc12/``
+- Short form: ``OSF.IO/abc12``
+
+A bare project ID (``abc12``) is not accepted, because any five-character word would otherwise be sent to OSF.
 
 **Example:**
 
@@ -1406,6 +1414,64 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
 - Automatic metadata fallback: if downloaded data files have no geospatial content, automatically falls back to catalogue metadata
 - Senckenberg (``dataportal.senckenberg.de``) has a dedicated provider and is excluded from generic CKAN matching
 
+GEOMAR Maps (expedition tracks)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** The GEOMAR Helmholtz Centre for Ocean Research Kiel publishes the ship tracks, research areas and dates of its research expeditions (cruise legs) through its maps service. This provider takes the spatial extent from the ship track and the temporal extent from the expedition dates (:issue:`125`).
+
+**Website:** https://maps.geomar.de/maps_docu/
+
+**Supported Identifier Formats:**
+
+- Expedition URL: ``https://maps.geomar.de/mapgen_ds/expeditions/SO255``, optionally ending in ``/track``, ``/researchArea`` or ``/webinfo``
+- Track URL: ``https://maps.geomar.de/mapgen_ds/expeditions/trackPostGis/SO255``
+- Leg labels with a slash are written ``%252F`` (or ``%2F``) in the URL, e.g. ``AL328%252F1`` for ``AL328/1``
+
+Bare leg labels such as ``SO255`` are not accepted, because many of them are also valid OSF project identifiers.
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Leg AL328/1 of RV Alkor in the North Sea, October 2008
+   python -m geoextent -b -t "https://maps.geomar.de/mapgen_ds/expeditions/AL328%252F1"
+
+**Special Notes:**
+
+- **Metadata-only provider**: the service has no data files to download
+- **Spatial extent**: from the simplified ship track; the research area polygon is used when a leg has no track
+- **Temporal extent**: from the research area's start and end dates (derived from the recorded events); when they are missing, from the expedition's departure and arrival dates
+- **Antimeridian**: geoextent does not support extents that cross the antimeridian, so a track that crosses it (e.g. SO255 near New Zealand) gives an extent that spans all longitudes
+
+GEOMAR OSIS (Ocean Science Information System)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** OSIS, the Ocean Science Information System of the GEOMAR Helmholtz Centre for Ocean Research Kiel, catalogues research expeditions (cruise legs) with their events: station work and gear deployments, each with a position and a time. This provider takes the spatial extent from the event positions and the temporal extent from the first and last event (:issue:`126`).
+
+**Website:** https://osis.geomar.de/app/
+
+**Supported Identifier Formats:**
+
+- Expedition URL: ``https://osis.geomar.de/app/expeditions/358411``
+- API URL: ``https://osis.geomar.de/api/v1/expeditions/358411`` (optionally ending in ``/events``)
+
+Bare expedition ids (``358411``) are not accepted, so that arbitrary numbers are not sent to OSIS.
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Expedition AL556 of RV Alkor in the Baltic Sea, May 2021
+   python -m geoextent -b -t https://osis.geomar.de/app/expeditions/358411
+
+**Special Notes:**
+
+- **Metadata-only provider**: OSIS has no data files to download; only open-access expeditions are available
+- **Planned expeditions** have no events yet and give no extent
+- **Antimeridian**: events on both sides of the antimeridian give an extent that spans all longitudes (see GEOMAR Maps above)
+
 GitHub
 ~~~~~~
 
@@ -1557,7 +1623,7 @@ Unknown self-hosted instances are detected automatically if the hostname contain
 **Special Notes:**
 
 - **Data-download provider**: Downloads actual files from the repository — no metadata-only extraction (git repositories don't have structured spatial metadata)
-- **Rate limits**: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the ``GITLAB_TOKEN`` environment variable for higher limits.
+- **Rate limits**: Unauthenticated on gitlab.com: ~400 API requests/10 min. Set the ``GITLAB_TOKEN`` environment variable for higher limits; it is sent to gitlab.com only. For other GitLab (or Forgejo/Gitea) instances, set ``GEOEXTENT_GIT_TOKENS`` to ``host=token`` pairs separated by commas, e.g. ``GEOEXTENT_GIT_TOKENS="git.geomar.de=glpat-...,gitea.example.org=..."``. Tokens are never sent to hosts that are only detected by the API probe, nor over plain ``http://``.
 - **Self-hosted instances**: Supports any GitLab instance — known hosts are matched instantly, unknown hosts with "gitlab" in the hostname are detected heuristically, and all other hosts are verified via API probe
 - **Nested namespaces**: Supports GitLab's group/subgroup/project hierarchy (e.g. ``nfdi4earth/crosstopics/knowledgehub-maps``)
 - **Directory structure preservation**: Files are downloaded preserving their path structure, which is essential for shapefile components (``.shp`` + ``.shx`` + ``.dbf`` + ``.prj``) and world files
