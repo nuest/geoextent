@@ -87,8 +87,9 @@ class TestMetadataFirstValidation:
         assert provider.supports_metadata_extraction is True
 
 
+@pytest.mark.network
 class TestMetadataFirstNetwork:
-    """Network tests for metadata-first extraction (auto-marked slow)."""
+    """Network tests for metadata-first extraction (marked network)."""
 
     def test_metadata_first_with_metadata_provider(self):
         """Senckenberg has metadata: metadata-first should succeed with extraction_method=metadata."""

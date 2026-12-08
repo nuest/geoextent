@@ -100,7 +100,7 @@ class TestUkcehProvider:
         )
         assert provider.record_id == "6a8b07f9-552e-408c-8351-595ee6a7fc5f"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_ukceh_validation_invalid_identifiers(self):
         """Test that non-UKCEH URLs/DOIs are rejected"""
         from geoextent.lib.content_providers.UKCEH import UKCEH
@@ -133,8 +133,9 @@ class TestUkcehProvider:
         assert UKCEH._parse_human_size("abc") == 0
         assert UKCEH._parse_human_size("-") == 0
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_ukceh_metadata_only_extraction(self):
         """Test metadata-only extraction (provider_sample smoke test)"""
         ds = self.TEST_DATASETS["blelham_tarn"]
@@ -162,6 +163,7 @@ class TestUkcehProvider:
         assert tbox is not None, "Expected temporal extent from UKCEH metadata"
         assert len(tbox) == 2
 
+    @pytest.mark.network
     def test_ukceh_blelham_tarn(self):
         """10.5285/dd35316a...: Blelham Tarn water chemistry — bbox + tbox"""
         ds = self.TEST_DATASETS["blelham_tarn"]
@@ -190,6 +192,7 @@ class TestUkcehProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_ukceh_mozambique_biomass(self):
         """10.5285/6a8b07f9...: Mozambique woody biomass — bbox + tbox"""
         ds = self.TEST_DATASETS["mozambique_biomass"]
@@ -218,6 +221,7 @@ class TestUkcehProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_ukceh_lake_victoria(self):
         """10.5285/02977a5d...: Lake Victoria erosion — bbox + tbox"""
         ds = self.TEST_DATASETS["lake_victoria"]
@@ -246,6 +250,7 @@ class TestUkcehProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_ukceh_ozone_model(self):
         """10.5285/4b0871a9...: UK/USA ozone model — bbox + tbox"""
         ds = self.TEST_DATASETS["ozone_model"]
@@ -274,6 +279,7 @@ class TestUkcehProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_ukceh_dddac_convex_hull(self):
         """10.5285/3de48cb6...: DDDAC — convex hull from 3 non-overlapping bboxes.
 

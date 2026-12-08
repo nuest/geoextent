@@ -219,7 +219,7 @@ class TestDataverseProvider:
                 provider.persistent_id == dataset["expected_persistent_id"]
             ), f"Persistent ID mismatch for {identifier}: expected {dataset['expected_persistent_id']}, got {provider.persistent_id}"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_invalid_identifiers(self, dataverse_provider):
         """Test rejection of invalid identifiers."""
         invalid_identifiers = [
@@ -290,6 +290,7 @@ class TestDataverseProvider:
                 api_url == expected_url
             ), f"Expected {expected_url}, got {api_url} for host {host}"
 
+    @pytest.mark.network
     @pytest.mark.integration
     def test_real_dataset_metadata_extraction(self, dataverse_provider):
         """Test metadata extraction from a real Harvard Dataverse dataset."""
@@ -323,6 +324,7 @@ class TestDataverseProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.integration
     def test_file_listing(self, dataverse_provider):
         """Test file listing from a real dataset."""
@@ -445,7 +447,7 @@ class TestDataverseProvider:
             success_rate == 100
         ), f"Some identifier formats failed validation. Success rate: {success_rate:.1f}%"
 
-    @pytest.mark.slow
+    @pytest.mark.network
     def test_download_functionality_mock(self, dataverse_provider, temp_dir):
         """Test download functionality with mocked responses."""
         provider = Dataverse()
@@ -552,6 +554,7 @@ class TestDataverseProvider:
                 assert "dataFile" in file_info, "File should have dataFile structure"
                 assert "filename" in file_info["dataFile"], "File should have filename"
 
+    @pytest.mark.network
     @pytest.mark.integration
     def test_dataverse_cli_integration(self):
         """Integration test for CLI command with actual DOI extraction."""
@@ -673,6 +676,7 @@ class TestDataverseProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.integration
     def test_dataverse_python_api_integration(self):
         """Integration test for Python API with actual DOI extraction."""
@@ -729,6 +733,7 @@ class TestDataverseProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.integration
     def test_dataverse_integration_comparison(self):
         """Compare CLI and Python API results for consistency."""

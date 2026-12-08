@@ -8,6 +8,8 @@ import sys
 import json
 from conftest import NETWORK_SKIP_EXCEPTIONS
 
+pytestmark = pytest.mark.network  # every test here needs the internet
+
 
 class TestZenodoProvider:
     """Test Zenodo content provider functionality with actual bounding box verification"""
@@ -37,7 +39,6 @@ class TestZenodoProvider:
         },
     }
 
-    @pytest.mark.slow  # needs network
     def test_zenodo_doi_validation(self):
         """Test that Zenodo DOIs are correctly validated"""
         from geoextent.lib.content_providers.Zenodo import Zenodo
@@ -192,7 +193,6 @@ class TestZenodoProvider:
             except Exception as e:
                 continue
 
-    @pytest.mark.slow  # needs network
     def test_zenodo_invalid_identifiers(self):
         """Test Zenodo validation with invalid identifiers"""
         from geoextent.lib.content_providers.Zenodo import Zenodo
@@ -297,7 +297,6 @@ class TestZenodoEdgeCases:
         for doi in malformed_dois:
             assert zenodo.validate_provider(doi) == False
 
-    @pytest.mark.slow  # needs network
     def test_zenodo_cli_geojson_validation(self):
         """Test Zenodo CLI output with GeoJSON validation"""
         test_doi = "10.5281/zenodo.820562"

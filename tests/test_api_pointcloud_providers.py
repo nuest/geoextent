@@ -4,13 +4,15 @@ Provider tests for point cloud (LAS/LAZ) support in geoextent.
 These tests download real point cloud datasets from research data repositories
 and verify that geoextent can extract spatial and temporal extents from them.
 
-All tests are network-dependent and automatically marked as 'slow' by conftest.py.
+All tests are network-dependent (module-level network marker).
 """
 
 import pytest
 import requests
 import geoextent.lib.extent as geoextent
 from conftest import NETWORK_SKIP_EXCEPTIONS
+
+pytestmark = pytest.mark.network  # every test here needs the internet
 
 
 class TestZenodoPointCloud:

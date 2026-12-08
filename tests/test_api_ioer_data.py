@@ -130,6 +130,7 @@ class TestIoerDataExtraction:
         assert result is not None
         assert result["format"] == "remote"
 
+    @pytest.mark.network
     def test_ioer_data_geotiff_extraction(self):
         """Test full extraction of GeoTIFF data from ioerDATA.
 
@@ -161,6 +162,7 @@ class TestIoerDataExtraction:
 
         assert result.get("crs") == "4326"
 
+    @pytest.mark.network
     def test_ioer_data_identifier_variants_extraction(self):
         """Test that DOI and DOI URL produce the same extraction result."""
         variants = [
@@ -187,6 +189,7 @@ class TestIoerDataExtraction:
                 abs(results[0][i] - results[1][i]) < 0.001
             ), f"Coordinate {i} differs between variants: {results[0][i]} vs {results[1][i]}"
 
+    @pytest.mark.network
     def test_ioer_data_restricted_files_skipped(self):
         """Test that restricted files are skipped during download.
 

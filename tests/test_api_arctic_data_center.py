@@ -79,8 +79,9 @@ class TestArcticDataCenterProvider:
         adc = ArcticDataCenter()
         assert adc.supports_metadata_extraction is True
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_adc_metadata_only_extraction(self):
         """Test metadata-only extraction (provider_sample smoke test)"""
         ds = self.TEST_DATASETS["ice_wedge_point_lay"]
@@ -109,6 +110,7 @@ class TestArcticDataCenterProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_adc_actual_bbox_extraction(self):
         """Test full download extraction from Arctic Data Center"""
         ds = self.TEST_DATASETS["ice_wedge_point_lay"]
@@ -136,6 +138,7 @@ class TestArcticDataCenterProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_adc_urn_uuid_extraction(self):
         """Test extraction via URN UUID identifier (metadata-only)"""
         ds = self.TEST_DATASETS["circum_arctic_permafrost"]
@@ -156,6 +159,7 @@ class TestArcticDataCenterProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from Arctic Data Center URN UUID"
 
+    @pytest.mark.network
     def test_adc_temporal_extraction(self):
         """Test temporal extent extraction from Arctic Data Center metadata"""
         ds = self.TEST_DATASETS["ice_wedge_point_lay"]

@@ -144,8 +144,9 @@ class TestGeoScienceWorldProvider:
         assert provider._normalize_date("2024-06") == "2024-06-01"
         assert provider._normalize_date(None) is None
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_gsw_metadata_only_extraction(self):
         """Test metadata-only extraction from a GSW article (provider_sample smoke test).
 
@@ -182,6 +183,7 @@ class TestGeoScienceWorldProvider:
         assert -30 < minlat < -10
         assert 40 < minlon < 55
 
+    @pytest.mark.network
     def test_gsw_georef_record_extraction(self):
         """Test extraction from a GeoRef record URL"""
         try:
@@ -209,6 +211,7 @@ class TestGeoScienceWorldProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GeoRef record"
 
+    @pytest.mark.network
     def test_gsw_doi_extraction(self):
         """Test extraction via DOI that resolves to GeoScienceWorld"""
         try:
@@ -232,6 +235,7 @@ class TestGeoScienceWorldProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from DOI resolving to GSW"
 
+    @pytest.mark.network
     def test_gsw_article_with_temporal(self):
         """Test that temporal extent is extracted from publication date"""
         try:

@@ -99,8 +99,9 @@ class TestFourTUProvider:
         assert fourtu.validate_provider("https://data.4tu.nl/articles/") is False
         assert fourtu.validate_provider("https://data.4tu.nl/datasets/") is False
 
-    # -- Network tests (auto-marked slow) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_fourtu_actual_bbox_extraction(self):
         """Test 4TU provider with actual bounding box extraction from Rhine/Mississippi shapefile"""
         dataset = self.TEST_DATASETS["rhine_mississippi_shapefile"]
@@ -129,6 +130,7 @@ class TestFourTUProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_fourtu_metadata_only_extraction(self):
         """Test 4TU.ResearchData metadata-only extraction (limited functionality)"""
         dataset = self.TEST_DATASETS["rhine_mississippi_shapefile"]
@@ -148,6 +150,7 @@ class TestFourTUProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_fourtu_doi_extraction(self):
         """Test 4TU provider via DOI resolution"""
         dataset = self.TEST_DATASETS["rhine_mississippi_shapefile"]
@@ -171,6 +174,7 @@ class TestFourTUProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_fourtu_uuid_url_extraction(self):
         """Test 4TU provider via new-style /datasets/UUID URL"""
         dataset = self.TEST_DATASETS["rhine_mississippi_shapefile"]
@@ -198,6 +202,7 @@ class TestFourTUProvider:
 
     # -- Tests for ReBioClim Dresden dataset (3035126d) --
 
+    @pytest.mark.network
     def test_fourtu_rebioclim_bbox_extraction(self):
         """Test 4TU provider with ReBioClim Dresden dataset (GeoJSON + GeoPackage).
 
@@ -247,6 +252,7 @@ class TestFourTUProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_fourtu_rebioclim_doi_extraction(self):
         """Test 4TU ReBioClim Dresden dataset via DOI resolution"""
         dataset = self.TEST_DATASETS["rebioclim_dresden"]
@@ -270,6 +276,7 @@ class TestFourTUProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_fourtu_rebioclim_metadata_only(self):
         """Test 4TU ReBioClim Dresden with metadata-only extraction.
 

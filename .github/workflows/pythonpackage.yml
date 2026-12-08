@@ -72,9 +72,9 @@ jobs:
         # See the "Documentation Code Snippets (Smoke-Check)" section in
         # CLAUDE.md for the convention and `--regenerate` workflow.
         python scripts/check_docs_examples.py
-    - name: Test with pytest (fast tests only)
+    - name: Test with pytest (core suite)
       run: |
-        # Uses default addopts: -m "not slow and not large_download"
+        # Uses default addopts: -m core
         pytest -v --tb=short --cov=geoextent --cov-report=xml --cov-report=term-missing
 
     - name: Upload coverage reports to Codecov
@@ -270,9 +270,9 @@ jobs:
       run: |
         python -c "from osgeo import gdal; print(f'GDAL {gdal.VersionInfo()}')"
 
-    - name: Test with pytest (fast tests only)
+    - name: Test with pytest (core suite)
       run: |
-        pytest -v --tb=short -n auto -m "not slow and not large_download"
+        pytest -v --tb=short -n auto -m core
 
   test-providers-windows:
     runs-on: windows-latest

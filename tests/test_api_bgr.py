@@ -42,7 +42,7 @@ class TestBGRProvider:
         },
     }
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_bgr_uuid_validation(self):
         """Test that BGR UUIDs and URLs are correctly validated"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -97,6 +97,7 @@ class TestBGRProvider:
             bgr_instance = BGR()
             assert bgr_instance.validate_provider(identifier) == False
 
+    @pytest.mark.network
     def test_bgr_csw_metadata_extraction(self):
         """Test BGR CSW metadata extraction"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -143,6 +144,7 @@ class TestBGRProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_metadata_only_extraction(self):
         """Test BGR metadata-only extraction (no data download)"""
         dataset = self.TEST_DATASETS["langeoog_hem"]
@@ -176,6 +178,7 @@ class TestBGRProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_actual_bounding_box_verification(self):
         """Test BGR provider with actual bounding box verification"""
         dataset = self.TEST_DATASETS["langeoog_hem"]
@@ -204,6 +207,7 @@ class TestBGRProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_multiple_identifier_formats(self):
         """Test BGR with different identifier formats"""
         dataset = self.TEST_DATASETS["langeoog_hem"]
@@ -226,6 +230,7 @@ class TestBGRProvider:
             except Exception as e:
                 pytest.fail(f"Failed to validate {identifier}: {e}")
 
+    @pytest.mark.network
     def test_bgr_uuid_formats(self):
         """Test various BGR UUID formats"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -279,6 +284,7 @@ class TestBGRProvider:
         ), "Eastern longitude should be in German coast region"
 
 
+@pytest.mark.network
 class TestBGRParameterCombinations:
     """Test BGR with various parameter combinations"""
 
@@ -333,6 +339,7 @@ class TestBGRParameterCombinations:
 class TestBGREdgeCases:
     """Test BGR edge cases and error handling"""
 
+    @pytest.mark.network
     def test_bgr_nonexistent_dataset(self):
         """Test BGR with nonexistent dataset"""
         nonexistent_uuid = "00000000-0000-0000-0000-000000000000"
@@ -406,6 +413,7 @@ class TestBGREdgeCases:
 class TestBGRIntegration:
     """Integration tests for BGR provider"""
 
+    @pytest.mark.network
     def test_bgr_full_workflow(self):
         """Test complete BGR workflow from validation to extraction"""
         test_uuid = "d764e73b-27e4-4aaa-b187-b6141c115eb4"
@@ -472,6 +480,7 @@ class TestBGRFullPortalURL:
         assert bgr2.validate_provider(full_url_de) == True
         assert bgr2.catalog_record_uuid == "d764e73b-27e4-4aaa-b187-b6141c115eb4"
 
+    @pytest.mark.network
     def test_bgr_full_portal_url_extraction(self):
         """Test BGR metadata extraction from full portal URL"""
         try:
@@ -496,6 +505,7 @@ class TestBGRFullPortalURL:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_dataset_uuid_extraction(self):
         """Test that dataset UUID (file identifier) is extracted from metadata"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -522,7 +532,7 @@ class TestBGRFullPortalURL:
 class TestBGRDOISupport:
     """Test BGR DOI support"""
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_bgr_doi_validation(self):
         """Test that BGR DOIs are correctly validated and resolved"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -559,6 +569,7 @@ class TestBGRDOISupport:
             bgr = BGR()
             assert bgr.validate_provider(doi) == False
 
+    @pytest.mark.network
     def test_bgr_hk1000_doi_extraction(self):
         """Test BGR DOI extraction with HK1000 dataset (10.25928/HK1000)"""
         try:
@@ -585,6 +596,7 @@ class TestBGRDOISupport:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_medkam_doi_extraction(self):
         """Test BGR DOI extraction with MEDKAM dataset (10.25928/MEDKAM.1)"""
         try:
@@ -611,6 +623,7 @@ class TestBGRDOISupport:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_doi_resolution_method(self):
         """Test BGR DOI resolution helper method"""
         from geoextent.lib.content_providers.BGR import BGR
@@ -629,6 +642,7 @@ class TestBGRDOISupport:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_bgr_doi_with_underscores_dots(self):
         """Test BGR DOI with special characters like underscores and dots"""
         from geoextent.lib.content_providers.BGR import BGR

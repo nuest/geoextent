@@ -86,9 +86,10 @@ class TestRemoteRasterValidation:
         assert provider.supports_metadata_extraction is True
 
 
-# --- Network tests (marked slow via conftest) ---
+# --- Network tests (marked network) ---
 
 
+@pytest.mark.network
 class TestRemoteRasterExtraction:
     """Network tests for remote raster metadata extraction."""
 

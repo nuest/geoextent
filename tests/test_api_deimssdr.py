@@ -72,6 +72,7 @@ class TestDEIMSSDRValidation:
 # --- Dataset extraction tests (network required) ---
 
 
+@pytest.mark.network
 class TestDEIMSSDRDatasets:
     """Network tests for DEIMS-SDR dataset extraction."""
 
@@ -224,6 +225,7 @@ class TestDEIMSSDRDatasets:
 # --- Site extraction tests (network required) ---
 
 
+@pytest.mark.network
 class TestDEIMSSDRSites:
     """Network tests for DEIMS-SDR site-level extraction."""
 
@@ -284,6 +286,7 @@ class TestDEIMSSDRSites:
 # --- Integration tests ---
 
 
+@pytest.mark.network
 class TestDEIMSSDRIntegration:
     """Integration tests for DEIMS-SDR with various extraction modes."""
 
@@ -419,6 +422,7 @@ class TestDEIMSSDRFollowValidation:
 # --- Follow delegation tests (network required) ---
 
 
+@pytest.mark.network
 class TestDEIMSSDRFollow:
     """Network tests for DEIMS-SDR follow delegation to external providers."""
 

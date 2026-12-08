@@ -42,7 +42,7 @@ class TestFigshareProvider:
         },
     }
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_figshare_url_validation(self):
         """Test that Figshare URLs are correctly validated"""
         from geoextent.lib.content_providers.Figshare import Figshare
@@ -91,6 +91,7 @@ class TestFigshareProvider:
             == False
         )
 
+    @pytest.mark.network
     @pytest.mark.large_download
     def test_figshare_actual_bounding_box_verification_prince_edward(self):
         """Test Figshare provider with actual bounding box verification - Prince Edward Islands"""
@@ -144,6 +145,7 @@ class TestFigshareProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.large_download
     def test_figshare_actual_bounding_box_verification_raster_workshop(self):
         """Test Figshare provider with actual bounding box verification - Raster Workshop Dataset"""
@@ -194,6 +196,7 @@ class TestFigshareProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_figshare_metadata_only_extraction(self):
         """Test Figshare metadata-only extraction returns temporal extent from published_date"""
         dataset = self.TEST_DATASETS["prince_edward_islands"]
@@ -234,6 +237,7 @@ class TestFigshareProvider:
             assert is_valid, f"URL should be valid: {url}"
             assert figshare.record_id == "19248626"
 
+    @pytest.mark.network
     def test_figshare_invalid_articles(self):
         """Test Figshare validation and error handling with invalid articles"""
         from geoextent.lib.content_providers.Figshare import Figshare
@@ -261,6 +265,7 @@ class TestFigshareProvider:
             pass
 
 
+@pytest.mark.network
 class TestFigshareParameterCombinations:
     """Test Figshare with various parameter combinations"""
 
@@ -411,6 +416,7 @@ class TestFigshareEdgeCases:
         figshare = Figshare()
         assert figshare.supports_metadata_extraction is True
 
+    @pytest.mark.network
     def test_figshare_api_error_handling(self):
         """Test Figshare API error handling"""
         # This tests the error handling when API calls fail
@@ -508,6 +514,7 @@ class TestFigshareEdgeCases:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestFigshareExtendedDatasets:
     """Extended Figshare test suite with smaller datasets (33KB-23MB).
 
@@ -709,6 +716,7 @@ class TestFigshareExtendedDatasets:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestFigshareInstitutionalMetadata:
     """Tests for institutional portals with geospatial metadata in custom_fields.
 
@@ -776,6 +784,7 @@ class TestFigshareInstitutionalMetadata:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestFigshareMetadataVsDownload:
     """Comparison tests contrasting metadata-only vs download-based results."""
 

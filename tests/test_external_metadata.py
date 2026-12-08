@@ -17,6 +17,7 @@ class TestExternalMetadataIntegration:
     DATACITE_DOI = "10.5281/zenodo.4593540"  # Zenodo (DataCite)
     CROSSREF_DOI = "10.1371/journal.pone.0230416"  # PLOS ONE (CrossRef)
 
+    @pytest.mark.network
     def test_datacite_metadata_retrieval(self):
         """Test metadata retrieval from DataCite API"""
         metadata = external_metadata.get_external_metadata(
@@ -39,6 +40,7 @@ class TestExternalMetadataIntegration:
         assert "url" in meta
         assert "license" in meta
 
+    @pytest.mark.network
     def test_crossref_metadata_retrieval(self):
         """Test metadata retrieval from CrossRef API"""
         metadata = external_metadata.get_external_metadata(
@@ -63,6 +65,7 @@ class TestExternalMetadataIntegration:
         assert "url" in meta
         assert "license" in meta
 
+    @pytest.mark.network
     def test_auto_method_datacite_doi(self):
         """Test auto method with DataCite DOI (should try CrossRef first, fallback to DataCite)"""
         metadata = external_metadata.get_external_metadata(
@@ -74,6 +77,7 @@ class TestExternalMetadataIntegration:
         assert len(metadata) == 1
         assert metadata[0]["source"] == "DataCite"
 
+    @pytest.mark.network
     def test_auto_method_crossref_doi(self):
         """Test auto method with CrossRef DOI (should get result from CrossRef)"""
         metadata = external_metadata.get_external_metadata(
@@ -85,6 +89,7 @@ class TestExternalMetadataIntegration:
         assert len(metadata) == 1
         assert metadata[0]["source"] == "CrossRef"
 
+    @pytest.mark.network
     def test_all_method_datacite_doi(self):
         """Test all method with DataCite DOI (should query both sources)"""
         metadata = external_metadata.get_external_metadata(
@@ -99,6 +104,7 @@ class TestExternalMetadataIntegration:
         sources = [m["source"] for m in metadata]
         assert "DataCite" in sources
 
+    @pytest.mark.network
     def test_all_method_crossref_doi(self):
         """Test all method with CrossRef DOI (should query both sources)"""
         metadata = external_metadata.get_external_metadata(
@@ -113,6 +119,7 @@ class TestExternalMetadataIntegration:
         sources = [m["source"] for m in metadata]
         assert "CrossRef" in sources
 
+    @pytest.mark.network
     def test_wrong_source_returns_empty_list(self):
         """Test that querying wrong source returns empty list"""
         # Try to get DataCite DOI from CrossRef only
@@ -134,6 +141,7 @@ class TestExternalMetadataIntegration:
         assert isinstance(metadata, list)
         assert len(metadata) == 0
 
+    @pytest.mark.network
     def test_doi_url_format(self):
         """Test that DOI URLs are correctly parsed"""
         # Test with DOI URL
@@ -145,6 +153,7 @@ class TestExternalMetadataIntegration:
         assert len(metadata) == 1
         assert metadata[0]["doi"] == self.DATACITE_DOI
 
+    @pytest.mark.network
     def test_doi_prefix_format(self):
         """Test that doi: prefix is correctly parsed"""
         # Test with doi: prefix
@@ -157,6 +166,7 @@ class TestExternalMetadataIntegration:
         assert metadata[0]["doi"] == self.DATACITE_DOI
 
 
+@pytest.mark.network
 class TestExternalMetadataWithFromRemote:
     """Test external metadata integration with from_remote API"""
 

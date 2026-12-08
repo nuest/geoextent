@@ -12,7 +12,7 @@ import geoextent.lib.extent as geoextent
 from conftest import NETWORK_SKIP_EXCEPTIONS
 
 # ---------------------------------------------------------------------------
-# Fast validation tests (no network, not marked slow)
+# Fast validation tests (no network, not marked network)
 # ---------------------------------------------------------------------------
 
 
@@ -47,10 +47,11 @@ def test_no_metadata_fallback_cli_flag_validation():
 
 
 # ---------------------------------------------------------------------------
-# Network tests (auto-marked slow by conftest)
+# Network tests (marked network)
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.network
 def test_gkhub_package_metadata_fallback():
     """GKHub package with files disabled should fall back to metadata extraction.
 
@@ -74,6 +75,7 @@ def test_gkhub_package_metadata_fallback():
     assert result.get("extraction_method") == "metadata_fallback"
 
 
+@pytest.mark.network
 def test_gkhub_package_no_metadata_fallback():
     """GKHub package with metadata_fallback=False should return no bbox.
 

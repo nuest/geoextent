@@ -23,6 +23,7 @@ class TestRepositoryParameterCombinations:
         # "dryad": {"doi": "...", "url": "..."},
     }
 
+    @pytest.mark.network
     def test_repository_bbox_only_all_providers(self):
         """Test repository extraction with only bbox enabled for all providers"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -38,6 +39,7 @@ class TestRepositoryParameterCombinations:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
+    @pytest.mark.network
     def test_repository_tbox_only_all_providers(self):
         """Test repository extraction with only tbox enabled for all providers"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -53,6 +55,7 @@ class TestRepositoryParameterCombinations:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
+    @pytest.mark.network
     def test_repository_both_extraction_options_all_providers(self):
         """Test repository extraction with both bbox and tbox enabled for all providers"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -73,6 +76,7 @@ class TestRepositoryParameterCombinations:
         with pytest.raises(Exception, match="No extraction options enabled"):
             geoextent.from_remote(test_doi, bbox=False, tbox=False)
 
+    @pytest.mark.network
     def test_repository_with_details_parameter(self):
         """Test repository extraction with details parameter"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -95,6 +99,7 @@ class TestRepositoryParameterCombinations:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
+    @pytest.mark.network
     def test_repository_with_throttle_parameter(self):
         """Test repository extraction with throttle parameter"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -117,6 +122,7 @@ class TestRepositoryParameterCombinations:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
+    @pytest.mark.network
     def test_repository_with_timeout_parameter(self):
         """Test repository extraction with timeout parameter"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -132,6 +138,7 @@ class TestRepositoryParameterCombinations:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
+    @pytest.mark.network
     def test_repository_download_data_parameter_pangaea_only(self):
         """Test repository extraction with download_data parameter (Pangaea specific)"""
         if "pangaea" not in self.REPOSITORY_TEST_DATA:
@@ -158,6 +165,7 @@ class TestRepositoryParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_repository_all_parameters_enabled(self):
         """Test repository extraction with all parameters enabled"""
         for provider_name, provider_data in self.REPOSITORY_TEST_DATA.items():
@@ -184,6 +192,7 @@ class TestRepositoryParameterCombinations:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
 
+@pytest.mark.network
 class TestRepositoryURLvsDoiHandling:
     """Test repository handling with URLs vs DOIs"""
 
@@ -219,6 +228,7 @@ class TestRepositoryURLvsDoiHandling:
                 pytest.skip(f"Network error for {provider_name}: {e}")
 
 
+@pytest.mark.network
 class TestRepositoryErrorHandling:
     """Test repository error handling with various invalid inputs"""
 
@@ -314,7 +324,7 @@ class TestRepositoryProviderValidation:
         assert hasattr(zenodo, "validate_provider")
         assert hasattr(dryad, "validate_provider")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_repository_provider_validation_methods(self):
         """Test individual provider validation methods"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -342,6 +352,7 @@ class TestRepositoryProviderValidation:
             assert pangaea.validate_provider(doi) == False
 
 
+@pytest.mark.network
 class TestRepositorySpecialCases:
     """Test special cases and edge conditions for repository handling"""
 

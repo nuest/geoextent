@@ -87,7 +87,7 @@ class TestSeanoeProvider:
         assert provider.validate_provider("https://www.seanoe.org/data/00943/105467/")
         assert provider.record_id == "105467"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_seanoe_validation_invalid_identifiers(self):
         """Test that non-SEANOE URLs/DOIs are rejected"""
         from geoextent.lib.content_providers.SEANOE import SEANOE
@@ -108,8 +108,9 @@ class TestSeanoeProvider:
         assert info["name"] == "SEANOE"
         assert "10.17882" in info["doi_prefix"]
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_seanoe_metadata_only_extraction(self):
         """Test metadata-only extraction (provider_sample smoke test)"""
         ds = self.TEST_DATASETS["french_mediterranean_ctd"]
@@ -141,6 +142,7 @@ class TestSeanoeProvider:
         assert tbox is not None, "Expected temporal extent from SEANOE metadata"
         assert len(tbox) == 2
 
+    @pytest.mark.network
     def test_seanoe_french_mediterranean_ctd(self):
         """10.17882/105467: CTD French Mediterranean — bbox + tbox"""
         ds = self.TEST_DATASETS["french_mediterranean_ctd"]
@@ -174,6 +176,7 @@ class TestSeanoeProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_seanoe_ireland_rei(self):
         """10.17882/109463: Ireland coastline REI — bbox, no tbox"""
         ds = self.TEST_DATASETS["ireland_rei"]
@@ -201,6 +204,7 @@ class TestSeanoeProvider:
         assert abs(maxlat - eb["north"]) < 0.5
         assert abs(maxlon - eb["east"]) < 0.5
 
+    @pytest.mark.network
     def test_seanoe_hawaii_drone_thermal(self):
         """10.17882/108464: Drone thermal, Hawaii — point bbox + tbox"""
         ds = self.TEST_DATASETS["hawaii_drone_thermal"]
@@ -231,6 +235,7 @@ class TestSeanoeProvider:
         assert tbox[0] == ds["expected_tbox"][0]
         assert tbox[1] == ds["expected_tbox"][1]
 
+    @pytest.mark.network
     def test_seanoe_bathymetry(self):
         """10.17882/103743: Shipboard bathymetry — bbox, no tbox"""
         ds = self.TEST_DATASETS["bathymetry"]
@@ -258,6 +263,7 @@ class TestSeanoeProvider:
         assert abs(maxlat - eb["north"]) < 1.0
         assert abs(maxlon - eb["east"]) < 1.0
 
+    @pytest.mark.network
     def test_seanoe_whale_biologging(self):
         """10.17882/112127: Bowhead whale biologging — bbox + tbox"""
         ds = self.TEST_DATASETS["whale_biologging"]

@@ -76,6 +76,7 @@ class TestGFZProvider:
         for identifier in invalid_identifiers:
             assert gfz.validate_provider(identifier) == False
 
+    @pytest.mark.network
     def test_gfz_download_url_extraction(self):
         """Test GFZ download URL extraction from landing pages"""
         from geoextent.lib.content_providers.GFZ import GFZ
@@ -101,6 +102,7 @@ class TestGFZProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_gfz_actual_bounding_box_verification(self):
         """Test GFZ provider with actual bounding box verification"""
         dataset = self.TEST_DATASETS["santiaguito_lava_dome"]
@@ -203,7 +205,7 @@ class TestGFZProvider:
             # Verify GFZ DOI pattern matching
             assert gfz.gfz_doi_pattern.search(doi) is not None
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_gfz_geothermal_dataset_validation(self):
         """Test GFZ provider with geothermal dataset (10.5880/GFZ.4.8.2023.004)"""
         from geoextent.lib.content_providers.GFZ import GFZ
@@ -306,6 +308,7 @@ class TestGFZProvider:
         )
         assert fixed_base == base_url_with_slash, "Fix should add trailing slash"
 
+    @pytest.mark.network
     def test_gfz_doi_resolution_fix(self):
         """Test that DOI resolution uses proper URL resolution instead of manual construction"""
         from geoextent.lib.content_providers.GFZ import GFZ
@@ -336,6 +339,7 @@ class TestGFZProvider:
         ), f"Should not use incorrect URL format: {incorrect_url}"
 
 
+@pytest.mark.network
 class TestGFZParameterCombinations:
     """Test GFZ with various parameter combinations"""
 
@@ -389,6 +393,7 @@ class TestGFZParameterCombinations:
 class TestGFZEdgeCases:
     """Test GFZ edge cases and error handling"""
 
+    @pytest.mark.network
     def test_gfz_nonexistent_dataset(self):
         """Test GFZ with nonexistent dataset"""
         nonexistent_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:nonexistent"
@@ -456,6 +461,7 @@ class TestGFZEdgeCases:
             assert result == expected, f"URL {url} should validate as {expected}"
 
 
+@pytest.mark.network
 class TestGFZIntegration:
     """Integration tests for GFZ provider"""
 

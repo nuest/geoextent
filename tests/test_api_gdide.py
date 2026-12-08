@@ -123,6 +123,7 @@ class TestGDIDEValidation:
 class TestGDIDEProvider:
     """Network tests for GDI-DE metadata extraction."""
 
+    @pytest.mark.network
     def test_gdide_metadata_only_extraction(self):
         """Provider sample test: heavy rain hazards dataset, bbox + no tbox"""
         dataset = TEST_DATASETS["heavy_rain_hazards"]
@@ -155,6 +156,7 @@ class TestGDIDEProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_gdide_dataset_with_temporal(self):
         """Test forest canopy loss dataset: bbox + tbox range check"""
         dataset = TEST_DATASETS["forest_canopy_loss"]
@@ -187,6 +189,7 @@ class TestGDIDEProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_gdide_severe_weather_reports(self):
         """Test DWD severe weather reports: bbox check, no temporal extent"""
         dataset = TEST_DATASETS["severe_weather_reports"]
@@ -213,6 +216,7 @@ class TestGDIDEProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_gdide_url_based_extraction(self):
         """Test full from_remote() with geoportal.de landing URL"""
         dataset = TEST_DATASETS["forest_canopy_loss"]

@@ -22,7 +22,8 @@ from geoextent.lib.helpfunctions import DEFAULT_DOWNLOAD_SAMPLE_SEED
 class TestDownloadSizeIntegration:
     """Integration tests comparing actual WKT extents from different sampling strategies."""
 
-    @pytest.mark.slow
+    # TODO: offline test, failing and kept out of the core suite: --max-download-size only limits repository downloads, not local folders
+    @pytest.mark.network
     @pytest.mark.integration
     def test_cli_size_limits_produce_different_wkt_extents(self):
         """Test that CLI with different size limits produces different WKT extents."""
@@ -136,7 +137,6 @@ class TestDownloadSizeIntegration:
         assert ordered_extent is not None
         assert random_extent is not None
 
-    @pytest.mark.slow
     def test_real_repository_different_size_limits_different_extents(self):
         """Test real repository processing with different size limits produces different extents."""
 

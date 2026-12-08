@@ -419,7 +419,7 @@ def test_multiple_folders(script_runner):
     )
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_link_repository(script_runner):
     ret = script_runner.run(
         ["geoextent", "-b", "-t", "https://zenodo.org/record/820562"]
@@ -433,7 +433,7 @@ def test_zenodo_valid_link_repository(script_runner):
     )
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_doi_repository(script_runner):
     ret = script_runner.run(
         ["geoextent", "-b", "-t", "https://doi.org/10.5281/zenodo.820562"]
@@ -447,7 +447,7 @@ def test_zenodo_valid_doi_repository(script_runner):
     )
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_link_repository_with_no_geoextent(script_runner):
     ret = script_runner.run(
         [
@@ -467,7 +467,7 @@ def test_zenodo_valid_link_repository_with_no_geoextent(script_runner):
     ), "This repository contains a PDF file, it should not return a tbox"
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_link_repository_with_no_geoextent_metadata_fallback(
     script_runner,
 ):
@@ -487,7 +487,7 @@ def test_zenodo_valid_link_repository_with_no_geoextent_metadata_fallback(
     ), "Result should indicate metadata_fallback extraction method"
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_invalid_link_repository(script_runner):
     ret = script_runner.run(
         ["geoextent", "-b", "-t", "https://zenado.org/record/820562"]
@@ -496,7 +496,7 @@ def test_zenodo_invalid_link_repository(script_runner):
     assert "is not a valid" in ret.stderr, "Typo in URL"
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_but_removed_repository(script_runner):
     ret = script_runner.run(["geoextent", "-b", "-t", "https://zenodo.org/record/1"])
     assert not ret.success
@@ -511,7 +511,7 @@ def test_zenodo_valid_but_removed_repository(script_runner):
         )
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_invalid_doi_but_removed_repository(script_runner):
     ret = script_runner.run(
         ["geoextent", "-b", "-t", "https://doi.org/10.5281/zenodo.not.exist"]
@@ -534,7 +534,7 @@ def test_zenodo_invalid_but_no_extraction_options(script_runner):
     assert "extraction options" in combined or "error" in combined.lower()
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_but_not_open_access(script_runner):
     ret = script_runner.run(
         ["geoextent", "-b", "-t", "https://zenodo.org/record/51746"]
@@ -602,7 +602,7 @@ def test_invalid_order_no_input_file(script_runner):
     assert "error: argument --output: expected one argument" in ret.stderr
 
 
-@pytest.mark.slow  # needs network
+@pytest.mark.network
 def test_zenodo_valid_doi_repository_wrong_geopackage_extension(script_runner):
     with tempfile.NamedTemporaryFile(suffix=".abc") as tmp:
         ret = script_runner.run(

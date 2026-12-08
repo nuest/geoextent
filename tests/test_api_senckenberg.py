@@ -70,7 +70,7 @@ class TestSenckenbergProvider:
         },
     }
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_senckenberg_url_validation(self):
         """Test that Senckenberg provider correctly validates different URL formats"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -97,7 +97,7 @@ class TestSenckenbergProvider:
             is_valid = provider.validate_provider(url)
             assert is_valid == should_validate, f"Failed for {description}: {url}"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_senckenberg_doi_validation(self):
         """Test that Senckenberg provider handles DOI resolution"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -123,6 +123,7 @@ class TestSenckenbergProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_senckenberg_metadata_retrieval(self):
         """Test metadata retrieval from Senckenberg CKAN API"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -139,6 +140,7 @@ class TestSenckenbergProvider:
         assert "id" in metadata or "name" in metadata
         assert "resources" in metadata, "CKAN metadata should have resources"
 
+    @pytest.mark.network
     def test_senckenberg_file_information(self):
         """Test file information retrieval from Senckenberg CKAN API"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -159,6 +161,7 @@ class TestSenckenbergProvider:
         assert "url" in zip_file, "File should have download URL"
         assert zip_file["url"].startswith("https://"), "Download URL should be HTTPS"
 
+    @pytest.mark.network
     @pytest.mark.parametrize("reference_type", ["url", "jsonld_url"])
     def test_senckenberg_extraction_different_references(self, reference_type):
         """Test extraction works with different reference formats"""
@@ -175,6 +178,7 @@ class TestSenckenbergProvider:
         assert "format" in result
         assert result["format"] == "remote"
 
+    @pytest.mark.network
     def test_senckenberg_extraction_with_spatial_extent(self):
         """Test extraction from dataset with spatial extent metadata"""
         dataset = self.TEST_DATASETS["grazer_model"]
@@ -193,6 +197,7 @@ class TestSenckenbergProvider:
         # Spatial extent may or may not be extracted depending on metadata availability
         # The test verifies the provider handles it correctly
 
+    @pytest.mark.network
     def test_senckenberg_extraction_with_size_limit(self):
         """Test extraction with download size limits"""
         dataset = self.TEST_DATASETS["as_sahabi"]
@@ -206,6 +211,7 @@ class TestSenckenbergProvider:
 
         assert result is not None
 
+    @pytest.mark.network
     def test_senckenberg_extraction_skip_nogeo(self):
         """Test extraction with geospatial file filtering"""
         dataset = self.TEST_DATASETS["as_sahabi"]
@@ -219,6 +225,7 @@ class TestSenckenbergProvider:
 
         assert result is not None
 
+    @pytest.mark.network
     def test_senckenberg_extraction_metadata_only(self):
         """Test metadata-only extraction mode"""
         dataset = self.TEST_DATASETS["as_sahabi"]
@@ -248,6 +255,7 @@ class TestSenckenbergProvider:
         # Should have download method
         assert hasattr(provider, "download"), "Provider should have download method"
 
+    @pytest.mark.network
     def test_senckenberg_real_extraction_end_to_end(self):
         """End-to-end test with real Senckenberg repository data"""
         dataset = self.TEST_DATASETS["as_sahabi"]
@@ -269,6 +277,7 @@ class TestSenckenbergProvider:
             bbox = result["envelope"]
             assert len(bbox) == 4
 
+    @pytest.mark.network
     def test_senckenberg_provider_error_handling(self):
         """Test error handling for invalid references"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg
@@ -326,6 +335,7 @@ class TestSenckenbergProvider:
         assert "api" in provider.host
         assert provider.host["api"].endswith("/api/3/")
 
+    @pytest.mark.network
     def test_senckenberg_multiple_datasets(self):
         """Test extraction from multiple Senckenberg datasets"""
         dataset_ids = [
@@ -363,6 +373,7 @@ class TestSenckenbergProvider:
         # Should extract the same dataset ID
         assert provider.dataset_id == dataset["dataset_id"]
 
+    @pytest.mark.network
     def test_senckenberg_temporal_extent_extraction(self):
         """Test temporal extent extraction from Senckenberg metadata"""
         dataset = self.TEST_DOI_WITH_TEMPORAL
@@ -408,6 +419,7 @@ class TestSenckenbergProvider:
             expected["east"] - 0.5 <= bbox[3] <= expected["east"]
         ), "East coordinate in expected range"
 
+    @pytest.mark.network
     def test_senckenberg_temporal_metadata_api(self):
         """Test temporal metadata extraction via provider API"""
         from geoextent.lib.content_providers.Senckenberg import Senckenberg

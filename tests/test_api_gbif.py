@@ -98,8 +98,9 @@ class TestGBIFProvider:
         assert 53.0 < maxlat < 54.0
         assert 6.0 < maxlon < 7.0
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_gbif_metadata_only_extraction(self):
         """Test metadata-only extraction from GBIF (provider_sample smoke test)"""
         ds = self.TEST_DATASETS["bee_species_nl"]
@@ -128,6 +129,7 @@ class TestGBIFProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_gbif_temporal_extraction(self):
         """Test temporal extent extraction from GBIF metadata"""
         ds = self.TEST_DATASETS["bee_species_nl"]
@@ -149,6 +151,7 @@ class TestGBIFProvider:
         assert tbox is not None, "Expected temporal extent from GBIF metadata"
         assert len(tbox) == 2
 
+    @pytest.mark.network
     def test_gbif_url_based_extraction(self):
         """Test extraction via gbif.org dataset URL"""
         ds = self.TEST_DATASETS["bee_species_nl"]
@@ -169,6 +172,7 @@ class TestGBIFProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF URL-based extraction"
 
+    @pytest.mark.network
     def test_gbif_non_primary_doi_prefix(self):
         """Test extraction with non-primary DOI prefix (10.15472/)"""
         ds = self.TEST_DATASETS["colombia_biodiversity"]
@@ -189,6 +193,7 @@ class TestGBIFProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from GBIF 10.15472/ dataset"
 
+    @pytest.mark.network
     def test_gbif_download_size_exceeded_small_limit(self):
         """Test that DownloadSizeExceeded is raised via from_remote with a tiny size limit"""
         ds = self.TEST_DATASETS["bee_species_nl"]
@@ -288,6 +293,7 @@ class TestGBIFProvider:
             finally:
                 main_mod.extent.from_remote = orig
 
+    @pytest.mark.network
     def test_gbif_dwca_download(self):
         """Test DwC-A download for the bee species dataset (small archive)"""
         ds = self.TEST_DATASETS["bee_species_nl"]

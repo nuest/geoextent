@@ -195,6 +195,7 @@ class TestWikidataValidation:
             ), f"Should validate Q-number: {q}"
 
 
+@pytest.mark.network
 class TestWikidataExtraction:
     """Network-dependent tests for Wikidata provider."""
 

@@ -184,6 +184,7 @@ class TestEdmondExtraction:
         assert result is not None
         assert result["format"] == "remote"
 
+    @pytest.mark.network
     def test_edmond_csv_extraction(self):
         """Test full extraction of CSV data from Edmond.
 
@@ -213,6 +214,7 @@ class TestEdmondExtraction:
 
         assert result.get("crs") == "4326"
 
+    @pytest.mark.network
     def test_edmond_netcdf_extraction(self):
         """Test full extraction of NetCDF data from Edmond.
 
@@ -242,6 +244,7 @@ class TestEdmondExtraction:
 
         assert result.get("crs") == "4326"
 
+    @pytest.mark.network
     def test_edmond_identifier_variants_extraction(self):
         """Test that DOI and DOI URL produce the same extraction result."""
         variants = [

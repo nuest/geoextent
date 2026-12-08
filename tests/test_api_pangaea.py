@@ -77,7 +77,7 @@ class TestPangaeaProvider:
         },
     }
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_pangaea_doi_validation_multiple_datasets(self):
         """Test that multiple Pangaea DOIs are correctly validated"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -97,6 +97,7 @@ class TestPangaeaProvider:
         invalid_doi = "10.5281/zenodo.820562"
         assert pangaea.validate_provider(invalid_doi) == False
 
+    @pytest.mark.network
     def test_pangaea_metadata_extraction_multiple_datasets(self):
         """Test metadata extraction from multiple Pangaea datasets"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -121,6 +122,7 @@ class TestPangaeaProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_extraction_oceanography_dataset(self):
         """Test full repository extraction with oceanography dataset (bbox + tbox)"""
         dataset = self.TEST_DATASETS["oceanography"]
@@ -178,6 +180,7 @@ class TestPangaeaProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_extraction_drilling_dataset(self):
         """Test full repository extraction with drilling dataset (point location)"""
         dataset = self.TEST_DATASETS["drilling"]
@@ -208,6 +211,7 @@ class TestPangaeaProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_extraction_reference_dataset(self):
         """Test repository extraction with reference dataset (may lack geo/temporal data)"""
         dataset = self.TEST_DATASETS["reference"]
@@ -228,7 +232,7 @@ class TestPangaeaProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_pangaea_url_patterns(self):
         """Test various Pangaea URL patterns are correctly validated"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -256,6 +260,7 @@ class TestPangaeaProvider:
         for url in invalid_urls:
             assert pangaea.validate_provider(url) == False
 
+    @pytest.mark.network
     def test_pangaea_download_data_flag_oceanography(self):
         """Test download_data flag with oceanography dataset"""
         try:
@@ -288,6 +293,7 @@ class TestPangaeaProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_radiosonde_datasets(self):
         """Test radiosonde datasets (point locations with temporal data)"""
         radiosonde_datasets = ["radiosonde_kwajalein", "radiosonde_momote"]
@@ -323,6 +329,7 @@ class TestPangaeaProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_sediment_core_dataset(self):
         """Test sediment core dataset (geological data with special temporal handling)"""
         dataset = self.TEST_DATASETS["sediment_core"]
@@ -370,6 +377,7 @@ class TestPangaeaProvider:
             assert pangaea.validate_provider(dataset["url"]) == True
             assert pangaea.dataset_id == dataset["id"]
 
+    @pytest.mark.network
     def test_pangaea_invalid_dataset(self):
         """Test handling of invalid Pangaea dataset ID"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -436,6 +444,7 @@ class TestPangaeaProvider:
         parameters = pangaea._extract_parameters(mock_dataset)
         assert parameters == []
 
+    @pytest.mark.network
     def test_pangaea_download_method_signatures(self):
         """Test that download method accepts the new download_data parameter"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -457,6 +466,7 @@ class TestPangaeaProvider:
                     "pangaeapy" in str(e) or "dataset" in str(e) or "metadata" in str(e)
                 )
 
+    @pytest.mark.network
     def test_pangaea_local_vs_metadata_extraction(self):
         """Test comparing metadata-based vs local file extraction"""
         dataset = self.TEST_DATASETS["radiosonde_kwajalein"]
@@ -516,6 +526,7 @@ class TestPangaeaProvider:
 class TestPangaeaParameterCombinations:
     """Test various parameter combinations for Pangaea repository functions"""
 
+    @pytest.mark.network
     def test_pangaea_repository_bbox_only(self):
         """Test Pangaea repository extraction with only bbox enabled"""
         dataset = TestPangaeaProvider.TEST_DATASETS["oceanography"]
@@ -529,6 +540,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_tbox_only(self):
         """Test Pangaea repository extraction with only tbox enabled"""
         dataset = TestPangaeaProvider.TEST_DATASETS["oceanography"]
@@ -549,6 +561,7 @@ class TestPangaeaParameterCombinations:
         with pytest.raises(Exception, match="No extraction options enabled"):
             geoextent.from_remote(dataset["doi"], bbox=False, tbox=False)
 
+    @pytest.mark.network
     def test_pangaea_repository_with_details_enabled(self):
         """Test Pangaea repository extraction with details enabled"""
         dataset = TestPangaeaProvider.TEST_DATASETS["reference"]
@@ -564,6 +577,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_with_throttle_enabled(self):
         """Test Pangaea repository extraction with throttle enabled"""
         dataset = TestPangaeaProvider.TEST_DATASETS["drilling"]
@@ -577,6 +591,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_with_timeout(self):
         """Test Pangaea repository extraction with timeout parameter"""
         dataset = TestPangaeaProvider.TEST_DATASETS["reference"]
@@ -592,6 +607,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_download_data_combinations(self):
         """Test Pangaea repository with different download_data parameter combinations"""
         dataset = TestPangaeaProvider.TEST_DATASETS["radiosonde_kwajalein"]
@@ -617,6 +633,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_all_parameters_enabled(self):
         """Test Pangaea repository with all optional parameters enabled"""
         dataset = TestPangaeaProvider.TEST_DATASETS["sediment_core"]
@@ -638,6 +655,7 @@ class TestPangaeaParameterCombinations:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_pangaea_repository_multiple_datasets_with_different_parameters(self):
         """Test multiple Pangaea datasets with different parameter combinations"""
         test_cases = [
@@ -688,6 +706,7 @@ class TestPangaeaParameterCombinations:
 class TestPangaeaEdgeCases:
     """Test edge cases and error handling for Pangaea functionality"""
 
+    @pytest.mark.network
     def test_pangaea_invalid_doi_format(self):
         """Test Pangaea with invalid DOI format"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -726,6 +745,7 @@ class TestPangaeaEdgeCases:
             if is_valid:
                 assert pangaea.dataset_id == valid_id
 
+    @pytest.mark.network
     def test_pangaea_provider_error_handling(self):
         """Test Pangaea provider error handling with problematic datasets"""
         from geoextent.lib.content_providers.Pangaea import Pangaea
@@ -816,6 +836,7 @@ class TestPangaeaEdgeCases:
         assert isinstance(result, list)
         assert len(result) == 4  # Should handle all params gracefully
 
+    @pytest.mark.network
     def test_pangaea_download_with_various_scenarios(self):
         """Test download method with various parameter scenarios"""
         from geoextent.lib.content_providers.Pangaea import Pangaea

@@ -89,6 +89,7 @@ class TestCLIParameterCombinations:
             combined = ret.stdout + ret.stderr
             assert "error" in combined.lower() or "exception" in combined.lower()
 
+    @pytest.mark.network
     def test_cli_repository_without_download_data_flag(self, script_runner):
         """Test CLI with repository DOI without download-data flag"""
         ret = script_runner.run(["geoextent", "-b", "-t", "10.1594/PANGAEA.734969"])
@@ -405,6 +406,7 @@ class TestCLIRepositoryParameterCombinations:
             # Should fail gracefully with meaningful error
             assert len(ret.stderr) > 0
 
+    @pytest.mark.network
     def test_cli_repository_minimal_parameters(self, script_runner):
         """Test CLI with repository and minimal parameters"""
         ret = script_runner.run(["geoextent", "-b", "10.1594/PANGAEA.734969"])
@@ -412,6 +414,7 @@ class TestCLIRepositoryParameterCombinations:
         if not ret.success:
             assert len(ret.stderr) > 0
 
+    @pytest.mark.network
     def test_cli_repository_with_output_parameter(self, script_runner):
         """Test CLI with repository and output parameter"""
         with tempfile.NamedTemporaryFile(suffix=".gpkg", delete=False) as tmp_file:
@@ -435,6 +438,7 @@ class TestCLIRepositoryParameterCombinations:
             if os.path.exists(output_path):
                 os.unlink(output_path)
 
+    @pytest.mark.network
     def test_cli_zenodo_repository_parameters(self, script_runner):
         """Test CLI with Zenodo repository parameters"""
         # Test with known Zenodo DOI
@@ -443,6 +447,7 @@ class TestCLIRepositoryParameterCombinations:
         if not ret.success:
             assert len(ret.stderr) > 0
 
+    @pytest.mark.network
     def test_cli_doi_url_formats(self, script_runner):
         """Test CLI with various DOI URL formats"""
         doi_formats = [
@@ -460,6 +465,7 @@ class TestCLIRepositoryParameterCombinations:
                 combined = ret.stdout + ret.stderr
                 assert len(combined) > 0
 
+    @pytest.mark.network
     def test_cli_generic_doi_resolver_support(self, script_runner):
         """Test CLI support for generic DOI resolver URLs"""
         # Test that both direct and generic DOI URLs work

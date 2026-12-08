@@ -54,7 +54,7 @@ class TestB2SHAREProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error during URL validation: {e}")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_b2share_doi_validation(self):
         """Test that B2SHARE DOIs are correctly validated"""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM
@@ -68,7 +68,7 @@ class TestB2SHAREProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error during DOI resolution: {e}")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_b2share_invalid_identifiers(self):
         """Test that non-B2SHARE identifiers are not matched"""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM
@@ -100,6 +100,7 @@ class TestB2SHAREProvider:
         assert "10.23728/b2share" in config["doi_prefixes"]
         assert any("b2share.eudat.eu/records/" in h for h in config["hostnames"])
 
+    @pytest.mark.network
     def test_b2share_tainan_extraction(self):
         """Test B2SHARE extraction with Place Names in Tainan (647KB, multiple geo formats)"""
         ds = self.TEST_DATASETS["tainan_placenames"]
@@ -121,6 +122,7 @@ class TestB2SHAREProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_b2share_migda_geopackage(self):
         """Test B2SHARE extraction with Migda soil moisture (GeoPackage, 10MB)"""
         ds = self.TEST_DATASETS["migda_soil_moisture"]
@@ -142,6 +144,7 @@ class TestB2SHAREProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_b2share_hainich_geotiff_with_size_limit(self):
         """Test B2SHARE Hainich dataset with 20MB limit (extracts only GeoTIFF zip, not 363MB NetCDF)"""
         ds = self.TEST_DATASETS["hainich_gpp"]
@@ -168,6 +171,7 @@ class TestB2SHAREProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_b2share_old_hex_doi(self):
         """Test B2SHARE with old-style hex DOI (pre-InvenioRDM migration)"""
         ds = self.TEST_DATASETS["tainan_placenames"]

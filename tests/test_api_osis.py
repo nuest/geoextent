@@ -9,6 +9,8 @@ import pytest
 import geoextent.lib.extent as geoextent
 from conftest import NETWORK_SKIP_EXCEPTIONS
 
+pytestmark = pytest.mark.network  # every test here needs the internet
+
 
 def test_osis_metadata_only_extraction():
     """Provider sample test: expedition AL556 (RV Alkor, Baltic Sea, May 2021)."""

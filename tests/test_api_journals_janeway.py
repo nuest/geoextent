@@ -149,11 +149,12 @@ def test_janeway_provider_info():
 
 
 # ---------------------------------------------------------------------------
-# Live test (auto-marked slow). Skipped when the local Janeway dev server is
+# Live test (marked network). Skipped when the local Janeway dev server is
 # not reachable — there is no public Janeway+plugin instance to point at.
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.network
 def test_janeway_metadata_only_extraction_local_demo():
     try:
         result = geoextent.from_remote(

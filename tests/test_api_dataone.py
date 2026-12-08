@@ -131,8 +131,9 @@ class TestDataOneProvider:
         assert info["website"]
         assert info["supported_identifiers"]
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
+    @pytest.mark.network
     def test_dataone_metadata_only_extraction(self):
         """Smoke test: metadata-only extraction from KNB via DataONE CN (provider_sample)."""
         ds = self.TEST_DATASETS["knb_alaska_elevation"]
@@ -162,6 +163,7 @@ class TestDataOneProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_dataone_knb_bbox_and_temporal(self):
         """KNB (10.5063/) dataset: spatial and temporal extraction."""
         ds = self.TEST_DATASETS["knb_alaska_elevation"]
@@ -184,6 +186,7 @@ class TestDataOneProvider:
         if ds["has_temporal"]:
             assert result.get("tbox") is not None, "Expected tbox from KNB dataset"
 
+    @pytest.mark.network
     def test_dataone_pisco_bbox_and_temporal(self):
         """PISCO (10.6085/) dataset: spatial and temporal extraction."""
         ds = self.TEST_DATASETS["pisco_kelp_forest"]
@@ -214,6 +217,7 @@ class TestDataOneProvider:
         if ds["has_temporal"]:
             assert result.get("tbox") is not None, "Expected tbox from PISCO dataset"
 
+    @pytest.mark.network
     def test_dataone_search_url_extraction(self):
         """DataONE search.dataone.org URL: metadata extraction."""
         try:
@@ -233,6 +237,7 @@ class TestDataOneProvider:
         assert result is not None
         assert result.get("envelope") is not None, "Expected bbox from search URL"
 
+    @pytest.mark.network
     def test_dataone_tbox_only(self):
         """Temporal-only extraction from DataONE."""
         ds = self.TEST_DATASETS["knb_alaska_elevation"]

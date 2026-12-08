@@ -5,8 +5,8 @@ Three tiers:
 * **Unit** (no network) — feed recorded HTML fixtures through the provider's
   internal extractors. These are auto-marked fast by ``conftest.py`` because
   the test names contain ``validation`` / ``extract_coordinates``.
-* **Live slow** — hit a Wayback Machine snapshot of the (shut down) TIB OJS
-  demo; auto-marked ``slow``.
+* **Live** — hit a Wayback Machine snapshot of the (shut down) TIB OJS
+  demo; marked ``network``.
 * **Negative-path** — hit an OJS journal without the ojsGeo plugin
   (``josis.org``) and assert we detect the platform but yield no spatial
   metadata.
@@ -217,10 +217,11 @@ def test_ojs_provider_info_lists_examples():
 
 
 # ---------------------------------------------------------------------------
-# Live tests (auto-marked slow by conftest)
+# Live tests (marked network)
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.network
 def test_ojs_metadata_only_extraction_tib_demo():
     """One real-network smoke test for the OJS provider against a Wayback
     Machine snapshot of the TIB demo journal (the live server was shut down).
@@ -242,6 +243,7 @@ def test_ojs_metadata_only_extraction_tib_demo():
     assert result.get("tbox") is None
 
 
+@pytest.mark.network
 def test_ojs_negative_path_journal_without_plugin():
     """A real OJS journal that has the generator meta but no ojsGeo plugin.
 

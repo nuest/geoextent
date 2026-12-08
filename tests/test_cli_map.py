@@ -9,7 +9,7 @@ GEOJSON_FILE = "tests/testdata/geojson/muenster_ring_zeit.geojson"
 class TestMapPreviewCLI:
     """Tests for --map and --preview CLI flags."""
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_saves_to_explicit_path(self, script_runner, tmp_path):
         """--map saves a valid PNG file to the given path."""
         out_png = str(tmp_path / "out.png")
@@ -19,7 +19,7 @@ class TestMapPreviewCLI:
         with open(out_png, "rb") as f:
             assert f.read(4) == b"\x89PNG"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_with_custom_dimensions(self, script_runner, tmp_path):
         """--map-dim sets the image size."""
         out_png = str(tmp_path / "dim.png")
@@ -40,7 +40,7 @@ class TestMapPreviewCLI:
         img = Image.open(out_png)
         assert img.size == (800, 600)
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_with_convex_hull(self, script_runner, tmp_path):
         """--map works together with --convex-hull."""
         out_png = str(tmp_path / "hull.png")
@@ -59,7 +59,7 @@ class TestMapPreviewCLI:
         with open(out_png, "rb") as f:
             assert f.read(4) == b"\x89PNG"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_without_path_saves_to_temp(self, script_runner):
         """--map without a path saves to a temp file and prints path to stderr."""
         # --map must precede another flag so argparse doesn't consume the
@@ -96,14 +96,14 @@ class TestMapPreviewCLI:
         assert "Invalid map dimensions" in ret.stderr
         assert not os.path.isfile(out_png)
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_preview_flag(self, script_runner):
         """--preview should mention the saved path in stderr."""
         ret = script_runner.run(["geoextent", "-b", "--preview", GEOJSON_FILE])
         assert ret.success, f"stderr: {ret.stderr}"
         assert "Map preview" in ret.stderr or "Map preview" in ret.stdout
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_and_preview_together(self, script_runner, tmp_path):
         """--map and --preview together should save to the explicit path."""
         out_png = str(tmp_path / "both.png")
@@ -113,7 +113,7 @@ class TestMapPreviewCLI:
         assert ret.success, f"stderr: {ret.stderr}"
         assert os.path.isfile(out_png)
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_legacy_coordinates(self, script_runner, tmp_path):
         """--map with --legacy should produce a valid PNG."""
         out_png = str(tmp_path / "legacy.png")
@@ -125,7 +125,7 @@ class TestMapPreviewCLI:
         with open(out_png, "rb") as f:
             assert f.read(4) == b"\x89PNG"
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_map_quiet_suppresses_path(self, script_runner, tmp_path):
         """--quiet should suppress the 'Map preview saved to' message."""
         out_png = str(tmp_path / "quiet.png")
@@ -145,10 +145,10 @@ class TestMapPreviewCLI:
         assert "Map preview" not in ret.stderr
 
 
+@pytest.mark.network
 class TestRenderMapUnit:
     """Unit tests for preview rendering functions."""
 
-    @pytest.mark.slow  # needs network
     def test_render_map_returns_image(self):
         """render_map returns a PIL Image with correct dimensions."""
         from geoextent.lib.preview import render_map
@@ -157,7 +157,6 @@ class TestRenderMapUnit:
         img = render_map(bbox, width=400, height=300)
         assert img.size == (400, 300)
 
-    @pytest.mark.slow  # needs network
     def test_render_map_with_convex_hull(self):
         """render_map works with convex hull coordinates."""
         from geoextent.lib.preview import render_map
@@ -166,7 +165,6 @@ class TestRenderMapUnit:
         img = render_map(bbox=None, convex_hull_coords=coords, width=400, height=300)
         assert img.size == (400, 300)
 
-    @pytest.mark.slow  # needs network
     def test_attribution_bar_present(self):
         """The rendered image should have the attribution bar."""
         from geoextent.lib.preview import render_map
@@ -179,7 +177,6 @@ class TestRenderMapUnit:
         # Should be dark (from the semi-transparent black overlay)
         assert pixel[0] < 128 and pixel[1] < 128 and pixel[2] < 128
 
-    @pytest.mark.slow  # needs network
     def test_save_map_native_order(self, tmp_path):
         """save_map handles native [lat, lon] order correctly."""
         from geoextent.lib.preview import save_map
@@ -190,7 +187,6 @@ class TestRenderMapUnit:
         path = save_map(output, out_png, (400, 300), native_order=True)
         assert os.path.isfile(path)
 
-    @pytest.mark.slow  # needs network
     def test_save_map_legacy_order(self, tmp_path):
         """save_map handles legacy [lon, lat] order correctly."""
         from geoextent.lib.preview import save_map
@@ -205,7 +201,7 @@ class TestRenderMapUnit:
 class TestDisplayFallbackChain:
     """Tests for the display_in_terminal fallback chain."""
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_term_image_tried_first(self, tmp_path):
         """term-image is attempted before external CLI tools."""
         from geoextent.lib.preview import display_in_terminal
@@ -223,7 +219,7 @@ class TestDisplayFallbackChain:
             mock_ti.assert_called_once_with(img_path)
             assert result is True
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_falls_back_to_external_tools_when_term_image_fails(self, tmp_path):
         """External tools are tried when term-image fails."""
         from geoextent.lib.preview import display_in_terminal

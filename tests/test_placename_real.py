@@ -76,6 +76,7 @@ class TestPlacenameLocalFiles:
     }
 
     @pytest.mark.network
+    @pytest.mark.network
     @pytest.mark.parametrize("dataset_key", LOCAL_TEST_FILES.keys())
     @pytest.mark.parametrize("gazetteer", ["nominatim", "photon"])
     def test_placename_extraction_local_files(self, dataset_key, gazetteer):
@@ -115,6 +116,7 @@ class TestPlacenameLocalFiles:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.network
     @pytest.mark.parametrize("gazetteer", ["nominatim", "photon"])
     def test_placename_escape_functionality(self, gazetteer):
@@ -182,6 +184,7 @@ class TestPlacenameLocalFiles:
             pytest.skip(f"Network error: {e}")
 
     @pytest.mark.network
+    @pytest.mark.network
     @pytest.mark.parametrize("gazetteer", ["nominatim", "photon"])
     def test_geojson_output_includes_placename(self, gazetteer):
         """Test that GeoJSON output includes placename in properties."""
@@ -227,6 +230,7 @@ class TestPlacenameLocalFiles:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.network
     @pytest.mark.parametrize("dataset_key", ["muenster_geojson", "netherlands_csv"])
     @pytest.mark.parametrize("gazetteer", ["nominatim", "photon"])
@@ -355,6 +359,7 @@ class TestPlacenameLocalFiles:
         assert "requires --placename" in str(result.stderr)
 
     @pytest.mark.network
+    @pytest.mark.network
     def test_default_gazetteer_is_geonames(self):
         """Test that default gazetteer is geonames when no parameter specified."""
         dataset = self.LOCAL_TEST_FILES["netherlands_csv"]
@@ -400,6 +405,7 @@ class TestPlacenameLocalFiles:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     @pytest.mark.network
     def test_placename_with_convex_hull(self):
         """Test placename extraction with convex hull option."""

@@ -115,15 +115,15 @@ testpaths = [
     #"integration",
 ]
 # Enable parallel test execution by default with automatic CPU detection
-# Default: run only fast local tests (exclude slow network tests and large downloads)
-addopts = "-n auto -m 'not slow and not large_download'"
+# Default: run only the core suite (offline; network tests need -m network)
+addopts = "-n auto -m core"
 markers = [
-    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
-    "provider_sample: one real-network test per repository provider (run with '-m provider_sample')",
+    "core: offline tests, run by default (applied to every test not marked network)",
+    "network: tests that need internet access (run with '-m network')",
+    "provider_sample: one network test per repository provider (run with '-m provider_sample')",
     "integration: marks tests as integration tests",
-    "network: marks tests that require network access",
     "repository: marks tests that access remote repositories",
-    "large_download: marks tests that download >100MB of data (skipped by default, run with '-m large_download')",
+    "large_download: marks tests that download >100MB of data (also network; run with '-m large_download')",
 ]
 
 [tool.setuptools_scm]

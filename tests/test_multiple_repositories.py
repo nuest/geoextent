@@ -149,7 +149,7 @@ class TestMultipleRepositories:
             assert args.bounding_box is True
             assert len(args.files) == 2
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_repository_identifier_validation(self):
         """Test that repository identifier validation works for multiple providers"""
         from geoextent.__main__ import readable_file_or_dir
@@ -275,10 +275,10 @@ class TestMultipleRepositories:
                 os.unlink(temp_file)
 
 
+@pytest.mark.network
 class TestMultipleRepositoriesIntegration:
-    """Integration tests that require network access (marked as slow)"""
+    """Integration tests that require network access (marked network)"""
 
-    @pytest.mark.slow
     def test_actual_multiple_pangaea_dois_metadata_only(self):
         """Test actual extraction from multiple PANGAEA DOIs using metadata only"""
         # This test uses real network calls but with metadata-only to minimize load

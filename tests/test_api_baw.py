@@ -52,7 +52,7 @@ class TestBAWProvider:
         assert baw.validate_provider(dataset["landing_url"]) is True
         assert baw.record_uuid == dataset["uuid"]
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_baw_doi_validation(self):
         """Test that BAW DOIs are correctly validated and resolved"""
         from geoextent.lib.content_providers.BAW import BAW
@@ -114,6 +114,7 @@ class TestBAWProvider:
         assert "10.48437" in info["doi_prefix"]
         assert "datenrepository.baw.de" in info["website"]
 
+    @pytest.mark.network
     def test_baw_metadata_only_extraction(self):
         """Test BAW metadata-only extraction (no data download)"""
         dataset = self.TEST_DATASETS["eider_schwebstoff"]
@@ -146,6 +147,7 @@ class TestBAWProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_baw_csw_metadata_extraction(self):
         """Test direct BAW CSW metadata extraction via OWSLib"""
         from geoextent.lib.content_providers.BAW import BAW
@@ -183,6 +185,7 @@ class TestBAWProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_baw_trilawatt_doi_extraction(self):
         """Test BAW extraction via DOI (TrilaWatt Hydrodynamik)"""
         dataset = self.TEST_DATASETS["trilawatt_hydro"]
@@ -207,6 +210,7 @@ class TestBAWProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_baw_eider_small_bbox(self):
         """Test BAW extraction with a very small bbox (Eider ~3km)"""
         dataset = self.TEST_DATASETS["eider_schwebstoff"]
@@ -230,6 +234,7 @@ class TestBAWProvider:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestBAWParameterCombinations:
     """Test BAW with various parameter combinations"""
 

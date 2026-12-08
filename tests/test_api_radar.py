@@ -79,7 +79,7 @@ class TestRADARProvider:
         assert not radar.validate_provider("https://example.com/dataset/123")
         assert not radar.validate_provider("https://dataservices.gfz-potsdam.de/foo")
 
-    # -- Network tests (auto-marked slow via conftest) --
+    # -- Network tests (marked network) --
 
     def test_radar_metadata_only_extraction(self):
         """Test metadata-only extraction (provider_sample smoke test)"""
@@ -101,6 +101,7 @@ class TestRADARProvider:
         # have no bbox, but the call should not crash
         assert result is not None
 
+    @pytest.mark.network
     def test_radar_actual_bbox_extraction(self):
         """Test full download extraction from RADAR (Parking2PV Hesse dataset)"""
         ds = self.TEST_DATASETS["parking2pv_hesse"]
@@ -128,6 +129,7 @@ class TestRADARProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_radar_doi_extraction(self):
         """Test extraction via DOI resolution"""
         ds = self.TEST_DATASETS["parking2pv_hesse"]
@@ -147,6 +149,7 @@ class TestRADARProvider:
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from RADAR DOI"
 
+    @pytest.mark.network
     @pytest.mark.large_download
     def test_radar_large_dataset_extraction(self):
         """Test extraction from large RADAR dataset (Rio Sao Francisco, ~50 MB)"""
@@ -175,6 +178,7 @@ class TestRADARProvider:
             ds["expected_bbox_lon"][0] < minlon < maxlon < ds["expected_bbox_lon"][1]
         ), f"Longitude range {minlon}-{maxlon} outside expected {ds['expected_bbox_lon']}"
 
+    @pytest.mark.network
     def test_radar_kit_url_extraction(self):
         """Test extraction via radar.kit.edu URL variant"""
         ds = self.TEST_DATASETS["parking2pv_hesse"]

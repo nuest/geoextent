@@ -68,9 +68,10 @@ class TestHALODBValidation:
         assert "supported_identifiers" in info
 
 
-# --- Network tests (slow, metadata extraction) ---
+# --- Network tests (metadata extraction) ---
 
 
+@pytest.mark.network
 class TestHALODBExtraction:
     """Network tests for HALO DB metadata extraction."""
 

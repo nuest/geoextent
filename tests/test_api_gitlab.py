@@ -80,7 +80,7 @@ class TestGitLabValidation:
         provider = GitLab()
         assert not provider.validate_provider("https://github.com/user/repo")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_gitlab_invalid_identifiers_validation(self):
         """Rejects non-GitLab identifiers."""
         invalid = [
@@ -159,9 +159,10 @@ class TestGitLabValidation:
         assert hasattr(provider, "download")
 
 
-# --- Network tests (slow, data download extraction) ---
+# --- Network tests (data download extraction) ---
 
 
+@pytest.mark.network
 class TestGitLabExtraction:
     """Network tests for GitLab data download and extraction.
 

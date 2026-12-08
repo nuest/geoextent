@@ -123,6 +123,7 @@ class TestOSFProvider:
                 ), f"Project ID extraction failed for {reference}"
             osf.project_id = None  # Reset for next test
 
+    @pytest.mark.network
     def test_osf_metadata_extraction(self):
         """Test OSF metadata extraction via API"""
         from geoextent.lib.content_providers.OSF import OSF
@@ -156,6 +157,7 @@ class TestOSFProvider:
                 pytest.skip(f"Network error: {e}")
             raise
 
+    @pytest.mark.network
     @pytest.mark.skip(reason="Requires network access and may be slow")
     def test_osf_file_download_osfclient(self):
         """Test OSF file download using osfclient"""
@@ -203,6 +205,7 @@ class TestOSFProvider:
             except NETWORK_SKIP_EXCEPTIONS as e:
                 pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_osf_repository_extraction_gis_dataset(self):
         """Test geoextent extraction from OSF GIS dataset"""
         dataset = self.TEST_DATASETS["gis_dataset_shapefiles"]
@@ -230,6 +233,7 @@ class TestOSFProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_osf_repository_no_download_mode(self):
         """Test OSF repository with download_data=False"""
         dataset = self.TEST_DATASETS["gis_dataset_shapefiles"]
@@ -249,6 +253,7 @@ class TestOSFProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_osf_provider_error_handling(self):
         """Test OSF provider error handling for invalid projects"""
         from geoextent.lib.content_providers.OSF import OSF
@@ -281,6 +286,7 @@ class TestOSFProvider:
 class TestOSFParameterCombinations:
     """Test various parameter combinations for OSF repository functions"""
 
+    @pytest.mark.network
     def test_osf_repository_bbox_only(self):
         """Test OSF repository extraction with only bbox enabled"""
         dataset = TestOSFProvider.TEST_DATASETS["gis_dataset_shapefiles"]
@@ -305,6 +311,7 @@ class TestOSFParameterCombinations:
         with pytest.raises(Exception):
             geoextent.from_remote(dataset["url"], bbox=False, tbox=False, timeout=30)
 
+    @pytest.mark.network
     def test_osf_repository_with_timeout(self):
         """Test OSF repository extraction with different timeout values"""
         dataset = TestOSFProvider.TEST_DATASETS["gis_dataset_shapefiles"]
@@ -385,6 +392,7 @@ class TestOSFEdgeCases:
         assert "download_data" in param_names
 
 
+@pytest.mark.network
 class TestOSFActualBoundingBoxVerification:
     """Test OSF provider with actual bounding box verification using real datasets"""
 
@@ -580,6 +588,7 @@ class TestOSFActualBoundingBoxVerification:
                 ), f"East longitude mismatch for {identifier}"
 
 
+@pytest.mark.network
 class TestOSFFilteringCapabilities:
     """Test OSF provider filtering capabilities for geospatial files and size limits"""
 

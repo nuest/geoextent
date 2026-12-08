@@ -157,6 +157,7 @@ class TestHeiDataExtraction:
         assert result is not None
         assert result["format"] == "remote"
 
+    @pytest.mark.network
     def test_heidata_geotiff_extraction(self):
         """Test full extraction of GeoTIFF data from heiDATA.
 
@@ -186,6 +187,7 @@ class TestHeiDataExtraction:
 
         assert result.get("crs") == "4326"
 
+    @pytest.mark.network
     def test_heidata_identifier_variants_extraction(self):
         """Test that DOI and DOI URL produce the same extraction result."""
         variants = [

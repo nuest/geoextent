@@ -305,6 +305,7 @@ class TestWarningMessages:
             len(warning_calls) == 0
         ), f"Should not warn about unsupported filtering, but got: {warning_calls}"
 
+    @pytest.mark.network
     def test_osf_filtering_support(self):
         """Test that OSF now supports geospatial filtering."""
         from geoextent.lib.content_providers.OSF import OSF

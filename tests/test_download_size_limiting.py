@@ -145,7 +145,6 @@ class TestDownloadSizeLimiting:
         assert "standalone.csv" not in selected_names  # Exceeds limit when added
         assert total_size == 155500  # roads group only (100KB + 5KB + 50KB + 0.5KB)
 
-    @pytest.mark.slow
     def test_default_seed_constant(self):
         """Test that DEFAULT_DOWNLOAD_SAMPLE_SEED is used consistently."""
         assert DEFAULT_DOWNLOAD_SAMPLE_SEED == 42

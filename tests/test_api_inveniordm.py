@@ -159,7 +159,7 @@ class TestInvenioRDMValidation:
             assert provider.name == expected_name
             assert provider.record_id == expected_id
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_inveniordm_invalid_identifiers(self):
         """Non-InvenioRDM identifiers should be rejected."""
         from geoextent.lib.content_providers.InvenioRDM import InvenioRDM
@@ -178,6 +178,7 @@ class TestInvenioRDMValidation:
                 provider.validate_provider(identifier) is False
             ), f"Identifier '{identifier}' should NOT validate as InvenioRDM"
 
+    @pytest.mark.network
     def test_zenodo_still_takes_priority(self):
         """Zenodo DOI should be matched by Zenodo provider, not InvenioRDM."""
         from geoextent.lib.content_providers.providers import find_provider
@@ -247,6 +248,7 @@ class TestInvenioRDMValidation:
         assert type(provider).__name__ == "Zenodo"
 
 
+@pytest.mark.network
 class TestInvenioRDMExtraction:
     """Slow network tests — real data downloads."""
 

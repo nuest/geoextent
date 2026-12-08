@@ -168,22 +168,22 @@ pip install -e .
 ### Testing
 
 ```bash
-# Run fast tests only (default — excludes slow network tests and large downloads)
+# Run the core suite (default: offline, network blocked by a conftest fixture)
 pytest
 
-# Run provider smoke tests (one real-network test per provider, ~11 tests)
+# Run provider smoke tests (one network test per provider)
 pytest -m provider_sample
 
-# Run all tests except large downloads
-pytest -m "not large_download"
+# Run network tests except large downloads
+pytest -m "network and not large_download"
 
-# Run only slow network tests
-pytest -m slow
+# Run all network tests
+pytest -m network
 
 # Run large download tests explicitly
 pytest -m large_download
 
-# Run ALL tests including large downloads
+# Run ALL tests
 pytest -m ""
 
 # Run tests with explicit parallelism control
@@ -201,10 +201,11 @@ pytest -n 0 tests/test_api.py::test_specific_function
 
 **Note:** Parallel test execution is enabled by default using `pytest-xdist` with automatic CPU detection. This significantly speeds up the test suite.
 
-**Test markers:**
-- **`slow`** — Network-dependent provider tests (auto-applied via `conftest.py`). Excluded by default.
-- **`provider_sample`** — One representative real-network test per provider (~11 tests). A subset of `slow`.
-- **`large_download`** — Tests that download >100MB of data. Excluded by default.
+**Test suites and markers:**
+- **`core`** — Auto-applied to every test without `network`. Runs by default. The autouse `no_network` fixture in `conftest.py` refuses non-local connections, so core tests must mock HTTP (it does not reach subprocesses or GDAL's curl).
+- **`network`** — Needs internet. Set it explicitly on the test, class, or module (`pytestmark = pytest.mark.network`); never per file name.
+- **`provider_sample`** — One representative network test per provider, listed in `_PROVIDER_SAMPLE_TESTS` in `conftest.py`.
+- **`large_download`** — Tests that download >100MB of data; always also `network`.
 
 ## Architecture Overview
 
@@ -261,7 +262,7 @@ When adding a new content provider or file format handler, it must be registered
 1. **`geoextent/lib/content_providers/__init__.py`** — import the module and add to `__all__`
 2. **`geoextent/lib/extent.py`** — add to `_get_content_providers()` list (ordering matters for provider priority)
 3. **Provider class** — add `provider_info()` classmethod (features.py reads it automatically)
-4. **`tests/conftest.py`** — add the test file to `_PROVIDER_FILES` and a sample test to `_PROVIDER_SAMPLE_TESTS`
+4. **Tests** — mark the new test file's network tests with `@pytest.mark.network` (or `pytestmark` for the module) and add one sample test to `_PROVIDER_SAMPLE_TESTS` in `tests/conftest.py`
 5. **`docs/source/changelog.rst`** — add changelog entry under "Unreleased"
 6. **`CLAUDE.md`** — update the content providers list in the Architecture Overview section
 

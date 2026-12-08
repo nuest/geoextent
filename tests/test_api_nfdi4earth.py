@@ -107,9 +107,10 @@ class TestNFDI4EarthExternalReferences:
         assert refs == []
 
 
-# --- Network tests (auto-marked slow via conftest) ---
+# --- Network tests (marked network) ---
 
 
+@pytest.mark.network
 class TestNFDI4EarthExtraction:
     """Network tests for NFDI4Earth metadata extraction."""
 

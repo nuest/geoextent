@@ -118,7 +118,7 @@ class TestGenericCKANProvider:
         assert not provider.validate_provider("https://example.com/not-a-dataset")
         assert not provider.validate_provider("https://example.com/organization/test")
 
-    @pytest.mark.slow  # needs network
+    @pytest.mark.network
     def test_ckan_invalid_identifiers(self):
         """Test that various invalid identifiers are rejected."""
         from geoextent.lib.content_providers.CKAN import CKAN
@@ -176,9 +176,10 @@ class TestGenericCKANProvider:
         assert "/data/en/" in provider.host["api"] or "/data/" in provider.host["api"]
 
     # ------------------------------------------------------------------ #
-    # Network tests (auto-marked slow by conftest)
+    # Network tests (marked network)
     # ------------------------------------------------------------------ #
 
+    @pytest.mark.network
     def test_ckan_metadata_only_extraction(self):
         """Provider sample: metadata-only extraction from GeoKur CKAN instance."""
         dataset = self.TEST_DATASETS["geokur_cropland"]
@@ -204,6 +205,7 @@ class TestGenericCKANProvider:
         if dataset["has_temporal"]:
             assert "tbox" in result, "Should extract temporal extent from CKAN metadata"
 
+    @pytest.mark.network
     def test_ckan_uk_metadata_extraction(self):
         """Test metadata extraction from UK data.gov.uk CKAN instance."""
         dataset = self.TEST_DATASETS["uk_bishkek"]
@@ -239,6 +241,7 @@ class TestGenericCKANProvider:
                 expected["east"], abs=1.0
             ), f"East mismatch: {bbox}"
 
+    @pytest.mark.network
     def test_ckan_govdata_metadata_extraction(self):
         """Test metadata extraction from German GovData CKAN instance."""
         dataset = self.TEST_DATASETS["govdata_rhine"]
@@ -271,6 +274,7 @@ class TestGenericCKANProvider:
             7.5, abs=2.5
         ), f"West longitude out of range: {bbox}"
 
+    @pytest.mark.network
     def test_ckan_dynamic_host_discovery(self):
         """Test that the API probe can verify a CKAN instance."""
         from geoextent.lib.content_providers.CKAN import CKAN
@@ -285,6 +289,7 @@ class TestGenericCKANProvider:
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
+    @pytest.mark.network
     def test_ckan_ireland_data_download(self):
         """Test data download from data.gov.ie CKAN instance (Shapefile with Points)."""
         dataset = self.TEST_DATASETS["ireland_libraries"]
@@ -317,6 +322,7 @@ class TestGenericCKANProvider:
         ), f"North latitude: {bbox}"
         assert expected["west"] < bbox[3] < expected["east"], f"East longitude: {bbox}"
 
+    @pytest.mark.network
     def test_ckan_australia_data_download(self):
         """Test data download from data.gov.au CKAN instance (GeoJSON with MultiPolygons)."""
         dataset = self.TEST_DATASETS["australia_gisborne"]
@@ -349,6 +355,7 @@ class TestGenericCKANProvider:
         ), f"North latitude: {bbox}"
         assert expected["west"] < bbox[3] < expected["east"], f"East longitude: {bbox}"
 
+    @pytest.mark.network
     def test_ckan_geokur_spatial_metadata_api(self):
         """Test spatial metadata extraction via provider API."""
         from geoextent.lib.content_providers.CKAN import CKAN
@@ -372,6 +379,7 @@ class TestGenericCKANProvider:
             "MultiPolygon",
         ), f"Unexpected geometry type: {spatial['geometry']['type']}"
 
+    @pytest.mark.network
     def test_ckan_geokur_temporal_metadata_api(self):
         """Test temporal metadata extraction via provider API."""
         from geoextent.lib.content_providers.CKAN import CKAN

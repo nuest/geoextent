@@ -91,7 +91,9 @@ The project is configured to run tests in parallel by default using ``pytest-xdi
     # Run specific test categories
     pytest tests/test_api_*.py         # API tests
     pytest tests/test_cli*.py          # CLI tests
-    pytest -m "not slow"               # Exclude slow tests
+    pytest                             # Core suite (default, offline)
+    pytest -m network                  # Tests that need internet access
+    pytest -m provider_sample          # One network test per provider
 
     # Run with coverage
     pytest --cov=geoextent --cov-report=term-missing

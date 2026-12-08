@@ -124,8 +124,9 @@ class TestMDIDEValidation:
             assert provider.record_uuid == uuid
 
 
+@pytest.mark.network
 class TestMDIDEMetadata:
-    """Phase 1: Metadata-only tests (slow/network)."""
+    """Phase 1: Metadata-only tests (network)."""
 
     def test_mdide_metadata_only_extraction(self):
         """Provider sample test: seegras UUID with download_data=False"""
@@ -251,8 +252,9 @@ class TestMDIDEMetadata:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestMDIDEDirectDownload:
-    """Phase 2: Direct download tests (slow/network)."""
+    """Phase 2: Direct download tests (network)."""
 
     def test_mdide_direct_download_seegras(self):
         """Test dataset 1 (seegras): pre-built CSV/Shapefile download URLs"""
@@ -296,8 +298,9 @@ class TestMDIDEDirectDownload:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestMDIDEWFSDownload:
-    """Phase 3: WFS download tests (slow/network)."""
+    """Phase 3: WFS download tests (network)."""
 
     def test_mdide_wfs_download_kuestenlinie(self):
         """Test dataset 2: WFS download from mdi-de-dienste.org GeoServer"""
@@ -330,6 +333,7 @@ class TestMDIDEWFSDownload:
             pytest.skip(f"Network error: {e}")
 
 
+@pytest.mark.network
 class TestMDIDEParameterCombinations:
     """Test MDI-DE with various parameter combinations."""
 

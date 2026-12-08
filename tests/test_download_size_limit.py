@@ -80,7 +80,7 @@ class TestCliSetsSoftLimitFlag:
 
 
 # ---------------------------------------------------------------------------
-# Network tests (slow, one per provider)
+# Network tests (one per provider)
 # ---------------------------------------------------------------------------
 # Each test calls from_remote() with max_download_size="1B" and
 # download_size_soft_limit=True, expecting DownloadSizeExceeded.
@@ -99,6 +99,7 @@ def _assert_size_exceeded(doi, **kwargs):
         )
 
 
+@pytest.mark.network
 def test_zenodo_soft_limit():
     try:
         _assert_size_exceeded("10.5281/zenodo.820562")
@@ -106,6 +107,7 @@ def test_zenodo_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_figshare_soft_limit():
     try:
         _assert_size_exceeded("10.6084/m9.figshare.5902369")
@@ -113,6 +115,7 @@ def test_figshare_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_dryad_soft_limit():
     try:
         _assert_size_exceeded("10.5061/dryad.0k6djhb7x")
@@ -120,6 +123,7 @@ def test_dryad_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_dataverse_soft_limit():
     try:
         _assert_size_exceeded("10.7910/DVN/OMV93V")
@@ -127,6 +131,7 @@ def test_dataverse_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_osf_soft_limit():
     try:
         _assert_size_exceeded("10.17605/OSF.IO/4XE6Z")
@@ -134,6 +139,7 @@ def test_osf_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_gfz_soft_limit():
     try:
         _assert_size_exceeded("10.5880/GFZ.2.1.2020.001")
@@ -141,6 +147,7 @@ def test_gfz_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_opara_soft_limit():
     try:
         _assert_size_exceeded("10.25532/OPARA-581")
@@ -148,6 +155,7 @@ def test_opara_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_arctic_data_center_soft_limit():
     try:
         _assert_size_exceeded("10.18739/A2Z892H2J")
@@ -155,6 +163,7 @@ def test_arctic_data_center_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_radar_soft_limit():
     try:
         _assert_size_exceeded("10.35097/tvn5vujqfvf99f32")
@@ -162,6 +171,7 @@ def test_radar_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_mendeley_data_soft_limit():
     try:
         _assert_size_exceeded("10.17632/ybx6zp2rfp.1")
@@ -169,6 +179,7 @@ def test_mendeley_data_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_inveniordm_soft_limit():
     try:
         _assert_size_exceeded("10.22002/D26.C95A0D")
@@ -176,6 +187,7 @@ def test_inveniordm_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_fourtu_soft_limit():
     try:
         _assert_size_exceeded("10.4121/uuid:8ce9d22a-9aa4-41ea-9299-f44efa9c8b75")
@@ -183,6 +195,7 @@ def test_fourtu_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_seanoe_soft_limit():
     try:
         _assert_size_exceeded("10.17882/103743")
@@ -190,6 +203,7 @@ def test_seanoe_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_ukceh_soft_limit():
     try:
         _assert_size_exceeded("10.5285/dd35316a-cecc-4f6d-9a21-74a0f6599e9e")
@@ -197,6 +211,7 @@ def test_ukceh_soft_limit():
         pytest.skip("Network unavailable")
 
 
+@pytest.mark.network
 def test_stac_soft_limit_metadata_only():
     """STAC is metadata-only: size limit is accepted but does not raise DownloadSizeExceeded."""
     try:

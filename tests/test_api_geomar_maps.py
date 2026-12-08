@@ -9,6 +9,8 @@ import pytest
 import geoextent.lib.extent as geoextent
 from conftest import NETWORK_SKIP_EXCEPTIONS
 
+pytestmark = pytest.mark.network  # every test here needs the internet
+
 _BASE = "https://maps.geomar.de/mapgen_ds/expeditions"
 
 

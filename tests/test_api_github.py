@@ -112,9 +112,10 @@ class TestGitHubValidation:
         assert hasattr(provider, "download")
 
 
-# --- Network tests (slow, data download extraction) ---
+# --- Network tests (data download extraction) ---
 
 
+@pytest.mark.network
 class TestGitHubExtraction:
     """Network tests for GitHub data download and extraction.
 

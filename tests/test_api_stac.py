@@ -126,10 +126,11 @@ class TestSTACValidation:
         assert "supported_identifiers" in info
 
 
-# --- Network tests (slow, metadata extraction) ---
+# --- Network tests (metadata extraction) ---
 # All 6 example URLs from issue #25
 
 
+@pytest.mark.network
 class TestSTACExtraction:
     """Network tests for STAC metadata extraction.
 
