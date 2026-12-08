@@ -43,6 +43,21 @@ class TestFindSharedComponents:
         assert "B" in result
         assert "C" in result
 
+    def test_shared_components_keep_gazetteer_order(self):
+        result = self.svc.find_shared_components(
+            [
+                "Altstadt, Münster, Nordrhein-Westfalen, Deutschland, Europa",
+                "Münster, Nordrhein-Westfalen, Deutschland, Europa",
+            ]
+        )
+        assert result == "Münster, Nordrhein-Westfalen, Deutschland, Europa"
+
+    def test_none_entries_are_ignored(self):
+        result = self.svc.find_shared_components(
+            [None, "Mitte, Berlin, Deutschland", "Berlin, Deutschland"]
+        )
+        assert result == "Berlin, Deutschland"
+
     def test_semicolon_delimiter(self):
         result = self.svc.find_shared_components(["Berlin; Germany", "Munich; Germany"])
         assert "Germany" in result

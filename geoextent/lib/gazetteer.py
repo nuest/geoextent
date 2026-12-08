@@ -75,13 +75,14 @@ class GazetteerService:
         # Split each name into components (words/phrases separated by common delimiters)
         all_components = []
 
-        for name in names:
+        for name in valid_names:
             # Split by common separators in addresses: comma, semicolon, slash, etc.
             components = re.split(r"[,;/\|]", name)
             # Further split by multiple spaces and clean up
             components = [comp.strip() for comp in components if comp.strip()]
-            # Remove duplicates within the same name to avoid inflating frequency
-            unique_components = list(set(components))
+            # Remove duplicates within the same name to avoid inflating
+            # frequency, keeping the gazetteer's order (a set would not)
+            unique_components = list(dict.fromkeys(components))
             all_components.extend(unique_components)
 
         # Count frequency of each component across all names
@@ -96,10 +97,10 @@ class GazetteerService:
 
         if not shared_components:
             # No shared components, fall back to shortest name (most concise)
-            return min(names, key=len)
+            return min(valid_names, key=len)
 
-        # Return shared components as a comma-separated placename
-        # Retain original ordering from gazetteer service
+        # Return shared components as a comma-separated placename, in the
+        # order of their first appearance (the gazetteer's order)
         return ", ".join(shared_components)
 
 
