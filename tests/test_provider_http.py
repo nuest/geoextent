@@ -1,16 +1,22 @@
 """Offline tests for shared provider HTTP behaviour and PANGAEA outage handling.
 
-All network access is mocked; these tests run in the fast suite.
+No test leaves this machine; these tests run in the core suite.
 """
 
 import importlib
+import socket
+import threading
+import time
 from unittest import mock
 
 import pytest
 import requests
 from requests.adapters import HTTPAdapter
 
-from geoextent.lib.content_providers.providers import DEFAULT_CONNECT_TIMEOUT
+from geoextent.lib.content_providers.providers import (
+    DEFAULT_CONNECT_TIMEOUT,
+    DEFAULT_READ_TIMEOUT,
+)
 
 # The package re-exports the class under the same name, so import the module explicitly.
 pangaea_module = importlib.import_module("geoextent.lib.content_providers.Pangaea")
@@ -25,7 +31,7 @@ def _response(status, reason="Service Temporarily Unavailable"):
     return r
 
 
-class TestDefaultConnectTimeout:
+class TestDefaultTimeouts:
     def _sent_timeout(self, **get_kwargs):
         provider = pangaea_module.Pangaea()
         with mock.patch.object(
@@ -34,11 +40,37 @@ class TestDefaultConnectTimeout:
             provider.session.get("https://example.org/", **get_kwargs)
         return send.call_args.kwargs["timeout"]
 
-    def test_connect_timeout_applied_when_none_given(self):
-        assert self._sent_timeout() == (DEFAULT_CONNECT_TIMEOUT, None)
+    def test_default_timeouts_applied_when_none_given(self):
+        assert self._sent_timeout() == (DEFAULT_CONNECT_TIMEOUT, DEFAULT_READ_TIMEOUT)
 
     def test_explicit_timeout_is_kept(self):
         assert self._sent_timeout(timeout=30) == 30
+
+    def test_stalled_server_fails_instead_of_hanging(self, monkeypatch):
+        """A server that accepts the connection but never answers must not
+        block forever (the read timeout applies without an explicit one)."""
+        from geoextent.lib.content_providers import providers
+
+        monkeypatch.setattr(providers, "DEFAULT_READ_TIMEOUT", 0.5)
+        server = socket.socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen(8)  # room for the retries, which reconnect
+        accepted = []
+        threading.Thread(
+            target=lambda: accepted.append(server.accept()), daemon=True
+        ).start()
+        port = server.getsockname()[1]
+        session = providers.create_session()
+        start = time.monotonic()
+        try:
+            with pytest.raises(requests.exceptions.ConnectionError):
+                session.get(f"http://127.0.0.1:{port}/")
+        finally:
+            for conn, _ in accepted:
+                conn.close()
+            server.close()
+        # Retries may repeat the wait a few times, but it stays bounded
+        assert time.monotonic() - start < 10
 
 
 class TestPangaeaUnavailable:

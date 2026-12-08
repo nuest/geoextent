@@ -16,9 +16,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 
 # Seconds to wait for a TCP connection before giving up (per attempt; the
-# session's Retry policy may retry). No read timeout is set, so large or slow
-# downloads are not cut off once connected.
+# session's Retry policy may retry).
 DEFAULT_CONNECT_TIMEOUT = 10
+
+# Seconds a request may wait for the next data from the server, for metadata
+# and file downloads alike. This bounds silence, not total duration: a large
+# download that keeps receiving data is never cut off, a stalled one fails.
+DEFAULT_READ_TIMEOUT = 120
 
 # Total seconds one request may spend waiting for HTTP 429 (rate limit) answers.
 # Override per provider (``rate_limit_max_wait``) or per request (``max_wait=``).
@@ -57,11 +61,11 @@ class RateLimitError(RequestException):
 
 
 class _DefaultTimeoutAdapter(HTTPAdapter):
-    """HTTPAdapter that applies a connect timeout when the caller sets none."""
+    """HTTPAdapter that applies the default timeouts when the caller sets none."""
 
     def send(self, request, timeout=None, **kwargs):
         if timeout is None:
-            timeout = (DEFAULT_CONNECT_TIMEOUT, None)
+            timeout = (DEFAULT_CONNECT_TIMEOUT, DEFAULT_READ_TIMEOUT)
         return super().send(request, timeout=timeout, **kwargs)
 
 
@@ -145,7 +149,7 @@ class _Session(Session):
 
 
 def create_session():
-    """A requests session with connection pooling, 5xx retries and a connect timeout."""
+    """A requests session with connection pooling, 5xx retries and default timeouts."""
     session = _Session()
 
     # 429 is handled in send_with_rate_limit (bounded wait, clear error), not

@@ -25,9 +25,11 @@ import os
 import re
 from urllib.parse import urlparse
 
-import requests
 
-from geoextent.lib.content_providers.providers import ContentProvider
+from geoextent.lib.content_providers.providers import (
+    ContentProvider,
+    create_session,
+)
 
 logger = logging.getLogger("geoextent")
 
@@ -141,7 +143,7 @@ class STAC(ContentProvider):
         self.reference = None
         self.collection_url = None
         self.collection_id = None
-        self.session = requests.Session()
+        self.session = create_session()
         self.session.headers.update(
             {
                 "User-Agent": "nuest/geoextent",

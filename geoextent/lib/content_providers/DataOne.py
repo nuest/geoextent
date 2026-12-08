@@ -4,7 +4,7 @@ import os
 import re
 from urllib.parse import quote, urlparse, unquote
 
-from .providers import ContentProvider
+from .providers import ContentProvider, create_session
 from .. import helpfunctions as hf
 
 logger = logging.getLogger("geoextent")
@@ -85,13 +85,7 @@ class DataOne(ContentProvider):
 
     def _get_session(self):
         if self._session is None:
-            import requests
-            from requests.adapters import HTTPAdapter
-            from urllib3.util.retry import Retry
-
-            self._session = requests.Session()
-            retry = Retry(total=3, backoff_factor=0.5, status_forcelist=[500, 502, 503])
-            self._session.mount("https://", HTTPAdapter(max_retries=retry))
+            self._session = create_session()
             self._session.headers["User-Agent"] = (
                 "geoextent (https://github.com/nuest/geoextent)"
             )

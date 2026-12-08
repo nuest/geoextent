@@ -26,7 +26,10 @@ import requests
 from osgeo import ogr
 
 from geoextent.lib import helpfunctions as hf
-from geoextent.lib.content_providers.providers import ContentProvider
+from geoextent.lib.content_providers.providers import (
+    ContentProvider,
+    create_session,
+)
 
 logger = logging.getLogger("geoextent")
 
@@ -85,7 +88,7 @@ class DEIMSSDR(ContentProvider):
         self.reference = None
         self.resource_type = None  # "dataset" or "site"
         self.resource_uuid = None
-        self.session = requests.Session()
+        self.session = create_session()
         self.session.headers.update(
             {"Accept": "application/json", "User-Agent": "nuest/geoextent"}
         )

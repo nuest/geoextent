@@ -17,3 +17,10 @@
    - ``SoftwareHeritage`` data-download provider for the universal software archive (Inria + UNESCO); supports persistent SWHIDs (``swh:1:dir:...``, ``swh:1:ori:...``, ``swh:1:rev:...``, ``swh:1:cnt:...``, ``swh:1:snp:...``, ``swh:1:rel:...``), browse URLs (``archive.softwareheritage.org``), and SWHID qualifiers (``origin=``, ``path=``); resolves through API chain (origin → visit → snapshot → revision → directory); optional ``SWH_TOKEN`` for 1200 req/hr (120 anonymous)
    - ``RemoteRaster`` metadata-only provider for direct HTTP(S) URLs to GeoTIFF/COG files; reads raster headers via GDAL ``/vsicurl/`` without downloading the full file; matches URLs ending in ``.tif`` or ``.tiff``; positioned last in provider list as catch-all
    - BGR, BAW, and MDI-DE all use CSW 2.0.2 with ISO 19115/19139 metadata via OWSLib; MDI-DE additionally supports WFS-based data download
+
+## HTTP requests
+
+<!-- Own rule, 2026-12-08 -->
+
+- Create sessions with ``create_session()`` from ``providers.py``, never with ``requests.Session()``: it adds the 5xx retries and the default timeouts (connect 10 s, read 120 s; the read timeout bounds silence between data, not the total download time).
+- Make requests through ``self._get`` / ``self._head`` / ``self._request`` so HTTP 429 handling applies; pass an explicit ``timeout=`` only when an API is known to need longer.
