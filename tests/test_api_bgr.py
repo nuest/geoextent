@@ -658,3 +658,32 @@ class TestBGRDOISupport:
             result = bgr.validate_provider(doi)
             assert result == True, f"Failed to validate DOI with special chars: {doi}"
             assert bgr.catalog_record_uuid is not None
+
+
+class TestBGRDownloadFiles:
+    """Offline checks of the file download step (no network)."""
+
+    def test_progress_callback_reaches_batch_download(self, tmp_path, monkeypatch):
+        from geoextent.lib.content_providers.BGR import BGR
+
+        provider = BGR()
+        batches = []
+        monkeypatch.setattr(
+            provider, "_head", lambda *a, **k: (_ for _ in ()).throw(OSError())
+        )
+        monkeypatch.setattr(
+            provider,
+            "_download_files_batch",
+            lambda files, folder, **kwargs: batches.append(kwargs),
+        )
+
+        def callback(*args, **kwargs):
+            pass
+
+        provider._download_files(
+            ["https://example.org/data.zip"],
+            str(tmp_path),
+            progress_callback=callback,
+        )
+
+        assert batches and batches[0]["progress_callback"] is callback

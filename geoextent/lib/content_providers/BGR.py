@@ -546,6 +546,7 @@ class BGR(DoiProvider):
                     download_skip_nogeo,
                     download_skip_nogeo_exts,
                     max_download_workers,
+                    progress_callback=progress_callback,
                 )
             else:
                 logger.warning("No distribution URLs found in metadata")
@@ -630,6 +631,7 @@ class BGR(DoiProvider):
         download_skip_nogeo=False,
         download_skip_nogeo_exts=None,
         max_download_workers=4,
+        progress_callback=None,
     ):
         """Download files from distribution URLs
 
