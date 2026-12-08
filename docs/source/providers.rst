@@ -1334,8 +1334,6 @@ CKAN (Generic)
 +----------------------------+----------------------------------------------+
 | Instance                   | Host                                         |
 +============================+==============================================+
-| GeoKur (TU Dresden)        | geokur-dmp.geo.tu-dresden.de                 |
-+----------------------------+----------------------------------------------+
 | UK data.gov.uk             | ckan.publishing.service.gov.uk               |
 +----------------------------+----------------------------------------------+
 | GovData.de                 | ckan.govdata.de                              |
@@ -1362,8 +1360,8 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
 
 .. code-block:: bash
 
-   # GeoKur cropland extent — bbox and temporal from CKAN metadata (GeoJSON geometry + temporal_start/end)
-   python -m geoextent -b -t --no-download-data https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent
+   # Ireland harbour seal survey — bbox and temporal from CKAN metadata (GeoJSON geometry + temporal_start/end)
+   python -m geoextent -b -t --no-download-data https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024
 
    # UK data.gov.uk — bbox from bbox-* extras pattern
    python -m geoextent -b --no-download-data https://ckan.publishing.service.gov.uk/dataset/bishkek-spatial-data
@@ -1389,7 +1387,7 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
 
    # Metadata-only: uses CKAN API for bbox and temporal extent
    result = geoextent.from_remote(
-       'https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent',
+       'https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024',
        bbox=True, tbox=True, download_data=False
    )
 

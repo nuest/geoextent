@@ -205,7 +205,7 @@ class CKANProvider(DoiProvider):
             ):
                 bbox_parts[key] = value
 
-        # Also check direct spatial field (GeoKur, GovData, Canada, Australia)
+        # Also check direct spatial field (GovData, Ireland, Canada, Australia)
         if not spatial_data and "spatial" in self.metadata:
             spatial_data = self.metadata.get("spatial")
 
@@ -257,14 +257,14 @@ class CKANProvider(DoiProvider):
 
     # Known temporal field names across CKAN instances
     _TEMPORAL_START_KEYS = {
-        "temporal_start",  # GeoKur, GovData
+        "temporal_start",  # GovData, Ireland
         "temporal-extent-begin",  # legacy CKAN
         "temporal_coverage-from",  # UK data.gov.uk
         "temporal_coverage_from",  # data.gov.au
         "time_period_coverage_start",  # open.canada.ca
     }
     _TEMPORAL_END_KEYS = {
-        "temporal_end",  # GeoKur, GovData
+        "temporal_end",  # GovData, Ireland
         "temporal-extent-end",  # legacy CKAN
         "temporal_coverage-to",  # UK data.gov.uk
         "temporal_coverage_to",  # data.gov.au
@@ -298,7 +298,7 @@ class CKANProvider(DoiProvider):
             elif key in self._TEMPORAL_END_KEYS:
                 end_date = value
 
-        # Also check top-level metadata fields (GeoKur, GovData, Canada, Australia)
+        # Also check top-level metadata fields (GovData, Ireland, Canada, Australia)
         if not start_date:
             for k in self._TEMPORAL_START_KEYS:
                 if k in self.metadata and self.metadata[k]:

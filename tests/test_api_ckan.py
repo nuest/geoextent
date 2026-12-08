@@ -11,14 +11,30 @@ class TestGenericCKANProvider:
     # ------------------------------------------------------------------ #
 
     TEST_DATASETS = {
-        "geokur_cropland": {
-            "url": "https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent",
-            "dataset_id": "cropland-extent",
-            "host": "geokur-dmp.geo.tu-dresden.de",
+        "ireland_harbour_seal": {
+            # Top-level ``spatial`` GeoJSON Polygon and top-level
+            # ``temporal_start``/``temporal_end``; a completed survey
+            "url": "https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024",
+            "dataset_id": "harbour-seal-moult-thermal-imaging-aerial-survey-2024",
+            "host": "data.gov.ie",
             "has_spatial": True,
             "has_temporal": True,
-            "temporal_start": "2010-01-01",
-            "temporal_end": "2010-12-31",
+            "temporal_start": "2024-08-01",
+            "temporal_end": "2025-02-28",
+            # bbox (output EPSG:4326): [50.81, -10.65, 55.99, -5.29]
+            "expected_bbox_approx": {
+                "west": -10.65,
+                "south": 50.81,
+                "east": -5.29,
+                "north": 55.99,
+            },
+        },
+        "ireland_rainfall_station": {
+            # Top-level ``spatial`` GeoJSON Point; station closed in 2000
+            "url": "https://data.gov.ie/dataset/abbeyleix-rainfall-data",
+            "dataset_id": "abbeyleix-rainfall-data",
+            "host": "data.gov.ie",
+            "geometry": {"type": "Point", "coordinates": [-7.3, 52.9]},
         },
         "uk_bishkek": {
             "url": "https://ckan.publishing.service.gov.uk/dataset/bishkek-spatial-data",
@@ -87,9 +103,12 @@ class TestGenericCKANProvider:
 
         provider = CKAN()
         assert provider.validate_provider(
-            "https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent"
+            "https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024"
         )
-        assert provider.dataset_id == "cropland-extent"
+        assert (
+            provider.dataset_id
+            == "harbour-seal-moult-thermal-imaging-aerial-survey-2024"
+        )
 
     def test_ckan_known_host_validation(self):
         """Test that known CKAN hosts are matched without API probe."""
@@ -157,11 +176,11 @@ class TestGenericCKANProvider:
 
         provider = CKAN()
         provider.validate_provider(
-            "https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent"
+            "https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024"
         )
         assert provider.host is not None
         assert "api" in provider.host
-        assert "geokur-dmp.geo.tu-dresden.de" in provider.host["api"]
+        assert provider.host["api"] == "https://data.gov.ie/api/3/"
 
     def test_ckan_subpath_url(self):
         """Test that URLs with subpaths (e.g., /data/dataset/) are handled."""
@@ -181,8 +200,8 @@ class TestGenericCKANProvider:
 
     @pytest.mark.network
     def test_ckan_metadata_only_extraction(self):
-        """Provider sample: metadata-only extraction from GeoKur CKAN instance."""
-        dataset = self.TEST_DATASETS["geokur_cropland"]
+        """Provider sample: metadata-only extraction from top-level CKAN fields."""
+        dataset = self.TEST_DATASETS["ireland_harbour_seal"]
         try:
             result = geoextent.from_remote(
                 dataset["url"],
@@ -196,14 +215,19 @@ class TestGenericCKANProvider:
         assert result is not None
         assert result.get("format") == "remote"
 
-        # GeoKur cropland-extent has spatial metadata (global extent)
         assert "envelope" in result, "Should extract spatial extent from CKAN metadata"
         bbox = result["envelope"]
-        assert len(bbox) == 4
+        expected = dataset["expected_bbox_approx"]
+        # bbox output is [minlat, minlon, maxlat, maxlon] (EPSG:4326 native)
+        assert bbox == pytest.approx(
+            [expected["south"], expected["west"], expected["north"], expected["east"]],
+            abs=0.01,
+        )
 
-        # Verify temporal extent
-        if dataset["has_temporal"]:
-            assert "tbox" in result, "Should extract temporal extent from CKAN metadata"
+        assert result.get("tbox") == [
+            dataset["temporal_start"],
+            dataset["temporal_end"],
+        ], "Should extract temporal extent from CKAN metadata"
 
     @pytest.mark.network
     def test_ckan_uk_metadata_extraction(self):
@@ -277,15 +301,17 @@ class TestGenericCKANProvider:
     @pytest.mark.network
     def test_ckan_dynamic_host_discovery(self):
         """Test that the API probe can verify a CKAN instance."""
-        from geoextent.lib.content_providers.CKAN import CKAN
+        from geoextent.lib.content_providers.CKAN import CKAN, _KNOWN_CKAN_HOSTS
 
         provider = CKAN()
+        # HDX runs CKAN but is not a known host, so only the probe can tell
+        assert "data.humdata.org" not in _KNOWN_CKAN_HOSTS
         try:
-            # Probe a known CKAN host to verify the mechanism works
             assert provider._is_ckan_instance(
-                "geokur-dmp.geo.tu-dresden.de",
-                "https://geokur-dmp.geo.tu-dresden.de",
+                "data.humdata.org",
+                "https://data.humdata.org",
             )
+            assert not CKAN()._is_ckan_instance("example.org", "https://example.org")
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
@@ -356,12 +382,12 @@ class TestGenericCKANProvider:
         assert expected["west"] < bbox[3] < expected["east"], f"East longitude: {bbox}"
 
     @pytest.mark.network
-    def test_ckan_geokur_spatial_metadata_api(self):
+    def test_ckan_spatial_metadata_api(self):
         """Test spatial metadata extraction via provider API."""
         from geoextent.lib.content_providers.CKAN import CKAN
 
         provider = CKAN()
-        dataset = self.TEST_DATASETS["geokur_cropland"]
+        dataset = self.TEST_DATASETS["ireland_rainfall_station"]
 
         try:
             assert provider.validate_provider(dataset["url"])
@@ -372,20 +398,16 @@ class TestGenericCKANProvider:
         assert spatial is not None, "Should extract spatial metadata"
         assert "envelope" in spatial
 
-        # GeoKur cropland-extent has a MultiPolygon — geometry should be preserved
-        assert "geometry" in spatial, "Original GeoJSON geometry should be preserved"
-        assert spatial["geometry"]["type"] in (
-            "Polygon",
-            "MultiPolygon",
-        ), f"Unexpected geometry type: {spatial['geometry']['type']}"
+        # The original GeoJSON geometry is kept, not replaced by the envelope
+        assert spatial["geometry"] == dataset["geometry"]
 
     @pytest.mark.network
-    def test_ckan_geokur_temporal_metadata_api(self):
+    def test_ckan_temporal_metadata_api(self):
         """Test temporal metadata extraction via provider API."""
         from geoextent.lib.content_providers.CKAN import CKAN
 
         provider = CKAN()
-        dataset = self.TEST_DATASETS["geokur_cropland"]
+        dataset = self.TEST_DATASETS["ireland_harbour_seal"]
 
         try:
             assert provider.validate_provider(dataset["url"])

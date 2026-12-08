@@ -28,7 +28,6 @@ _EXCLUDED_HOSTS = {
 
 # Known CKAN instances (no API probe needed)
 _KNOWN_CKAN_HOSTS = [
-    "geokur-dmp.geo.tu-dresden.de",
     "ckan.publishing.service.gov.uk",
     "ckan.govdata.de",
     "open.canada.ca",
@@ -70,7 +69,7 @@ class CKAN(CKANProvider):
             ],
             "known_hosts": list(_KNOWN_CKAN_HOSTS),
             "examples": [
-                "https://geokur-dmp.geo.tu-dresden.de/dataset/cropland-extent",
+                "https://data.gov.ie/dataset/harbour-seal-moult-thermal-imaging-aerial-survey-2024",
                 "https://ckan.publishing.service.gov.uk/dataset/bishkek-spatial-data",
                 "https://ckan.govdata.de/dataset/a-spatially-distributed-sampling-of-rhine-surface-water-for-non-target-screening",
             ],
