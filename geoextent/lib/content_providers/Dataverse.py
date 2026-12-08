@@ -38,6 +38,7 @@ import json
 from urllib.parse import urlparse, parse_qs
 from requests import HTTPError
 from .providers import DoiProvider
+from ..exceptions import DownloadSizeExceeded
 from .. import helpfunctions as hf
 
 
@@ -510,6 +511,9 @@ class Dataverse(DoiProvider):
                 progress_callback=progress_callback,
             )
 
+        except DownloadSizeExceeded:
+            # Not wrapped, so that the CLI can ask whether to continue
+            raise
         except Exception as e:
             self.log.error(f"Error downloading Dataverse dataset: {e}")
             raise Exception(f"Failed to download Dataverse dataset: {e}")

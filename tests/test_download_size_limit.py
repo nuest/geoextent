@@ -79,6 +79,23 @@ class TestCliSetsSoftLimitFlag:
         assert param.default is False
 
 
+def test_dataverse_passes_size_exceeded_to_the_prompt(tmp_path, monkeypatch):
+    """Dataverse wrapped every download error in a plain Exception."""
+    from geoextent.lib.content_providers.Dataverse import Dataverse
+
+    provider = Dataverse()
+    provider._download_size_soft_limit = True
+    monkeypatch.setattr(
+        provider,
+        "_get_file_list",
+        lambda: [{"dataFile": {"filename": "a.csv", "filesize": 100}}],
+    )
+    monkeypatch.setattr(provider, "_get_file_download_url", lambda f: "https://x/a")
+
+    with pytest.raises(DownloadSizeExceeded):
+        provider.download(str(tmp_path), max_size_bytes=1)
+
+
 # ---------------------------------------------------------------------------
 # Network tests (one per provider)
 # ---------------------------------------------------------------------------
