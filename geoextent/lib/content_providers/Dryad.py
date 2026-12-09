@@ -344,6 +344,15 @@ class Dryad(DoiProvider):
 
                     pbar.set_postfix_str(f"File {i}/{len(file_info)}: {file_name}")
 
+                    filepath = self._local_path_inside(folder, file_path)
+                    if filepath is None:
+                        self.log.warning(
+                            "Skipping %s: the path from the Dryad API points "
+                            "outside the download folder",
+                            file_path,
+                        )
+                        continue
+
                     try:
                         self._check_download_budget()
                         resp = self._request(
@@ -351,8 +360,7 @@ class Dryad(DoiProvider):
                             throttle=self.throttle,
                             stream=True,
                         )
-                        filepath = Path(folder).joinpath(file_path)
-                        filepath.parent.mkdir(parents=True, exist_ok=True)
+                        os.makedirs(os.path.dirname(filepath), exist_ok=True)
 
                         self._write_stream(resp, filepath, on_chunk=pbar.update)
                     except DownloadLimitReached as e:

@@ -780,12 +780,19 @@ class Pangaea(DoiProvider):
                             # Ignore progress bar errors to avoid breaking the download
                             self.log.debug(f"Progress bar update error: {pbar_error}")
 
+                    filepath = self._local_path_inside(target_folder, filename)
+                    if filepath is None:
+                        self.log.warning(
+                            "Skipping %s: the file name from the PANGAEA server "
+                            "points outside the download folder",
+                            filename,
+                        )
+                        continue
+
                     self.log.debug(f"Downloading from URL: {url}")
                     self._check_download_budget()
                     response = self._get(url, stream=True, timeout=300)
                     response.raise_for_status()
-
-                    filepath = os.path.join(target_folder, filename)
 
                     # The bytes count against the download limit; once it is
                     # passed the partial file is removed

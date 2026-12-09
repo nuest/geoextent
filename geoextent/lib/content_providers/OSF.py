@@ -197,7 +197,16 @@ class OSF(DoiProvider):
             try:
                 for file_obj in files_list:
                     if hasattr(file_obj, "name"):
-                        local_path = os.path.join(target_folder, file_obj.name)
+                        local_path = self._local_path_inside(
+                            target_folder, file_obj.name
+                        )
+                        if local_path is None:
+                            self.log.warning(
+                                "Skipping %s: the file name from OSF points "
+                                "outside the download folder",
+                                file_obj.name,
+                            )
+                            continue
 
                         # Create directories if needed
                         os.makedirs(os.path.dirname(local_path), exist_ok=True)
@@ -372,7 +381,14 @@ class OSF(DoiProvider):
                 for file_info in file_list:
                     file_name = file_info["name"]
                     download_url = file_info["url"]
-                    local_path = os.path.join(target_folder, file_name)
+                    local_path = self._local_path_inside(target_folder, file_name)
+                    if local_path is None:
+                        self.log.warning(
+                            "Skipping %s: the file name from OSF points "
+                            "outside the download folder",
+                            file_name,
+                        )
+                        continue
 
                     # Create directories if needed
                     os.makedirs(os.path.dirname(local_path), exist_ok=True)

@@ -289,7 +289,14 @@ class GFZ(DoiProvider):
                     )
                     return
 
-                file_path = os.path.join(target_dir, filename)
+                file_path = self._local_path_inside(target_dir, filename)
+                if file_path is None:
+                    logger.warning(
+                        "Skipping %s: the file name from the GFZ server points "
+                        "outside the download folder",
+                        filename,
+                    )
+                    return
                 try:
                     self._download_single_file(
                         response,
@@ -394,9 +401,16 @@ class GFZ(DoiProvider):
             file_url = file_data["url"]
             try:
                 logger.debug(f"Downloading file: {filename}")
+                file_path = self._local_path_inside(target_dir, filename)
+                if file_path is None:
+                    logger.warning(
+                        "Skipping %s: the file name from the GFZ server points "
+                        "outside the download folder",
+                        filename,
+                    )
+                    continue
                 self._check_download_budget()
                 file_response = self._request(file_url, throttle=True, stream=True)
-                file_path = os.path.join(target_dir, filename)
 
                 self._download_single_file(
                     file_response,

@@ -458,7 +458,13 @@ class SoftwareHeritage(DoiProvider):
                 filename = sha
 
         url = f"{SWH_API}/content/sha1_git:{sha}/raw/"
-        filepath = os.path.join(folder, filename)
+        filepath = self._local_path_inside(folder, filename)
+        if filepath is None:
+            self.log.warning(
+                "Skipping %s: the file name points outside the download folder",
+                filename,
+            )
+            return
         self._download_content_raw(url, filepath)
         return 1
 
@@ -575,7 +581,14 @@ class SoftwareHeritage(DoiProvider):
             file_path = file_info["name"]
             url = f"{SWH_API}/content/sha1_git:{sha}/raw/"
 
-            local_path = os.path.join(folder, file_path)
+            local_path = self._local_path_inside(folder, file_path)
+            if local_path is None:
+                self.log.warning(
+                    "Skipping %s: the path from the Software Heritage API points "
+                    "outside the download folder",
+                    file_path,
+                )
+                continue
 
             try:
                 self._download_content_raw(url, local_path)
