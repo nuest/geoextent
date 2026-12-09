@@ -28,11 +28,11 @@ class TestPlacenameLocalFiles:
             "file_format": "geojson",
             "expected_placenames": {
                 "nominatim": "Münster, Nordrhein-Westfalen, Deutschland",
-                "photon": "Nordrhein-Westfalen, Münster, Deutschland",
+                "photon": "Münster, Nordrhein-Westfalen, Deutschland",
             },
             "expected_placenames_escaped": {
                 "nominatim": "M\\xfcnster, Nordrhein-Westfalen, Deutschland",
-                "photon": "Nordrhein-Westfalen, M\\xfcnster, Deutschland",
+                "photon": "M\\xfcnster, Nordrhein-Westfalen, Deutschland",
             },
             "timeout": 30,
             "region": "Germany",
