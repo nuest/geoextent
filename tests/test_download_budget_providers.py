@@ -253,3 +253,96 @@ class TestSoftwareHeritageBudget:
         with pytest.raises(DownloadSizeExceeded):
             provider.download(str(tmp_path), show_progress=False, max_size_bytes=100)
         assert requested == []
+
+
+# ---------------------------------------------------------------------------
+# GFZ
+# ---------------------------------------------------------------------------
+
+GFZ_LISTING = "https://dataservices.gfz.de/data/"
+
+
+def _gfz(monkeypatch, files, max_bytes, soft=False, listing=True):
+    """A GFZ provider serving a directory listing (name -> chunks) from memory."""
+    from geoextent.lib.content_providers.GFZ import GFZ
+
+    provider = with_budget(GFZ(), max_bytes, soft)
+    page = "".join(f'<a href="{name}">{name}</a>' for name in files)
+    requested = []
+
+    def fake_request(url, **kwargs):
+        requested.append(url)
+        if url == GFZ_LISTING:
+            response = FakeResponse([], {"content-type": "text/html"})
+            response.text = page
+            return response
+        return FakeResponse(files[url.rsplit("/", 1)[-1]], {"content-type": "x/zip"})
+
+    monkeypatch.setattr(provider, "_request", fake_request)
+    monkeypatch.setattr(provider, "_head", lambda url, **kwargs: FakeResponse([]))
+    return provider, requested
+
+
+class TestGfzBudget:
+    def test_listing_stops_and_keeps_complete_files(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        provider, requested = _gfz(monkeypatch, files, max_bytes=12)
+
+        provider._download_files(
+            GFZ_LISTING, str(tmp_path), show_progress=False, max_size_bytes=10_000_000
+        )
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+        # c.csv is not requested once the limit is passed
+        assert not any(u.endswith("c.csv") for u in requested)
+
+    def test_listing_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _gfz(monkeypatch, files, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_files(
+                GFZ_LISTING,
+                str(tmp_path),
+                show_progress=False,
+                max_size_bytes=10_000_000,
+            )
+
+    def test_listing_downloads_everything_within_the_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _gfz(monkeypatch, files, max_bytes=16)
+
+        provider._download_files(
+            GFZ_LISTING, str(tmp_path), show_progress=False, max_size_bytes=10_000_000
+        )
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv", "b.csv"]
+
+    def test_direct_file_stops_without_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _gfz(monkeypatch, {}, max_bytes=10)
+        monkeypatch.setattr(
+            provider,
+            "_request",
+            lambda url, **kw: FakeResponse(EIGHT_BYTES * 3, {"content-type": "x/zip"}),
+        )
+
+        provider._download_files(
+            "https://dataservices.gfz.de/data.zip", str(tmp_path), show_progress=False
+        )
+
+        assert list(tmp_path.iterdir()) == []
+
+    def test_direct_file_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _gfz(monkeypatch, {}, max_bytes=10, soft=True)
+        monkeypatch.setattr(
+            provider,
+            "_request",
+            lambda url, **kw: FakeResponse(EIGHT_BYTES * 3, {"content-type": "x/zip"}),
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_files(
+                "https://dataservices.gfz.de/data.zip",
+                str(tmp_path),
+                show_progress=False,
+            )

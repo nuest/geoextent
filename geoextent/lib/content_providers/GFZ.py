@@ -5,6 +5,7 @@ from urllib.parse import urljoin, urlparse
 from bs4 import BeautifulSoup
 from .providers import DoiProvider
 from .. import helpfunctions as hf
+from ..exceptions import DownloadLimitReached
 
 logger = logging.getLogger("geoextent")
 
@@ -171,6 +172,8 @@ class GFZ(DoiProvider):
 
             return download_dir
 
+        except DownloadLimitReached:
+            raise
         except Exception as e:
             logger.error(f"Error downloading GFZ dataset: {e}")
             raise
@@ -287,15 +290,20 @@ class GFZ(DoiProvider):
                     return
 
                 file_path = os.path.join(target_dir, filename)
-                self._download_single_file(
-                    response,
-                    file_path,
-                    show_progress,
-                    max_size_bytes=max_size_bytes,
-                    progress_callback=progress_callback,
-                    **kwargs,
-                )
+                try:
+                    self._download_single_file(
+                        response,
+                        file_path,
+                        show_progress,
+                        progress_callback=progress_callback,
+                        **kwargs,
+                    )
+                except DownloadLimitReached as e:
+                    # Raised again with the soft limit, otherwise nothing to extract
+                    self._download_limit_reached(e)
 
+        except DownloadLimitReached:
+            raise
         except Exception as e:
             logger.error(f"Error downloading files from {download_url}: {e}")
             raise
@@ -386,6 +394,7 @@ class GFZ(DoiProvider):
             file_url = file_data["url"]
             try:
                 logger.debug(f"Downloading file: {filename}")
+                self._check_download_budget()
                 file_response = self._request(file_url, throttle=True, stream=True)
                 file_path = os.path.join(target_dir, filename)
 
@@ -393,11 +402,15 @@ class GFZ(DoiProvider):
                     file_response,
                     file_path,
                     show_progress,
-                    max_size_bytes=max_size_bytes,
                     progress_callback=progress_callback,
                     **kwargs,
                 )
 
+            except DownloadLimitReached as e:
+                # Raised again with the soft limit, otherwise the files
+                # downloaded completely are extracted
+                self._download_limit_reached(e)
+                break
             except Exception as e:
                 logger.warning(f"Failed to download {filename}: {e}")
                 continue
@@ -407,11 +420,13 @@ class GFZ(DoiProvider):
         response,
         file_path,
         show_progress=True,
-        max_size_bytes=None,
         progress_callback=None,
         **kwargs,
     ):
         """Download a single file from response stream
+
+        The bytes count against the extraction's download limit; once it is
+        passed, the partial file is removed and DownloadLimitReached raised.
 
         Args:
             response: HTTP response object
@@ -434,44 +449,17 @@ class GFZ(DoiProvider):
         else:
             progress_bar = None
 
-        downloaded_size = 0
-        size_exceeded = False
-
         try:
-            with open(file_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    if chunk:
-                        # If we have a size limit and the original file size was unknown, monitor download size
-                        if max_size_bytes is not None and total_size == 0:
-                            downloaded_size += len(chunk)
-                            if downloaded_size > max_size_bytes:
-                                logger.warning(
-                                    f"File {os.path.basename(file_path)} exceeds size limit during download ({downloaded_size:,} > {max_size_bytes:,} bytes). Stopping download."
-                                )
-                                size_exceeded = True
-                                break
-
-                        f.write(chunk)
-                        if progress_bar:
-                            progress_bar.update(len(chunk))
-
+            self._write_stream(
+                response,
+                file_path,
+                on_chunk=progress_bar.update if progress_bar else None,
+            )
+        finally:
             if progress_bar:
                 progress_bar.close()
 
-            # If size was exceeded, remove the partial file
-            if size_exceeded:
-                if os.path.exists(file_path):
-                    os.remove(file_path)
-                return
-
-            logger.debug(f"Downloaded: {file_path}")
-
-        except Exception as e:
-            if progress_bar:
-                progress_bar.close()
-            if os.path.exists(file_path):
-                os.remove(file_path)
-            raise
+        logger.debug(f"Downloaded: {file_path}")
 
     def _get_filename_from_response(self, response, url):
         """Extract filename from HTTP response or URL
