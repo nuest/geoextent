@@ -306,6 +306,37 @@ class ContentProvider:
         """Seconds a 429 answer asks us to wait (at least 1)."""
         return rate_limit_wait(response)
 
+    @staticmethod
+    def _local_path_inside(folder, relative_path):
+        """Local path for a repository file, or None if it would leave ``folder``.
+
+        File names and paths come from the repository (its API, a directory
+        listing, a Content-Disposition header), so a malicious or broken host
+        could send absolute paths or ``..`` components; such files must not be
+        written outside the download folder. Providers that save a file under
+        a name from the server use this and skip the file on ``None``.
+        """
+        if not relative_path or os.path.isabs(relative_path):
+            return None
+        base = os.path.realpath(folder)
+        local_path = os.path.realpath(os.path.join(base, relative_path))
+        if os.path.commonpath([base, local_path]) != base or local_path == base:
+            return None
+        return local_path
+
+    def _share_download_limit(self, other):
+        """Give a provider this one hands over to the same download limit.
+
+        For providers that follow a reference to another provider (DEIMS-SDR,
+        NFDI4Earth): the other provider downloads on behalf of the same
+        extraction, so it counts against the same budget and, with the soft
+        limit, raises for the CLI to ask the user.
+        """
+        other._download_budget = getattr(self, "_download_budget", None)
+        other._download_size_soft_limit = getattr(
+            self, "_download_size_soft_limit", False
+        )
+
 
 class DoiProvider(ContentProvider):
     # Known DOI prefixes for this provider.  Used for fast offline matching
@@ -359,6 +390,43 @@ class DoiProvider(ContentProvider):
                 f"{exc.estimated_size:,}",
                 f"{exc.max_size:,}",
             )
+
+    def _write_stream(self, response, filepath, chunk_size=8192, on_chunk=None):
+        """Write a streamed response to ``filepath``, counting the bytes.
+
+        For providers that make the request themselves (``self._request`` with
+        a throttle, custom headers, ...) but should still respect the
+        extraction's download limit. Call ``_check_download_budget()`` before
+        making the request. Once the limit is passed, or if anything else
+        fails, the partial file is removed and the exception raised.
+
+        Args:
+            response: streamed ``requests`` response
+            filepath: local file path to save to
+            chunk_size: size of the chunks to read
+            on_chunk: optional function called with the size of each chunk
+                (e.g. a progress bar update)
+
+        Returns:
+            int: number of bytes written
+        """
+        written = 0
+        try:
+            with open(filepath, "wb") as f:
+                for chunk in response.iter_content(chunk_size=chunk_size):
+                    if chunk:  # Filter out keep-alive chunks
+                        f.write(chunk)
+                        written += len(chunk)
+                        self._count_downloaded(len(chunk))
+                        if on_chunk is not None:
+                            on_chunk(len(chunk))
+        except BaseException:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            raise
+        finally:
+            response.close()
+        return written
 
     def _download_file_optimized(
         self, url, filepath, chunk_size=None, show_progress=False

@@ -5,6 +5,29 @@ import tempfile
 from requests import HTTPError
 from .providers import DoiProvider
 from .. import helpfunctions as hf
+from ..exceptions import DownloadLimitReached
+
+
+class _CountingWriter:
+    """Binary file wrapper that reports the size of each write.
+
+    osfclient writes the downloaded file chunk by chunk to the file object it
+    is given; this is how the bytes are counted against the download limit.
+    """
+
+    mode = "wb"  # osfclient checks that the file is opened in binary mode
+
+    def __init__(self, fp, on_write):
+        self._fp = fp
+        self._on_write = on_write
+
+    def write(self, data):
+        written = self._fp.write(data)
+        self._on_write(len(data))
+        return written
+
+    def __getattr__(self, name):
+        return getattr(self._fp, name)
 
 
 class OSF(DoiProvider):
@@ -174,7 +197,16 @@ class OSF(DoiProvider):
             try:
                 for file_obj in files_list:
                     if hasattr(file_obj, "name"):
-                        local_path = os.path.join(target_folder, file_obj.name)
+                        local_path = self._local_path_inside(
+                            target_folder, file_obj.name
+                        )
+                        if local_path is None:
+                            self.log.warning(
+                                "Skipping %s: the file name from OSF points "
+                                "outside the download folder",
+                                file_obj.name,
+                            )
+                            continue
 
                         # Create directories if needed
                         os.makedirs(os.path.dirname(local_path), exist_ok=True)
@@ -182,8 +214,19 @@ class OSF(DoiProvider):
                         # Download file with progress update
                         if show_progress:
                             pbar.set_postfix_str(f"Downloading {file_obj.name}")
-                        with open(local_path, "wb") as fp:
-                            file_obj.write_to(fp)
+                        try:
+                            self._check_download_budget()
+                            with open(local_path, "wb") as fp:
+                                file_obj.write_to(
+                                    _CountingWriter(fp, self._count_downloaded)
+                                )
+                        except DownloadLimitReached as e:
+                            if os.path.exists(local_path):
+                                os.remove(local_path)
+                            # Raised again with the soft limit, otherwise the
+                            # files downloaded completely are extracted
+                            self._download_limit_reached(e)
+                            break
 
                         downloaded_files.append(local_path)
                         self.log.debug(f"Downloaded OSF file: {file_obj.name}")
@@ -198,6 +241,8 @@ class OSF(DoiProvider):
             )
             return downloaded_files
 
+        except DownloadLimitReached:
+            raise
         except Exception as e:
             self.log.error(f"Error using osfclient: {e}")
             raise Exception(f"Failed to download OSF files via osfclient: {e}")
@@ -317,9 +362,9 @@ class OSF(DoiProvider):
                 max_workers=4,
                 progress_callback=progress_callback,
             )
-            downloaded_files = [
-                os.path.join(target_folder, f["name"]) for f in file_list
-            ]
+            # the batch download flattens files in sub folders, so ask it
+            # where the files went
+            downloaded_files = [r["task"][1] for r in results if r["success"]]
         else:
             # Fallback to sequential download
             from tqdm import tqdm
@@ -336,7 +381,14 @@ class OSF(DoiProvider):
                 for file_info in file_list:
                     file_name = file_info["name"]
                     download_url = file_info["url"]
-                    local_path = os.path.join(target_folder, file_name)
+                    local_path = self._local_path_inside(target_folder, file_name)
+                    if local_path is None:
+                        self.log.warning(
+                            "Skipping %s: the file name from OSF points "
+                            "outside the download folder",
+                            file_name,
+                        )
+                        continue
 
                     # Create directories if needed
                     os.makedirs(os.path.dirname(local_path), exist_ok=True)
@@ -347,15 +399,21 @@ class OSF(DoiProvider):
                         )
 
                     # Download file
-                    file_response = self._get(download_url, timeout=60, stream=True)
-                    file_response.raise_for_status()
+                    try:
+                        self._check_download_budget()
+                        file_response = self._get(download_url, timeout=60, stream=True)
+                        file_response.raise_for_status()
 
-                    with open(local_path, "wb") as f:
-                        for chunk in file_response.iter_content(chunk_size=8192):
-                            if chunk:
-                                f.write(chunk)
-                                if show_progress:
-                                    pbar.update(len(chunk))
+                        self._write_stream(
+                            file_response,
+                            local_path,
+                            on_chunk=pbar.update if show_progress else None,
+                        )
+                    except DownloadLimitReached as e:
+                        # Raised again with the soft limit, otherwise the
+                        # files downloaded completely are extracted
+                        self._download_limit_reached(e)
+                        break
 
                     downloaded_files.append(local_path)
                     self.log.debug(f"Downloaded OSF file via API: {file_name}")
@@ -440,6 +498,8 @@ class OSF(DoiProvider):
                         f"OSF data downloaded via osfclient for project {self.project_id}"
                     )
                     return
+                except DownloadLimitReached:
+                    raise
                 except Exception as osfclient_error:
                     raise Exception(
                         f"Both API metadata and osfclient failed: {metadata_error}, {osfclient_error}"
@@ -504,6 +564,8 @@ class OSF(DoiProvider):
                 self.log.info(
                     f"OSF data downloaded via API for project {self.project_id}"
                 )
+            except DownloadLimitReached:
+                raise
             except Exception as api_error:
                 self.log.warning(f"API download failed: {api_error}, trying osfclient")
                 # Fallback to osfclient (but we lose filtering)
@@ -526,6 +588,8 @@ class OSF(DoiProvider):
                     f"No files downloaded from OSF project {self.project_id}"
                 )
 
+        except DownloadLimitReached:
+            raise
         except Exception as e:
             self.log.error(f"Error processing OSF project: {e}")
             raise

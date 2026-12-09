@@ -22,6 +22,7 @@ from urllib.parse import parse_qs, urlparse, unquote
 
 from geoextent.lib.content_providers.providers import DoiProvider
 from geoextent.lib import helpfunctions as hf
+from geoextent.lib.exceptions import DownloadLimitReached
 
 logger = logging.getLogger("geoextent")
 
@@ -437,13 +438,14 @@ class SoftwareHeritage(DoiProvider):
         """Download a content file with rate-limit awareness.
 
         Unlike _download_file_optimized, this method uses _request (which
-        handles 429 throttling) to get the raw content, then writes it to disk.
+        handles 429 throttling) to get the raw content, then streams it to
+        disk. The bytes count against the download limit.
         """
-        resp = self._request(url, throttle=True)
+        self._check_download_budget()
+        resp = self._request(url, throttle=True, stream=True)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
-        with open(filepath, "wb") as f:
-            f.write(resp.content)
-        self.log.debug("Downloaded %d bytes to %s", len(resp.content), filepath)
+        written = self._write_stream(resp, filepath)
+        self.log.debug("Downloaded %d bytes to %s", written, filepath)
 
     def _download_single_content(self, folder, sha, filename):
         """Download a single content object by sha1_git."""
@@ -456,7 +458,13 @@ class SoftwareHeritage(DoiProvider):
                 filename = sha
 
         url = f"{SWH_API}/content/sha1_git:{sha}/raw/"
-        filepath = os.path.join(folder, filename)
+        filepath = self._local_path_inside(folder, filename)
+        if filepath is None:
+            self.log.warning(
+                "Skipping %s: the file name points outside the download folder",
+                filename,
+            )
+            return
         self._download_content_raw(url, filepath)
         return 1
 
@@ -493,7 +501,11 @@ class SoftwareHeritage(DoiProvider):
         # Special case: swh:1:cnt: — download single content object
         if self._swhid_type == "cnt":
             filename = self._qualifiers.get("path", "").rsplit("/", 1)[-1] or None
-            self._download_single_content(folder, self._swhid_hash, filename)
+            try:
+                self._download_single_content(folder, self._swhid_hash, filename)
+            except DownloadLimitReached as e:
+                # Raised again with the soft limit, otherwise nothing to extract
+                self._download_limit_reached(e)
             return
 
         # 1. Resolve to directory
@@ -539,6 +551,11 @@ class SoftwareHeritage(DoiProvider):
                 max_size_bytes,
                 max_download_method,
                 max_download_method_seed,
+                provider_name=(
+                    self.name
+                    if getattr(self, "_download_size_soft_limit", False)
+                    else None
+                ),
             )
             if not selected_files:
                 self.log.warning("No files can be downloaded within the size limit")
@@ -564,11 +581,23 @@ class SoftwareHeritage(DoiProvider):
             file_path = file_info["name"]
             url = f"{SWH_API}/content/sha1_git:{sha}/raw/"
 
-            local_path = os.path.join(folder, file_path)
+            local_path = self._local_path_inside(folder, file_path)
+            if local_path is None:
+                self.log.warning(
+                    "Skipping %s: the path from the Software Heritage API points "
+                    "outside the download folder",
+                    file_path,
+                )
+                continue
 
             try:
                 self._download_content_raw(url, local_path)
                 downloaded_count += 1
+            except DownloadLimitReached as e:
+                # Raised again with the soft limit, otherwise the files
+                # downloaded completely are extracted
+                self._download_limit_reached(e)
+                break
             except Exception as e:
                 self.log.warning("Failed to download %s: %s", file_path, e)
 

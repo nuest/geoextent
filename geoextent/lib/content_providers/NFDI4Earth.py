@@ -25,6 +25,7 @@ import requests
 from osgeo import ogr
 
 from geoextent.lib import helpfunctions as hf
+from geoextent.lib.exceptions import DownloadSizeExceeded
 from geoextent.lib.content_providers.providers import (
     ContentProvider,
     create_session,
@@ -367,6 +368,7 @@ class NFDI4Earth(ContentProvider):
             provider.name,
         )
 
+        self._share_download_limit(provider)
         try:
             provider.download(folder, **download_kwargs)
             if os.listdir(folder):
@@ -381,6 +383,9 @@ class NFDI4Earth(ContentProvider):
                     "NFDI4Earth -> %s: follow produced no files", provider.name
                 )
                 return None
+        except DownloadSizeExceeded:
+            # The CLI asks the user; this is not a failed follow
+            raise
         except Exception as e:
             logger.warning("NFDI4Earth -> %s: follow failed: %s", provider.name, e)
             for f in os.listdir(folder):

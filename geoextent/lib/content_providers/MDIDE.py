@@ -27,6 +27,7 @@ from owslib.wfs import WebFeatureService
 from xml.etree import ElementTree as ET
 
 from geoextent.lib import helpfunctions as hf
+from geoextent.lib.exceptions import DownloadLimitReached
 from geoextent.lib.content_providers.providers import DoiProvider
 
 logger = logging.getLogger("geoextent")
@@ -519,10 +520,16 @@ class MDIDE(DoiProvider):
                         # (translates to 'count' in WFS 2.0.0 requests internally)
                         kwargs["maxfeatures"] = str(_WFS_MAX_FEATURES)
 
+                        self._check_download_budget()
                         response = wfs.getfeature(**kwargs)
+                        data = response.read()
+                        # OWSLib has received the whole response by now, so
+                        # the limit cannot stop the transfer midway; it
+                        # decides whether the layer is kept
+                        self._count_downloaded(len(data))
 
                         with open(filepath, "wb") as f:
-                            f.write(response.read())
+                            f.write(data)
 
                         file_size = os.path.getsize(filepath)
                         logger.info(
@@ -530,10 +537,17 @@ class MDIDE(DoiProvider):
                         )
                         downloaded += 1
 
+                    except DownloadLimitReached as e:
+                        # Raised again with the soft limit, otherwise the
+                        # layers downloaded completely are extracted
+                        self._download_limit_reached(e)
+                        return downloaded
                     except Exception as e:
                         logger.warning(f"Failed to download WFS layer {layer}: {e}")
                         continue
 
+            except DownloadLimitReached:
+                raise
             except Exception as e:
                 logger.warning(f"Failed to process WFS endpoint {base_url}: {e}")
                 continue

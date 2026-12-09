@@ -28,11 +28,13 @@ Unreleased
   - Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old ``data.gov.au/dataset/...`` links now that data.gov.au serves CKAN under ``/data/``.
   - Fix the command line not asking whether to continue when a Dataverse download exceeds ``--max-download-size``, failing instead.
   - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.
+  - Fix ``--max-download-size`` not stopping downloads of unknown size from Dryad, GFZ, MDI-DE, OSF, PANGAEA and Software Heritage, and from the repositories that DEIMS-SDR and NFDI4Earth link to; the command line now asks whether to download without a limit, like for other repositories.
   - Fix BGR data downloads failing with an error about ``progress_callback``.
   - Fix ``--placename`` returning the parts of a place name in random order (for example ``Deutschland, Münster, Nordrhein-Westfalen``) when combining several gazetteer answers; the gazetteer's order is kept.
   - Fix remote extraction hanging indefinitely when a server stops sending data; such a request now fails after 120 seconds without data, while large downloads that keep receiving data are not cut off.
   - Fix Figshare accepting URLs from other domains that end in ``figshare.com``, such as ``notfigshare.com``.
   - Fix GitHub, GitLab and Forgejo downloads writing files outside the download folder when a host lists file paths with ``..`` or absolute paths; such files are now skipped with a warning.
+  - Fix Dryad, GFZ, OSF, PANGAEA and Software Heritage downloads writing files outside the download folder when the repository sends file names with ``..`` or absolute paths; such files are now skipped with a warning.
   - Fix a crash with an unrelated ``ValueError`` or ``OverflowError`` when a server answers a rate-limited request with an invalid or absurdly long wait time; such answers now give the usual rate limit error.
   - Fix GitLab and Forgejo URLs whose branch name contains characters such as ``&``, ``?`` or ``#``.
   - Fix remote extraction blocking for minutes to hours, or failing with an unrelated error, when a server answers with HTTP 429 (rate limit); a wait of up to 60 seconds per request is waited out, a longer one now fails immediately with a message that names the host and the wait the server asks for.

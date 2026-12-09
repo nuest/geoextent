@@ -26,6 +26,7 @@ import requests
 from osgeo import ogr
 
 from geoextent.lib import helpfunctions as hf
+from geoextent.lib.exceptions import DownloadSizeExceeded
 from geoextent.lib.content_providers.providers import (
     ContentProvider,
     create_session,
@@ -308,6 +309,7 @@ class DEIMSSDR(ContentProvider):
             provider.name,
         )
 
+        self._share_download_limit(provider)
         try:
             provider.download(folder, **download_kwargs)
             # Check that files were actually created
@@ -327,6 +329,9 @@ class DEIMSSDR(ContentProvider):
                     provider.name,
                 )
                 return None
+        except DownloadSizeExceeded:
+            # The CLI asks the user; this is not a failed follow
+            raise
         except Exception as e:
             logger.warning(
                 "DEIMS-SDR -> %s: follow failed: %s",
