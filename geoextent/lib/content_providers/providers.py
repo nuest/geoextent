@@ -306,6 +306,19 @@ class ContentProvider:
         """Seconds a 429 answer asks us to wait (at least 1)."""
         return rate_limit_wait(response)
 
+    def _share_download_limit(self, other):
+        """Give a provider this one hands over to the same download limit.
+
+        For providers that follow a reference to another provider (DEIMS-SDR,
+        NFDI4Earth): the other provider downloads on behalf of the same
+        extraction, so it counts against the same budget and, with the soft
+        limit, raises for the CLI to ask the user.
+        """
+        other._download_budget = getattr(self, "_download_budget", None)
+        other._download_size_soft_limit = getattr(
+            self, "_download_size_soft_limit", False
+        )
+
 
 class DoiProvider(ContentProvider):
     # Known DOI prefixes for this provider.  Used for fast offline matching

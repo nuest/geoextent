@@ -705,3 +705,108 @@ class TestMdideWfsBudget:
 
         assert downloaded == 2
         assert sorted(p.name for p in tmp_path.iterdir()) == ["wfs_a.gml", "wfs_b.gml"]
+
+
+# ---------------------------------------------------------------------------
+# Providers that follow a reference to another provider (DEIMS-SDR, NFDI4Earth)
+# ---------------------------------------------------------------------------
+
+
+def _follow_target(monkeypatch):
+    """A provider found for the followed reference, streaming from memory."""
+    from geoextent.lib import extent
+    from geoextent.lib.content_providers import providers
+    from geoextent.lib.content_providers.providers import DoiProvider
+
+    class Target(DoiProvider):
+        name = "Target"
+
+        def download(self, folder, **kwargs):
+            file_list = [
+                {"name": f"{n}.csv", "url": f"https://x/{n}.csv"} for n in "abc"
+            ]
+            self._download_files_batch(
+                file_list, folder, show_progress=False, max_workers=1
+            )
+
+    target = Target()
+    monkeypatch.setattr(
+        target, "_get_with_rate_limit", lambda url, **kw: FakeResponse(EIGHT_BYTES)
+    )
+    monkeypatch.setattr(providers, "find_provider", lambda ref, provs: target)
+    monkeypatch.setattr(extent, "_get_content_providers", lambda: [])
+    return target
+
+
+def _follower(kind, max_bytes, soft):
+    from geoextent.lib.content_providers.DEIMSSDR import DEIMSSDR
+    from geoextent.lib.content_providers.NFDI4Earth import NFDI4Earth
+
+    return with_budget({"deims": DEIMSSDR, "nfdi": NFDI4Earth}[kind](), max_bytes, soft)
+
+
+@pytest.mark.parametrize("kind", ["deims", "nfdi"])
+class TestFollowedProviderBudget:
+    def test_followed_provider_shares_budget_and_soft_limit(
+        self, kind, tmp_path, monkeypatch
+    ):
+        target = _follow_target(monkeypatch)
+        follower = _follower(kind, max_bytes=12, soft=False)
+
+        follower._try_follow_reference("https://doi.org/10.1/x", str(tmp_path), {})
+
+        assert target._download_budget is follower._download_budget
+        assert target._download_size_soft_limit is False
+
+    def test_stops_and_keeps_complete_files(self, kind, tmp_path, monkeypatch):
+        _follow_target(monkeypatch)
+        follower = _follower(kind, max_bytes=12, soft=False)
+
+        result = follower._try_follow_reference(
+            "https://doi.org/10.1/x", str(tmp_path), {}
+        )
+
+        assert result is not None  # the follow worked with the complete file
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+
+    def test_raises_with_soft_limit_instead_of_failing_the_follow(
+        self, kind, tmp_path, monkeypatch
+    ):
+        _follow_target(monkeypatch)
+        follower = _follower(kind, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            follower._try_follow_reference("https://doi.org/10.1/x", str(tmp_path), {})
+
+    def test_known_size_over_the_limit_reaches_the_prompt(
+        self, kind, tmp_path, monkeypatch
+    ):
+        from geoextent.lib.exceptions import DownloadSizeExceeded
+
+        target = _follow_target(monkeypatch)
+
+        def too_big(folder, **kwargs):
+            raise DownloadSizeExceeded(500, 100, "Target")
+
+        monkeypatch.setattr(target, "download", too_big)
+        follower = _follower(kind, max_bytes=100, soft=True)
+
+        with pytest.raises(DownloadSizeExceeded):
+            follower._try_follow_reference("https://doi.org/10.1/x", str(tmp_path), {})
+
+    def test_other_failures_still_only_fail_the_follow(
+        self, kind, tmp_path, monkeypatch
+    ):
+        target = _follow_target(monkeypatch)
+
+        def broken(folder, **kwargs):
+            raise RuntimeError("repository down")
+
+        monkeypatch.setattr(target, "download", broken)
+        follower = _follower(kind, max_bytes=100, soft=True)
+
+        result = follower._try_follow_reference(
+            "https://doi.org/10.1/x", str(tmp_path), {}
+        )
+
+        assert result is None
