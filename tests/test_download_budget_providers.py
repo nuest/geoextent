@@ -6,6 +6,8 @@ the files downloaded completely are kept; with the soft limit
 ``DownloadLimitReached`` is raised for the CLI to ask the user.
 """
 
+import os
+
 import pytest
 
 from geoextent.lib.content_providers.providers import DownloadBudget
@@ -24,6 +26,13 @@ class FakeResponse:
 
     def iter_content(self, chunk_size=None):
         yield from self.chunks
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+        return False
 
     def raise_for_status(self):
         pass
@@ -473,3 +482,151 @@ class TestPangaeaBudget:
 
         with pytest.raises(DownloadLimitReached):
             provider._download_data_files(str(tmp_path), max_size_bytes=10_000_000)
+
+
+# ---------------------------------------------------------------------------
+# OSF
+# ---------------------------------------------------------------------------
+
+
+def _osf(monkeypatch, files, max_bytes, soft=False):
+    """An OSF provider whose files (name -> chunks) are served from memory."""
+    from geoextent.lib.content_providers.OSF import OSF
+
+    provider = with_budget(OSF(), max_bytes, soft)
+    provider.project_id = "abcde"
+    file_info = [
+        {"name": name, "url": f"https://files.osf.io/{name}", "size": 0}
+        for name in files
+    ]
+    monkeypatch.setattr(provider, "_get_file_metadata_via_api", lambda: file_info)
+
+    def fake_get(url, **kwargs):
+        return FakeResponse(files[url.rsplit("/", 1)[-1]])
+
+    # used by _download_file_optimized and the sequential fallback
+    monkeypatch.setattr(provider, "_get_with_rate_limit", fake_get)
+    monkeypatch.setattr(provider, "_get", fake_get)
+    return provider
+
+
+class TestOsfBudget:
+    def test_api_download_stops_without_trying_osfclient(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        provider = _osf(monkeypatch, files, max_bytes=12)
+        osfclient_calls = []
+        monkeypatch.setattr(
+            provider,
+            "_get_files_via_osfclient",
+            lambda *args, **kwargs: osfclient_calls.append(args),
+        )
+
+        provider.download(str(tmp_path), show_progress=False, max_size_bytes=10_000_000)
+
+        # The files download in parallel, so which one completes first varies;
+        # with 8-byte files and a limit of 12 at most one can be complete, and
+        # a stopped file leaves no partial file behind
+        kept = list(tmp_path.iterdir())
+        assert len(kept) <= 1
+        assert all(p.read_bytes() == b"12345678" for p in kept)
+        assert osfclient_calls == []
+
+    def test_api_download_raises_with_soft_limit_instead_of_osfclient(
+        self, tmp_path, monkeypatch
+    ):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider = _osf(monkeypatch, files, max_bytes=12, soft=True)
+        osfclient_calls = []
+        monkeypatch.setattr(
+            provider,
+            "_get_files_via_osfclient",
+            lambda *args, **kwargs: osfclient_calls.append(args),
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider.download(
+                str(tmp_path), show_progress=False, max_size_bytes=10_000_000
+            )
+        assert osfclient_calls == []
+
+    def test_sequential_fallback_stops_and_keeps_complete_files(
+        self, tmp_path, monkeypatch
+    ):
+        from geoextent.lib.content_providers.providers import DoiProvider
+
+        monkeypatch.delattr(DoiProvider, "_download_files_batch")
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        provider = _osf(monkeypatch, files, max_bytes=12)
+
+        provider._get_files_via_api(str(tmp_path), show_progress=False)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+
+    def test_sequential_fallback_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        from geoextent.lib.content_providers.providers import DoiProvider
+
+        monkeypatch.delattr(DoiProvider, "_download_files_batch")
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider = _osf(monkeypatch, files, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider._get_files_via_api(str(tmp_path), show_progress=False)
+
+
+def _fake_osfclient(monkeypatch, files):
+    """Replace osfclient's OSF client by one serving ``files`` (name -> chunks)."""
+    import osfclient
+
+    class FakeFile:
+        def __init__(self, name, chunks):
+            self.name = name
+            self.chunks = chunks
+
+        def write_to(self, fp):
+            # like osfclient: binary mode is required, the data arrives in chunks
+            assert "b" in fp.mode
+            for chunk in self.chunks:
+                fp.write(chunk)
+
+    file_objects = [FakeFile(name, chunks) for name, chunks in files.items()]
+
+    class FakeStorage:
+        files = file_objects
+
+    class FakeProject:
+        def storage(self, name):
+            return FakeStorage()
+
+    class FakeClient:
+        def project(self, project_id):
+            return FakeProject()
+
+    monkeypatch.setattr(osfclient, "OSF", FakeClient)
+
+
+class TestOsfclientBudget:
+    def test_stops_and_keeps_complete_files(self, tmp_path, monkeypatch):
+        from geoextent.lib.content_providers.OSF import OSF
+
+        _fake_osfclient(
+            monkeypatch, {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        )
+        provider = with_budget(OSF(), 12)
+        provider.project_id = "abcde"
+
+        downloaded = provider._get_files_via_osfclient(
+            str(tmp_path), show_progress=False
+        )
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+        assert [os.path.basename(p) for p in downloaded] == ["a.csv"]
+
+    def test_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        from geoextent.lib.content_providers.OSF import OSF
+
+        _fake_osfclient(monkeypatch, {n: EIGHT_BYTES for n in ("a.csv", "b.csv")})
+        provider = with_budget(OSF(), 12, soft=True)
+        provider.project_id = "abcde"
+
+        with pytest.raises(DownloadLimitReached):
+            provider._get_files_via_osfclient(str(tmp_path), show_progress=False)
