@@ -152,3 +152,104 @@ class TestDryadBudget:
 
         with pytest.raises(DownloadLimitReached):
             provider.download(str(tmp_path), show_progress=False)
+
+
+# ---------------------------------------------------------------------------
+# Software Heritage
+# ---------------------------------------------------------------------------
+
+
+def _swh(monkeypatch, sizes, chunks, max_bytes, soft=False, swhid_type="dir"):
+    """A Software Heritage provider whose files (sha -> chunks) stream from memory."""
+    from geoextent.lib.content_providers.SoftwareHeritage import SoftwareHeritage
+
+    provider = with_budget(SoftwareHeritage(), max_bytes, soft)
+    provider._swhid_type = swhid_type
+    provider._swhid_hash = "c" * 40
+    provider._qualifiers = {"path": "/data/c.csv"}  # file name of a cnt: identifier
+    monkeypatch.setattr(provider, "_resolve_to_directory", lambda: ("d" * 40, None))
+    monkeypatch.setattr(
+        provider,
+        "_list_files_recursive",
+        lambda sha, prefix="": [
+            {"path": f"{name}.csv", "size": size, "sha1_git": name * 40}
+            for name, size in sizes.items()
+        ],
+    )
+    requested = []
+
+    def fake_request(url, **kwargs):
+        requested.append(url)
+        sha = url.split("sha1_git:")[1].split("/")[0]
+        return FakeResponse(chunks[sha[0]])
+
+    monkeypatch.setattr(provider, "_request", fake_request)
+    return provider, requested
+
+
+class TestSoftwareHeritageBudget:
+    def test_stops_and_keeps_complete_files(self, tmp_path, monkeypatch):
+        provider, requested = _swh(
+            monkeypatch,
+            {n: 0 for n in "abc"},
+            {n: EIGHT_BYTES for n in "abc"},
+            max_bytes=12,
+        )
+
+        provider.download(str(tmp_path), show_progress=False, max_size_bytes=10_000_000)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+        assert len(requested) == 2  # c.csv is not requested
+
+    def test_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _swh(
+            monkeypatch,
+            {n: 0 for n in "ab"},
+            {n: EIGHT_BYTES for n in "ab"},
+            max_bytes=12,
+            soft=True,
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider.download(
+                str(tmp_path), show_progress=False, max_size_bytes=10_000_000
+            )
+
+    def test_single_content_stops_without_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _swh(
+            monkeypatch, {}, {"c": EIGHT_BYTES * 3}, max_bytes=10, swhid_type="cnt"
+        )
+
+        provider.download(str(tmp_path), show_progress=False)
+
+        assert list(tmp_path.iterdir()) == []
+
+    def test_single_content_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _swh(
+            monkeypatch,
+            {},
+            {"c": EIGHT_BYTES * 3},
+            max_bytes=10,
+            soft=True,
+            swhid_type="cnt",
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider.download(str(tmp_path), show_progress=False)
+
+    def test_known_sizes_over_the_limit_raise_with_soft_limit(
+        self, tmp_path, monkeypatch
+    ):
+        from geoextent.lib.exceptions import DownloadSizeExceeded
+
+        provider, requested = _swh(
+            monkeypatch,
+            {"a": 500, "b": 500},
+            {n: EIGHT_BYTES for n in "ab"},
+            max_bytes=100,
+            soft=True,
+        )
+
+        with pytest.raises(DownloadSizeExceeded):
+            provider.download(str(tmp_path), show_progress=False, max_size_bytes=100)
+        assert requested == []
