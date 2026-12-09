@@ -283,6 +283,12 @@ JSON-LD machinery rather than duplicating HTML parsing.
 
 Background agent research results are saved in the `.claude/` directory (project-level). When running background research agents, save output reports to `.claude/research_<topic>.md`.
 
+## Development Queue
+
+<!-- Own rule, 2026-12-09 -->
+
+At the start of a session, read `.claude/continuation.md` if it exists. It is a local, untracked queue of open work, with the working rules for picking it up. Update it when you finish or add an item.
+
 ## Documentation and Changelog
 
 Tag every new code block in `docs/` and `README.md` for the smoke-check (`:class: smoke-check` in RST, ```` ```python smoke-check ```` in Markdown) and keep changelog entries to one user-facing sentence. The full rules are in `docs/CLAUDE.md`.
