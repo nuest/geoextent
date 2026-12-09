@@ -630,3 +630,78 @@ class TestOsfclientBudget:
 
         with pytest.raises(DownloadLimitReached):
             provider._get_files_via_osfclient(str(tmp_path), show_progress=False)
+
+
+# ---------------------------------------------------------------------------
+# MDI-DE (WFS)
+# ---------------------------------------------------------------------------
+
+
+class _WfsResponse:
+    """The wrapper OWSLib returns from getfeature: the body is already received."""
+
+    def __init__(self, body):
+        self._body = body
+
+    def read(self):
+        return self._body
+
+
+def _mdide_wfs(monkeypatch, layers, max_bytes, soft=False):
+    """An MDI-DE provider whose WFS serves ``layers`` (name -> body) from memory."""
+    from geoextent.lib.content_providers import MDIDE as mdide_module
+
+    requested = []
+
+    class FakeWfs:
+        contents = {name: type("Layer", (), {"outputFormats": []})() for name in layers}
+        operations = []
+
+        def __init__(self, url=None, version=None, timeout=None):
+            pass
+
+        def getfeature(self, typename, **kwargs):
+            requested.append(typename[0])
+            return _WfsResponse(layers[typename[0]])
+
+    monkeypatch.setattr(mdide_module, "WebFeatureService", FakeWfs)
+    provider = with_budget(mdide_module.MDIDE(), max_bytes, soft)
+    return provider, requested
+
+
+WFS_RESOURCES = [{"url": "https://example.org/wfs"}]
+
+
+class TestMdideWfsBudget:
+    def test_stops_and_keeps_complete_layers(self, tmp_path, monkeypatch):
+        layers = {name: b"12345678" for name in ("a", "b", "c")}
+        provider, requested = _mdide_wfs(monkeypatch, layers, max_bytes=12)
+
+        downloaded = provider._download_wfs_features(
+            WFS_RESOURCES, str(tmp_path), show_progress=False
+        )
+
+        assert downloaded == 1
+        assert [p.name for p in tmp_path.iterdir()] == ["wfs_a.gml"]
+        # c is not requested once the limit is passed, and b is not written
+        assert requested == ["a", "b"]
+
+    def test_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        layers = {name: b"12345678" for name in ("a", "b")}
+        provider, _ = _mdide_wfs(monkeypatch, layers, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_wfs_features(
+                WFS_RESOURCES, str(tmp_path), show_progress=False
+            )
+
+    def test_downloads_everything_within_the_limit(self, tmp_path, monkeypatch):
+        layers = {name: b"12345678" for name in ("a", "b")}
+        provider, _ = _mdide_wfs(monkeypatch, layers, max_bytes=16)
+
+        downloaded = provider._download_wfs_features(
+            WFS_RESOURCES, str(tmp_path), show_progress=False
+        )
+
+        assert downloaded == 2
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["wfs_a.gml", "wfs_b.gml"]
