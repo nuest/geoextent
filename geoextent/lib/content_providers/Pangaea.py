@@ -5,6 +5,7 @@ from datetime import datetime
 from requests import HTTPError
 from .providers import DoiProvider
 from .. import helpfunctions as hf
+from ..exceptions import DownloadLimitReached
 import requests
 
 
@@ -466,6 +467,8 @@ class Pangaea(DoiProvider):
                 f"Pangaea {'data' if download_data else 'metadata'} extracted for dataset {self.dataset_id}"
             )
 
+        except DownloadLimitReached:
+            raise
         except Exception as e:
             self.log.error(f"Error processing Pangaea dataset: {e}")
             raise
@@ -601,6 +604,17 @@ class Pangaea(DoiProvider):
                         pbar.set_postfix_str(f"Saving CSV ({data_size} records)")
                         dataset.data.to_csv(csv_file, index=False)
                         self.log.debug(f"Saved dataset data to {csv_file}")
+                        try:
+                            # pangaeapy has fetched the table already, so this
+                            # can only discard it: the size of the CSV is
+                            # counted, not the bytes received
+                            self._count_downloaded(os.path.getsize(csv_file))
+                        except DownloadLimitReached as e:
+                            os.remove(csv_file)
+                            self._download_limit_reached(e)
+                            pbar.set_postfix_str("Falling back to metadata extraction")
+                            self._download_metadata_only(target_folder)
+                            return
                         pbar.update(1)
 
                         self.log.info(
@@ -625,7 +639,7 @@ class Pangaea(DoiProvider):
                             self._download_metadata_only(target_folder)
                         pbar.update(1)
 
-        except PangaeaUnavailableError:
+        except (PangaeaUnavailableError, DownloadLimitReached):
             raise
         except Exception as e:
             self.log.error(f"Error downloading Pangaea data files: {e}")
@@ -640,7 +654,7 @@ class Pangaea(DoiProvider):
                     max_download_method_seed,
                 ):
                     return
-            except PangaeaUnavailableError:
+            except (PangaeaUnavailableError, DownloadLimitReached):
                 raise
             except Exception as fallback_error:
                 self.log.warning(
@@ -727,8 +741,6 @@ class Pangaea(DoiProvider):
 
             # Apply size filtering if specified
             if max_size_bytes is not None:
-                from .. import helpfunctions as hf
-
                 selected_files, total_size, skipped_files = hf.filter_files_by_size(
                     files_info,
                     max_size_bytes,
@@ -769,38 +781,15 @@ class Pangaea(DoiProvider):
                             self.log.debug(f"Progress bar update error: {pbar_error}")
 
                     self.log.debug(f"Downloading from URL: {url}")
+                    self._check_download_budget()
                     response = self._get(url, stream=True, timeout=300)
                     response.raise_for_status()
 
                     filepath = os.path.join(target_folder, filename)
 
-                    # Download the file with size monitoring
-                    downloaded_size = 0
-                    size_exceeded = False
-
-                    with open(filepath, "wb") as f:
-                        for chunk in response.iter_content(chunk_size=8192):
-                            if chunk:
-                                # If we have a size limit and this file size is unknown, monitor download size
-                                if (
-                                    max_size_bytes is not None
-                                    and file_info.get("size") is None
-                                ):
-                                    downloaded_size += len(chunk)
-                                    if downloaded_size > max_size_bytes:
-                                        self.log.warning(
-                                            f"File {filename} exceeds size limit during download ({downloaded_size} > {max_size_bytes} bytes). Stopping download."
-                                        )
-                                        size_exceeded = True
-                                        break
-
-                                f.write(chunk)
-
-                    # If size was exceeded, remove the partial file and skip this file
-                    if size_exceeded:
-                        if os.path.exists(filepath):
-                            os.remove(filepath)
-                        continue
+                    # The bytes count against the download limit; once it is
+                    # passed the partial file is removed
+                    self._write_stream(response, filepath)
 
                     file_size = os.path.getsize(filepath)
                     self.log.info(f"Downloaded {filename} ({file_size} bytes)")
@@ -841,6 +830,11 @@ class Pangaea(DoiProvider):
 
                     success = True
 
+                except DownloadLimitReached as e:
+                    # Raised again with the soft limit, otherwise the files
+                    # downloaded completely are kept
+                    self._download_limit_reached(e)
+                    break
                 except requests.RequestException as e:
                     self.log.warning(f"Failed to download from {url}: {e}")
                     continue
@@ -850,7 +844,7 @@ class Pangaea(DoiProvider):
 
             return success
 
-        except PangaeaUnavailableError:
+        except (PangaeaUnavailableError, DownloadLimitReached):
             raise
         except Exception as e:
             self.log.error(f"File download fallback failed: {e}")

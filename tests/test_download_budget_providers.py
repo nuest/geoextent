@@ -346,3 +346,130 @@ class TestGfzBudget:
                 str(tmp_path),
                 show_progress=False,
             )
+
+
+# ---------------------------------------------------------------------------
+# PANGAEA
+# ---------------------------------------------------------------------------
+
+
+def _pangaea(monkeypatch, files, max_bytes, soft=False):
+    """A PANGAEA provider whose distribution files (name -> chunks) stream from memory."""
+    from geoextent.lib.content_providers.Pangaea import Pangaea
+
+    provider = with_budget(Pangaea(), max_bytes, soft)
+    provider.dataset_id = "123456"
+    urls = [f"https://download.pangaea.de/{name}" for name in files]
+    monkeypatch.setattr(provider, "_get_web_metadata", lambda: {"download_urls": urls})
+    # no Content-Length: the size of each file is unknown
+    monkeypatch.setattr(provider, "_head", lambda url, **kwargs: FakeResponse([]))
+    requested = []
+
+    def fake_get(url, **kwargs):
+        requested.append(url)
+        return FakeResponse(files[url.rsplit("/", 1)[-1]])
+
+    monkeypatch.setattr(provider, "_get", fake_get)
+    return provider, requested
+
+
+class TestPangaeaBudget:
+    def test_stops_and_keeps_complete_files(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        provider, requested = _pangaea(monkeypatch, files, max_bytes=12)
+
+        success = provider._download_files_fallback(
+            str(tmp_path), max_size_bytes=10_000_000
+        )
+
+        assert success
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+        # c.csv is not requested once the limit is passed
+        assert not any(u.endswith("c.csv") for u in requested)
+
+    def test_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _pangaea(monkeypatch, files, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_files_fallback(str(tmp_path), max_size_bytes=10_000_000)
+
+    def test_downloads_everything_within_the_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _pangaea(monkeypatch, files, max_bytes=16)
+
+        provider._download_files_fallback(str(tmp_path), max_size_bytes=10_000_000)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv", "b.csv"]
+
+    def test_limit_reached_in_first_file_reports_no_download(
+        self, tmp_path, monkeypatch
+    ):
+        provider, _ = _pangaea(monkeypatch, {"a.csv": EIGHT_BYTES * 3}, max_bytes=10)
+
+        success = provider._download_files_fallback(
+            str(tmp_path), max_size_bytes=10_000_000
+        )
+
+        assert not success  # the caller falls back to the metadata
+        assert list(tmp_path.iterdir()) == []
+
+    def test_limit_passes_through_the_data_file_download(self, tmp_path, monkeypatch):
+        """The broad handlers in _download_data_files must not swallow the limit."""
+        import pangaeapy.pandataset
+
+        class NoTable:
+            data = None
+
+            def __init__(self, dataset_id):
+                pass
+
+        monkeypatch.setattr(pangaeapy.pandataset, "PanDataSet", NoTable)
+        provider, _ = _pangaea(
+            monkeypatch, {"a.csv": EIGHT_BYTES * 3}, max_bytes=10, soft=True
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_data_files(str(tmp_path), max_size_bytes=10_000_000)
+
+    def test_table_over_the_limit_is_discarded_without_soft_limit(
+        self, tmp_path, monkeypatch
+    ):
+        import pandas
+        import pangaeapy.pandataset
+
+        class Table:
+            data = pandas.DataFrame({"lat": range(50), "lon": range(50)})
+
+            def __init__(self, dataset_id):
+                pass
+
+        monkeypatch.setattr(pangaeapy.pandataset, "PanDataSet", Table)
+        provider, _ = _pangaea(monkeypatch, {}, max_bytes=20)
+        metadata_only = []
+        monkeypatch.setattr(
+            provider,
+            "_download_metadata_only",
+            lambda folder, **kwargs: metadata_only.append(folder),
+        )
+
+        provider._download_data_files(str(tmp_path), max_size_bytes=10_000_000)
+
+        assert list(tmp_path.iterdir()) == []
+        assert metadata_only == [str(tmp_path)]
+
+    def test_table_over_the_limit_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        import pandas
+        import pangaeapy.pandataset
+
+        class Table:
+            data = pandas.DataFrame({"lat": range(50), "lon": range(50)})
+
+            def __init__(self, dataset_id):
+                pass
+
+        monkeypatch.setattr(pangaeapy.pandataset, "PanDataSet", Table)
+        provider, _ = _pangaea(monkeypatch, {}, max_bytes=20, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider._download_data_files(str(tmp_path), max_size_bytes=10_000_000)
