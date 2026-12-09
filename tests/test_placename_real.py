@@ -27,11 +27,11 @@ class TestPlacenameLocalFiles:
             "description": "GeoJSON file covering Münster, Germany area",
             "file_format": "geojson",
             "expected_placenames": {
-                "nominatim": "Münster, Nordrhein-Westfalen, Deutschland",
+                "nominatim": "Münster-Mitte, Münster, Nordrhein-Westfalen, Deutschland",
                 "photon": "Münster, Nordrhein-Westfalen, Deutschland",
             },
             "expected_placenames_escaped": {
-                "nominatim": "M\\xfcnster, Nordrhein-Westfalen, Deutschland",
+                "nominatim": "M\\xfcnster-Mitte, M\\xfcnster, Nordrhein-Westfalen, Deutschland",
                 "photon": "M\\xfcnster, Nordrhein-Westfalen, Deutschland",
             },
             "timeout": 30,
