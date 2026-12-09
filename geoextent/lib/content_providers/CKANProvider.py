@@ -74,31 +74,8 @@ class CKANProvider(DoiProvider):
         if not self.dataset_id:
             raise ValueError("No dataset ID available for metadata extraction")
 
-        # CKAN API standard endpoint
-        api_url = f"{self.host['api']}action/package_show"
-
         try:
-            response = self._request(
-                api_url,
-                params={"id": self.dataset_id},
-                throttle=self.throttle,
-            )
-            response.raise_for_status()
-
-            api_response = response.json()
-
-            # CKAN API returns data in a standard wrapper
-            if not api_response.get("success"):
-                error_msg = api_response.get("error", {}).get(
-                    "message", "Unknown error"
-                )
-                raise HTTPError(f"CKAN API error: {error_msg}")
-
-            self.metadata = api_response.get("result")
-
-            if not self.metadata:
-                raise ValueError(f"No metadata returned for dataset {self.dataset_id}")
-
+            self.metadata = self._package_show()
             self.log.debug(
                 f"Retrieved metadata for {self.name} dataset {self.dataset_id}"
             )
@@ -111,6 +88,32 @@ class CKANProvider(DoiProvider):
             )
             self.log.warning(error_msg)
             raise HTTPError(error_msg)
+
+    def _package_show(self):
+        """Call the CKAN ``package_show`` action for ``self.dataset_id``.
+
+        Returns:
+            dict: The ``result`` of the API response
+
+        Raises:
+            Exception: If the request fails or the API reports no success
+        """
+        response = self._request(
+            f"{self.host['api']}action/package_show",
+            params={"id": self.dataset_id},
+            throttle=self.throttle,
+        )
+        api_response = response.json()
+
+        # CKAN API returns data in a standard wrapper
+        if not api_response.get("success"):
+            error_msg = api_response.get("error", {}).get("message", "Unknown error")
+            raise HTTPError(f"CKAN API error: {error_msg}")
+
+        result = api_response.get("result")
+        if not result:
+            raise ValueError(f"No metadata returned for dataset {self.dataset_id}")
+        return result
 
     def _get_file_information(self):
         """

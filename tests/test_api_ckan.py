@@ -195,6 +195,102 @@ class TestGenericCKANProvider:
         assert "/data/en/" in provider.host["api"] or "/data/" in provider.host["api"]
 
     # ------------------------------------------------------------------ #
+    # API root discovery (mocked HTTP)
+    # ------------------------------------------------------------------ #
+
+    @staticmethod
+    def _fake_ckan_site(monkeypatch, provider, api_root):
+        """Serve a CKAN API only under ``api_root``; other paths return 404.
+
+        Returns the list of requested URLs.
+        """
+        import json
+        import requests
+
+        requested = []
+
+        def fake_get(url, max_wait=None, **kwargs):
+            requested.append(url)
+            response = requests.Response()
+            response.url = url
+            if url == f"{api_root}/api/3/action/status_show":
+                response.status_code = 200
+                body = {"success": True, "result": {"site_title": "Fake"}}
+            elif url == f"{api_root}/api/3/action/package_show":
+                if kwargs.get("params", {}).get("id") == "known-dataset":
+                    response.status_code = 200
+                    body = {"success": True, "result": {"name": "known-dataset"}}
+                else:
+                    response.status_code = 404
+                    body = {"success": False, "error": {"message": "Not found"}}
+            else:
+                response.status_code = 404
+                response._content = b"<html>Page not found</html>"
+                return response
+            response._content = json.dumps(body).encode()
+            return response
+
+        monkeypatch.setattr(provider, "_get", fake_get)
+        return requested
+
+    def test_ckan_known_host_api_moved_to_subpath(self, monkeypatch):
+        """A known host whose CKAN moved under /data/ is found from an old URL."""
+        from geoextent.lib.content_providers.CKAN import CKAN
+
+        provider = CKAN()
+        requested = self._fake_ckan_site(
+            monkeypatch, provider, "https://data.gov.au/data"
+        )
+        assert provider.validate_provider("https://data.gov.au/dataset/known-dataset")
+        assert requested == [], "Known hosts must validate without requests"
+
+        assert provider._get_metadata() == {"name": "known-dataset"}
+        assert provider.host["api"] == "https://data.gov.au/data/api/3/"
+        assert provider.host["hostname"] == ["https://data.gov.au/data/dataset/"]
+
+    def test_ckan_unknown_host_api_at_subpath(self, monkeypatch):
+        """An unknown host is verified when its API is under a common root path."""
+        from geoextent.lib.content_providers.CKAN import CKAN
+
+        provider = CKAN()
+        self._fake_ckan_site(monkeypatch, provider, "https://ckan.example.org/data")
+        assert provider.validate_provider(
+            "https://ckan.example.org/dataset/known-dataset"
+        )
+        assert provider.host["api"] == "https://ckan.example.org/data/api/3/"
+
+    def test_ckan_api_at_url_path_needs_no_probe(self, monkeypatch):
+        """When the API answers at the URL's path, nothing else is requested."""
+        from geoextent.lib.content_providers.CKAN import CKAN
+
+        provider = CKAN()
+        requested = self._fake_ckan_site(
+            monkeypatch, provider, "https://data.gov.au/data"
+        )
+        assert provider.validate_provider(
+            "https://data.gov.au/data/dataset/known-dataset"
+        )
+        assert provider._get_metadata() == {"name": "known-dataset"}
+        assert requested == ["https://data.gov.au/data/api/3/action/package_show"]
+
+    def test_ckan_unknown_dataset_is_not_retried_elsewhere(self, monkeypatch):
+        """If the API answers at the URL's path, a missing dataset stays an error."""
+        from requests import HTTPError
+        from geoextent.lib.content_providers.CKAN import CKAN
+
+        provider = CKAN()
+        requested = self._fake_ckan_site(
+            monkeypatch, provider, "https://data.gov.au/data"
+        )
+        assert provider.validate_provider(
+            "https://data.gov.au/data/dataset/missing-dataset"
+        )
+        with pytest.raises(HTTPError, match="missing-dataset"):
+            provider._get_metadata()
+        assert provider.host["api"] == "https://data.gov.au/data/api/3/"
+        assert "https://data.gov.au/api/3/action/status_show" not in requested
+
+    # ------------------------------------------------------------------ #
     # Network tests (marked network)
     # ------------------------------------------------------------------ #
 
