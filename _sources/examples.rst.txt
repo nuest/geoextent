@@ -206,7 +206,7 @@ Extract extent from any CKAN open data portal. The generic CKAN provider works w
    python -m geoextent -b https://data.gov.ie/dataset/libraries-dlr
 
    # Australia — downloads GeoJSON of Gisborne neighbourhood precincts
-   python -m geoextent -b https://data.gov.au/dataset/gisborne-neighbourhood-character-precincts
+   python -m geoextent -b https://data.gov.au/data/dataset/gisborne-neighbourhood-character-precincts
 
 **Recommended: metadata-first strategy** for CKAN datasets, which tries catalogue metadata first and falls back to data download if needed:
 

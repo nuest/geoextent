@@ -1377,7 +1377,7 @@ Unknown CKAN hosts are automatically detected by probing the ``/api/3/action/sta
    python -m geoextent -b https://data.gov.ie/dataset/libraries-dlr
 
    # Australia Gisborne — download GeoJSON and extract bbox from file contents
-   python -m geoextent -b https://data.gov.au/dataset/gisborne-neighbourhood-character-precincts
+   python -m geoextent -b https://data.gov.au/data/dataset/gisborne-neighbourhood-character-precincts
 
 **Python API Examples:**
 
