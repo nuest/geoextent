@@ -353,11 +353,9 @@ class OSF(DoiProvider):
                 max_workers=4,
                 progress_callback=progress_callback,
             )
-            downloaded_files = [
-                path
-                for path in (os.path.join(target_folder, f["name"]) for f in file_list)
-                if os.path.exists(path)
-            ]
+            # the batch download flattens files in sub folders, so ask it
+            # where the files went
+            downloaded_files = [r["task"][1] for r in results if r["success"]]
         else:
             # Fallback to sequential download
             from tqdm import tqdm

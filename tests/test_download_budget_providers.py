@@ -810,3 +810,20 @@ class TestFollowedProviderBudget:
         )
 
         assert result is None
+
+
+def test_osf_reports_files_from_sub_folders_as_downloaded(tmp_path):
+    """The batch download flattens ``sub/a.csv``; the report must find the file."""
+    from geoextent.lib.content_providers.OSF import OSF
+
+    provider = OSF()
+    provider.project_id = "abcde"
+    provider._get_with_rate_limit = lambda url, **kw: FakeResponse([b"1234"])
+    file_info = [{"name": "sub/a.csv", "url": "https://files.osf.io/1", "size": 4}]
+
+    downloaded = provider._get_files_via_api(
+        str(tmp_path), show_progress=False, file_list=file_info
+    )
+
+    assert [os.path.basename(p) for p in downloaded] == ["sub_a.csv"]
+    assert all(os.path.exists(p) for p in downloaded)
