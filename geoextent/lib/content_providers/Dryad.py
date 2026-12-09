@@ -2,6 +2,7 @@ from pathlib import Path
 from requests import HTTPError
 import urllib.parse
 from .providers import DoiProvider
+from ..exceptions import DownloadLimitReached
 from .. import helpfunctions as hf
 from ..extent import *
 
@@ -195,6 +196,7 @@ class Dryad(DoiProvider):
                 ) as pbar:
                     pbar.set_postfix_str("Downloading dataset.zip (bulk)")
 
+                    self._check_download_budget()
                     resp = self._request(
                         download_url,
                         throttle=self.throttle,
@@ -203,15 +205,15 @@ class Dryad(DoiProvider):
                     filename = "dataset.zip"
                     filepath = os.path.join(folder, filename)
 
-                    with open(filepath, "wb") as dst:
-                        for chunk in resp.iter_content(chunk_size=8192):
-                            if chunk:
-                                dst.write(chunk)
-                                pbar.update(len(chunk))
+                    self._write_stream(resp, filepath, on_chunk=pbar.update)
 
                 self.log.info(f"Downloaded Dryad dataset {self.record_id} as ZIP file")
                 return
 
+            except DownloadLimitReached as e:
+                # Raised again with the soft limit, otherwise nothing to extract
+                self._download_limit_reached(e)
+                return
             except HTTPError as e:
                 if (
                     e.response.content
@@ -333,6 +335,7 @@ class Dryad(DoiProvider):
                 unit="B",
                 unit_scale=True,
             ) as pbar:
+                downloaded_count = 0
                 for i, file_data in enumerate(file_info, 1):
                     file_link = file_data["url"]
                     file_path = file_data["path"]
@@ -341,26 +344,30 @@ class Dryad(DoiProvider):
 
                     pbar.set_postfix_str(f"File {i}/{len(file_info)}: {file_name}")
 
-                    resp = self._request(
-                        file_link,
-                        throttle=self.throttle,
-                        stream=True,
-                    )
-                    filepath = Path(folder).joinpath(file_path)
-                    filepath.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        self._check_download_budget()
+                        resp = self._request(
+                            file_link,
+                            throttle=self.throttle,
+                            stream=True,
+                        )
+                        filepath = Path(folder).joinpath(file_path)
+                        filepath.parent.mkdir(parents=True, exist_ok=True)
 
-                    with open(filepath, "wb") as dst:
-                        for chunk in resp.iter_content(chunk_size=8192):
-                            if chunk:
-                                dst.write(chunk)
-                                pbar.update(len(chunk))
+                        self._write_stream(resp, filepath, on_chunk=pbar.update)
+                    except DownloadLimitReached as e:
+                        # Raised again with the soft limit, otherwise the
+                        # files downloaded completely are extracted
+                        self._download_limit_reached(e)
+                        break
 
+                    downloaded_count += 1
                     self.log.debug(
                         f"Downloaded Dryad file {i}/{len(file_info)}: {file_path}"
                     )
 
             self.log.info(
-                f"Downloaded {len(file_info)} files from Dryad dataset {self.record_id} ({total_size} bytes total)"
+                f"Downloaded {downloaded_count} of {len(file_info)} files from Dryad dataset {self.record_id} ({total_size} bytes selected)"
             )
 
         except ValueError as e:

@@ -360,6 +360,43 @@ class DoiProvider(ContentProvider):
                 f"{exc.max_size:,}",
             )
 
+    def _write_stream(self, response, filepath, chunk_size=8192, on_chunk=None):
+        """Write a streamed response to ``filepath``, counting the bytes.
+
+        For providers that make the request themselves (``self._request`` with
+        a throttle, custom headers, ...) but should still respect the
+        extraction's download limit. Call ``_check_download_budget()`` before
+        making the request. Once the limit is passed, or if anything else
+        fails, the partial file is removed and the exception raised.
+
+        Args:
+            response: streamed ``requests`` response
+            filepath: local file path to save to
+            chunk_size: size of the chunks to read
+            on_chunk: optional function called with the size of each chunk
+                (e.g. a progress bar update)
+
+        Returns:
+            int: number of bytes written
+        """
+        written = 0
+        try:
+            with open(filepath, "wb") as f:
+                for chunk in response.iter_content(chunk_size=chunk_size):
+                    if chunk:  # Filter out keep-alive chunks
+                        f.write(chunk)
+                        written += len(chunk)
+                        self._count_downloaded(len(chunk))
+                        if on_chunk is not None:
+                            on_chunk(len(chunk))
+        except BaseException:
+            if os.path.exists(filepath):
+                os.remove(filepath)
+            raise
+        finally:
+            response.close()
+        return written
+
     def _download_file_optimized(
         self, url, filepath, chunk_size=None, show_progress=False
     ):

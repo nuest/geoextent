@@ -1,0 +1,154 @@
+"""Core tests (mocked HTTP) for the running download limit in providers that
+make their own requests instead of using ``_download_file_optimized``.
+
+Each provider is tested twice: without the soft limit the download stops and
+the files downloaded completely are kept; with the soft limit
+``DownloadLimitReached`` is raised for the CLI to ask the user.
+"""
+
+import pytest
+
+from geoextent.lib.content_providers.providers import DownloadBudget
+from geoextent.lib.exceptions import DownloadLimitReached
+
+EIGHT_BYTES = [b"1234", b"5678"]
+
+
+class FakeResponse:
+    """A streamed response without Content-Length."""
+
+    def __init__(self, chunks, headers=None):
+        self.chunks = chunks
+        self.headers = headers or {}
+        self.closed = False
+
+    def iter_content(self, chunk_size=None):
+        yield from self.chunks
+
+    def raise_for_status(self):
+        pass
+
+    def close(self):
+        self.closed = True
+
+
+def with_budget(provider, max_bytes, soft=False):
+    provider._download_size_soft_limit = soft
+    provider._download_budget = DownloadBudget(max_bytes, provider.name)
+    return provider
+
+
+class TestWriteStream:
+    def test_counts_chunks_and_removes_partial_file(self, tmp_path):
+        from geoextent.lib.content_providers.providers import DoiProvider
+
+        provider = DoiProvider()
+        provider.name = "Test"
+        with_budget(provider, 10)
+        response = FakeResponse(EIGHT_BYTES * 2)
+        target = tmp_path / "big.bin"
+
+        with pytest.raises(DownloadLimitReached):
+            provider._write_stream(response, str(target))
+
+        assert not target.exists()
+        assert response.closed
+
+    def test_writes_everything_within_the_limit(self, tmp_path):
+        from geoextent.lib.content_providers.providers import DoiProvider
+
+        provider = DoiProvider()
+        provider.name = "Test"
+        provider._download_budget = DownloadBudget(100, "Test")
+        seen = []
+        target = tmp_path / "small.bin"
+
+        written = provider._write_stream(
+            FakeResponse(EIGHT_BYTES), str(target), on_chunk=seen.append
+        )
+
+        assert written == 8
+        assert seen == [4, 4]
+        assert target.read_bytes() == b"12345678"
+
+
+# ---------------------------------------------------------------------------
+# Dryad
+# ---------------------------------------------------------------------------
+
+
+def _dryad(monkeypatch, files, max_bytes, soft=False):
+    """A Dryad provider whose files (name -> chunks) stream from memory."""
+    from geoextent.lib.content_providers.Dryad import Dryad
+
+    provider = with_budget(Dryad(), max_bytes, soft)
+    provider.record_id = "doi:10.5061/dryad.test"
+    provider.record_id_html = "doi%3A10.5061%2Fdryad.test"
+    metadata = {
+        "_embedded": {
+            "stash:files": [
+                {
+                    "path": name,
+                    "_links": {"stash:download": {"href": f"/files/{name}"}},
+                }
+                for name in files
+            ]
+        }
+    }
+    monkeypatch.setattr(provider, "_get_metadata", lambda: metadata)
+    requested = []
+
+    def fake_request(url, **kwargs):
+        requested.append(url)
+        return FakeResponse(files[url.rsplit("/", 1)[-1]])
+
+    monkeypatch.setattr(provider, "_request", fake_request)
+    return provider, requested
+
+
+class TestDryadBudget:
+    def test_stops_and_keeps_complete_files(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv", "c.csv")}
+        provider, requested = _dryad(monkeypatch, files, max_bytes=12)
+
+        provider.download(str(tmp_path), show_progress=False, max_size_bytes=10_000_000)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv"]
+        # c.csv is not requested once the limit is passed
+        assert [u.rsplit("/", 1)[-1] for u in requested] == ["a.csv", "b.csv"]
+
+    def test_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _dryad(monkeypatch, files, max_bytes=12, soft=True)
+
+        with pytest.raises(DownloadLimitReached):
+            provider.download(
+                str(tmp_path), show_progress=False, max_size_bytes=10_000_000
+            )
+
+    def test_downloads_everything_within_the_limit(self, tmp_path, monkeypatch):
+        files = {n: EIGHT_BYTES for n in ("a.csv", "b.csv")}
+        provider, _ = _dryad(monkeypatch, files, max_bytes=16)
+
+        provider.download(str(tmp_path), show_progress=False, max_size_bytes=10_000_000)
+
+        assert sorted(p.name for p in tmp_path.iterdir()) == ["a.csv", "b.csv"]
+
+    def test_bulk_zip_stops_without_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _dryad(monkeypatch, {}, max_bytes=10)
+        monkeypatch.setattr(
+            provider, "_request", lambda url, **kw: FakeResponse(EIGHT_BYTES * 3)
+        )
+
+        provider.download(str(tmp_path), show_progress=False)
+
+        assert list(tmp_path.iterdir()) == []
+
+    def test_bulk_zip_raises_with_soft_limit(self, tmp_path, monkeypatch):
+        provider, _ = _dryad(monkeypatch, {}, max_bytes=10, soft=True)
+        monkeypatch.setattr(
+            provider, "_request", lambda url, **kw: FakeResponse(EIGHT_BYTES * 3)
+        )
+
+        with pytest.raises(DownloadLimitReached):
+            provider.download(str(tmp_path), show_progress=False)
