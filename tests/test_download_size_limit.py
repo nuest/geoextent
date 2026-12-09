@@ -338,7 +338,7 @@ def test_mendeley_data_soft_limit():
 @pytest.mark.network
 def test_inveniordm_soft_limit():
     try:
-        _assert_size_exceeded("10.22002/D26.C95A0D")
+        _assert_size_exceeded("10.22002/D1.1705")
     except NETWORK_SKIP_EXCEPTIONS:
         pytest.skip("Network unavailable")
 
