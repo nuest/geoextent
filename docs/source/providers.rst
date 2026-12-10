@@ -707,6 +707,7 @@ Mendeley Data
 
 - Uses unauthenticated public API (no OAuth tokens required)
 - No geospatial metadata available; requires downloading data files for extent extraction
+- Since December 2026, Mendeley Data serves its files behind a Cloudflare challenge; geoextent gets each file's storage location with browser TLS impersonation (``curl_cffi``, as for GeoScienceWorld) and downloads the file from there. If the challenge is served anyway, the download fails with a "Cloudflare blocked request" error (:issue:`142`)
 - Full support for download size limiting and geospatial file filtering
 - Parallel downloads supported
 

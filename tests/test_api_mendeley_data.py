@@ -3,6 +3,150 @@ import geoextent.lib.extent as geoextent
 from geoextent.lib.content_providers.MendeleyData import MendeleyData
 
 
+class _FakeResponse:
+    def __init__(self, status_code, headers=None, body=b""):
+        self.status_code = status_code
+        self.headers = headers or {}
+        self._body = body
+
+    @property
+    def ok(self):
+        return self.status_code < 400
+
+    def close(self):
+        pass
+
+    def raise_for_status(self):
+        from requests import HTTPError
+
+        if not self.ok:
+            raise HTTPError(f"{self.status_code} Client Error")
+
+    def iter_content(self, chunk_size=None):
+        yield self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+CHALLENGE = _FakeResponse(
+    403, {"cf-mitigated": "challenge"}, b"<html>Just a moment...</html>"
+)
+
+
+class TestMendeleyDataCloudflare:
+    """File downloads behind a Cloudflare challenge (nuest/geoextent#142)."""
+
+    def test_challenge_raises_and_leaves_no_file(self, tmp_path):
+        from geoextent.lib.exceptions import CloudflareBlockedError
+
+        provider = MendeleyData()
+        provider._get = lambda url, **kw: CHALLENGE
+        target = tmp_path / "data.zip"
+        with pytest.raises(CloudflareBlockedError, match="Mendeley Data"):
+            provider._download_file_optimized("https://example.org/f", str(target))
+        assert not target.exists()
+
+    def test_plain_403_is_not_a_challenge(self):
+        provider = MendeleyData()
+        # Does not raise
+        provider._raise_for_cloudflare_challenge(
+            _FakeResponse(403), "https://example.org/f"
+        )
+
+    def test_download_reports_the_block(self, tmp_path, monkeypatch):
+        from geoextent.lib.exceptions import CloudflareBlockedError
+        from geoextent.lib.content_providers import MendeleyData as module
+
+        # Challenged even with browser impersonation
+        monkeypatch.setattr(module.cffi_requests, "get", lambda url, **kw: CHALLENGE)
+        provider = MendeleyData()
+        provider.record_id = "ybx6zp2rfp"
+        provider._get_metadata = lambda: {
+            "files": [
+                {
+                    "filename": "data.zip",
+                    "content_details": {
+                        "download_url": "https://data.mendeley.com/public-files/x",
+                        "size": 10,
+                    },
+                }
+            ]
+        }
+        provider._get = lambda url, **kw: CHALLENGE
+        with pytest.raises(CloudflareBlockedError, match="Cloudflare"):
+            provider.download(
+                str(tmp_path), show_progress=False, max_download_workers=1
+            )
+
+
+class TestMendeleyDataRedirectResolution:
+    """File URLs redirect to storage; resolve them with browser TLS
+    impersonation (curl_cffi), then download as usual (nuest/geoextent#142)."""
+
+    FILE_URL = (
+        "https://data.mendeley.com/public-files/datasets/x/files/y/file_downloaded"
+    )
+    S3_URL = "https://prod-dcd-datasets-public-files-eu-west-1.s3.eu-west-1.amazonaws.com/a/b"
+
+    def _patch_cffi(self, monkeypatch, response):
+        from geoextent.lib.content_providers import MendeleyData as module
+
+        calls = []
+
+        def fake_get(url, **kwargs):
+            calls.append((url, kwargs))
+            return response
+
+        monkeypatch.setattr(module.cffi_requests, "get", fake_get)
+        return calls
+
+    def test_redirect_is_resolved_without_following(self, monkeypatch):
+        calls = self._patch_cffi(
+            monkeypatch, _FakeResponse(302, {"location": self.S3_URL})
+        )
+        assert MendeleyData()._resolve_download_url(self.FILE_URL) == self.S3_URL
+        assert calls[0][1]["allow_redirects"] is False
+        assert calls[0][1]["impersonate"]
+
+    def test_challenge_despite_impersonation_raises(self, monkeypatch):
+        from geoextent.lib.exceptions import CloudflareBlockedError
+
+        self._patch_cffi(monkeypatch, CHALLENGE)
+        with pytest.raises(CloudflareBlockedError, match="Mendeley Data"):
+            MendeleyData()._resolve_download_url(self.FILE_URL)
+
+    def test_no_redirect_keeps_url(self, monkeypatch):
+        self._patch_cffi(monkeypatch, _FakeResponse(200))
+        assert MendeleyData()._resolve_download_url(self.FILE_URL) == self.FILE_URL
+
+    def test_download_fetches_resolved_url(self, monkeypatch, tmp_path):
+        self._patch_cffi(monkeypatch, _FakeResponse(302, {"location": self.S3_URL}))
+        provider = MendeleyData()
+        provider.record_id = "x"
+        provider._get_metadata = lambda: {
+            "files": [
+                {
+                    "filename": "data.csv",
+                    "content_details": {"download_url": self.FILE_URL, "size": 4},
+                }
+            ]
+        }
+        fetched = []
+
+        def fake_get(url, **kwargs):
+            fetched.append(url)
+            return _FakeResponse(200, {"content-length": "4"}, b"a,b\n")
+
+        provider._get = fake_get
+        provider.download(str(tmp_path), show_progress=False, max_download_workers=1)
+        assert fetched == [self.S3_URL]
+        assert (tmp_path / "data.csv").read_bytes() == b"a,b\n"
+
+
 class TestMendeleyDataValidation:
     """Fast validation tests for Mendeley Data provider (no network calls)."""
 
@@ -129,6 +273,17 @@ class TestMendeleyDataValidation:
         assert provider.version is not None
 
 
+def _from_remote(*args, **kwargs):
+    """from_remote, skipping explicitly while Mendeley Data's files sit behind
+    a Cloudflare challenge (nuest/geoextent#142)."""
+    from geoextent.lib.exceptions import CloudflareBlockedError
+
+    try:
+        return geoextent.from_remote(*args, **kwargs)
+    except CloudflareBlockedError as e:
+        pytest.skip(f"Mendeley Data file download blocked by Cloudflare: {e}")
+
+
 @pytest.mark.network
 class TestMendeleyDataExtraction:
     """Network-dependent tests for Mendeley Data provider."""
@@ -139,7 +294,7 @@ class TestMendeleyDataExtraction:
         Mendeley Data does not expose geospatial metadata, so this returns
         a minimal result without bbox.
         """
-        result = geoextent.from_remote(
+        result = _from_remote(
             "10.17632/ybx6zp2rfp.1",
             bbox=True,
             tbox=True,
@@ -165,7 +320,7 @@ class TestMendeleyDataExtraction:
 
         results = []
         for identifier in variants:
-            result = geoextent.from_remote(
+            result = _from_remote(
                 identifier,
                 bbox=True,
                 download_data=True,
@@ -185,7 +340,7 @@ class TestMendeleyDataExtraction:
 
     def test_mendeley_data_geotiff_extraction(self):
         """Test full extraction of a GeoTIFF dataset (tropical cloud forests)."""
-        result = geoextent.from_remote(
+        result = _from_remote(
             "10.17632/ybx6zp2rfp.1",
             bbox=True,
             tbox=True,
@@ -207,7 +362,7 @@ class TestMendeleyDataExtraction:
 
     def test_mendeley_data_geopackage_extraction(self):
         """Test extraction of a GeoPackage dataset (Emilia-Romagna floods)."""
-        result = geoextent.from_remote(
+        result = _from_remote(
             "10.17632/yzddsc67gy.1",
             bbox=True,
             download_data=True,
@@ -231,7 +386,7 @@ class TestMendeleyDataExtraction:
         Dataset contains 3 ZIP files with Shapefile, GML, GeoJSON, and KML data
         covering the historical Galicia region (modern southern Poland / western Ukraine).
         """
-        result = geoextent.from_remote(
+        result = _from_remote(
             "10.17632/8h9295v4t3.2",
             bbox=True,
             download_data=True,
@@ -264,7 +419,7 @@ class TestMendeleyDataExtraction:
         from the mills geospatial data.
         """
         # Small limit: only non-geospatial control points fit
-        result_small = geoextent.from_remote(
+        result_small = _from_remote(
             "10.17632/8h9295v4t3.2",
             bbox=True,
             download_data=True,
@@ -278,7 +433,7 @@ class TestMendeleyDataExtraction:
         )
 
         # Larger limit: mills dataset (1.8MB) + control points (256KB) fit
-        result_large = geoextent.from_remote(
+        result_large = _from_remote(
             "10.17632/8h9295v4t3.2",
             bbox=True,
             download_data=True,

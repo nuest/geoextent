@@ -1,7 +1,9 @@
+from curl_cffi import requests as cffi_requests
 from requests import HTTPError
 from .providers import DoiProvider
 from ..extent import *
 from .. import helpfunctions as hf
+from ..exceptions import CloudflareBlockedError
 
 
 class MendeleyData(DoiProvider):
@@ -75,6 +77,28 @@ class MendeleyData(DoiProvider):
             return True
 
         return False
+
+    def _resolve_download_url(self, url):
+        """Return the storage URL a Mendeley Data file URL redirects to.
+
+        Since December 2026, ``data.mendeley.com/public-files/...`` answers
+        plain HTTP clients with a Cloudflare challenge (nuest/geoextent#142).
+        With browser TLS impersonation (curl_cffi, as for GeoScienceWorld) it
+        redirects to the file in cloud storage, which plain requests can
+        download. Only the redirect is asked for here; the file itself goes
+        through the normal download path (size limit, file name checks).
+
+        Raises:
+            CloudflareBlockedError: if the challenge is served even so
+        """
+        response = cffi_requests.get(
+            url, impersonate="chrome", allow_redirects=False, timeout=30
+        )
+        self._raise_for_cloudflare_challenge(response, url)
+        location = response.headers.get("location")
+        if response.status_code in (301, 302, 303, 307, 308) and location:
+            return location
+        return url
 
     def _get_latest_version(self):
         """Return the current version of ``self.record_id`` as a string, or
@@ -230,13 +254,23 @@ class MendeleyData(DoiProvider):
                 f"{self.record_id} ({filtered_total_size:,} bytes total)"
             )
 
-            self._download_files_batch(
+            # Only for the files that will be downloaded
+            for file_data in filtered_files:
+                file_data["url"] = self._resolve_download_url(file_data["url"])
+
+            results = self._download_files_batch(
                 filtered_files,
                 folder,
                 show_progress=show_progress,
                 max_workers=max_download_workers,
                 progress_callback=progress_callback,
             )
+
+            # Mendeley Data serves files behind a Cloudflare challenge
+            # (nuest/geoextent#142): report that instead of an empty result
+            for result in results:
+                if isinstance(result.get("exception"), CloudflareBlockedError):
+                    raise result["exception"]
 
             self.log.info(
                 f"Downloaded {len(filtered_files)} files from Mendeley Data dataset "

@@ -15,7 +15,7 @@ from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Lock
 
-from geoextent.lib.exceptions import DownloadLimitReached
+from geoextent.lib.exceptions import CloudflareBlockedError, DownloadLimitReached
 
 # Seconds to wait for a TCP connection before giving up (per attempt; the
 # session's Retry policy may retry).
@@ -427,6 +427,18 @@ class DoiProvider(ContentProvider):
         finally:
             response.close()
         return written
+
+    def _raise_for_cloudflare_challenge(self, response, url):
+        """Raise CloudflareBlockedError if ``response`` is a Cloudflare challenge.
+
+        Cloudflare marks its bot check ("Just a moment...") with the response
+        header ``cf-mitigated: challenge``; a plain 403 is not a challenge.
+        """
+        if (
+            response.status_code in (403, 503)
+            and response.headers.get("cf-mitigated", "").lower() == "challenge"
+        ):
+            raise CloudflareBlockedError(url, self.name, response.status_code)
 
     def _download_file_optimized(
         self, url, filepath, chunk_size=None, show_progress=False
@@ -840,6 +852,7 @@ class DoiProvider(ContentProvider):
             if kwargs.get("stream"):
                 # Nobody reads an error body; give the connection back to the pool
                 response.close()
+            self._raise_for_cloudflare_challenge(response, url)
         response.raise_for_status()
         return response
 
