@@ -1,3 +1,4 @@
+import json
 import re
 import os
 import logging
@@ -11,11 +12,17 @@ logger = logging.getLogger("geoextent")
 
 
 class GFZ(DoiProvider):
-    """Content provider for GFZ Data Services (dataservices.gfz-potsdam.de)
+    """Content provider for GFZ Data Services (dataservices.gfz.de)
 
-    Supports GFZ DOIs in the format 10.5880/GFZ.* and direct URLs to GFZ datasets.
-    Parses HTML pages to extract download URLs and metadata.
+    Supports GFZ DOIs in the format 10.5880/GFZ.* and landing pages on
+    dataservices.gfz.de (``/{doi}/{slug}``). Reads the data link from the
+    landing page. The old site dataservices.gfz-potsdam.de no longer answers
+    (nuest/geoextent#139); its ``showshort.php`` URLs are recognised only to
+    give a clear error, because their IDs cannot be mapped to a DOI.
     """
+
+    OLD_HOST = "dataservices.gfz-potsdam.de"
+    DATAPUB_HOSTS = ("datapub.gfz.de", "datapub.gfz-potsdam.de")
 
     doi_prefixes = ("10.5880/GFZ",)
 
@@ -24,9 +31,9 @@ class GFZ(DoiProvider):
         return {
             "name": "GFZ",
             "description": "GFZ Data Services is a curated research data repository for the geosciences domain, hosted at the GFZ German Research Centre for Geosciences in Potsdam. It has assigned DOIs to geoscientific datasets since 2004 and provides comprehensive consultation by domain scientists and IT specialists following FAIR principles.",
-            "website": "https://dataservices.gfz-potsdam.de/",
+            "website": "https://dataservices.gfz.de/",
             "supported_identifiers": [
-                "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id={doi}",
+                "https://dataservices.gfz.de/{doi}/{slug}",
                 "https://doi.org/10.5880/GFZ.{id}",
                 "10.5880/GFZ.{id}",
             ],
@@ -38,12 +45,14 @@ class GFZ(DoiProvider):
         super().__init__()
         self.host = {
             "hostname": [
-                "https://dataservices.gfz-potsdam.de",
-                "http://dataservices.gfz-potsdam.de",
-                "dataservices.gfz-potsdam.de",
+                "dataservices.gfz.de",
+                self.OLD_HOST,
             ]
         }
-        self.gfz_doi_pattern = re.compile(r"10\.5880/GFZ\.\d+\.\d+\.\d+\.\d+")
+        # DOIs are case-insensitive; the new site's URLs use "gfz"
+        self.gfz_doi_pattern = re.compile(
+            r"10\.5880/GFZ\.(\d+\.\d+\.\d+\.\d+)", re.IGNORECASE
+        )
         self.dataset_id = None
         self.doi = None
         self.name = "GFZ"
@@ -62,12 +71,11 @@ class GFZ(DoiProvider):
         # Check for GFZ DOI pattern
         doi_match = self.gfz_doi_pattern.search(reference)
         if doi_match:
-            # Extract the matched DOI
-            self.doi = doi_match.group(0)
+            self.doi = "10.5880/GFZ." + doi_match.group(1)
             return True
 
-        # Check for GFZ hostname in URL
-        if any(host in reference for host in self.host["hostname"]):
+        # Old site: recognised only to fail with a clear message in download()
+        if self.OLD_HOST in reference:
             # Extract dataset ID from showshort.php URLs
             showshort_match = re.search(r"showshort\.php\?id=([^&]+)", reference)
             if showshort_match:
@@ -125,7 +133,11 @@ class GFZ(DoiProvider):
             # Use DOI resolution to get the correct landing page URL
             landing_url = self.get_url
         elif self.dataset_id:
-            landing_url = f"https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id={self.dataset_id}"
+            raise ValueError(
+                f"The old GFZ Data Services site ({self.OLD_HOST}) no longer "
+                f"answers and its dataset ID {self.dataset_id} cannot be mapped "
+                "to the new site. Use the dataset's DOI (10.5880/GFZ...) instead."
+            )
         else:
             landing_url = self.reference
 
@@ -142,6 +154,11 @@ class GFZ(DoiProvider):
                 if doi_element:
                     self.doi = doi_element.get("content", "")
                     logger.debug(f"Extracted DOI: {self.doi}")
+
+            if self._downloads_unavailable(soup):
+                raise ValueError(
+                    f"GFZ Data Services offers no downloads for {self.reference}"
+                )
 
             # Find download URL
             download_url = self._extract_download_url(soup)
@@ -178,6 +195,23 @@ class GFZ(DoiProvider):
             logger.error(f"Error downloading GFZ dataset: {e}")
             raise
 
+    @staticmethod
+    def _page_state(soup):
+        """Return the landing page state JSON of dataservices.gfz.de, or {}"""
+        script = soup.find("script", attrs={"data-page": "app"})
+        if script is None or not script.string:
+            return {}
+        try:
+            return json.loads(script.string)
+        except ValueError:
+            return {}
+
+    def _landing_page_info(self, soup):
+        return self._page_state(soup).get("props", {}).get("landingPage") or {}
+
+    def _downloads_unavailable(self, soup):
+        return bool(self._landing_page_info(soup).get("downloads_unavailable"))
+
     def _extract_download_url(self, soup):
         """Extract download URL from GFZ landing page HTML
 
@@ -187,12 +221,17 @@ class GFZ(DoiProvider):
         Returns:
             str: Download URL or None if not found
         """
+        ftp_url = self._landing_page_info(soup).get("ftp_url")
+        if ftp_url and self._is_valid_download_url(ftp_url):
+            return ftp_url
+
         # Look for download links in various patterns
+        hosts = "|".join(re.escape(h) for h in self.DATAPUB_HOSTS)
         download_patterns = [
             # Direct download links
-            r'https://datapub\.gfz-potsdam\.de/download/[^"\'>\s]+',
+            rf'https://(?:{hosts})/download/[^"\'>\s]+',
             # FTP links
-            r'ftp://datapub\.gfz-potsdam\.de/[^"\'>\s]+',
+            rf'ftp://(?:{hosts})/[^"\'>\s]+',
         ]
 
         page_text = str(soup)
@@ -207,12 +246,9 @@ class GFZ(DoiProvider):
         # Try to find download links in anchor tags
         for link in soup.find_all("a", href=True):
             href = link["href"]
-            if any(
-                domain in href
-                for domain in ["datapub.gfz-potsdam.de", "dataservices.gfz-potsdam.de"]
-            ):
+            if any(domain in href for domain in self.DATAPUB_HOSTS):
                 if "download" in href.lower() or href.endswith((".zip", ".tar", ".gz")):
-                    return urljoin("https://dataservices.gfz-potsdam.de", href)
+                    return href
 
         return None
 
@@ -227,10 +263,7 @@ class GFZ(DoiProvider):
         """
         try:
             parsed = urlparse(url)
-            return parsed.netloc in [
-                "datapub.gfz-potsdam.de",
-                "dataservices.gfz-potsdam.de",
-            ] and (
+            return parsed.netloc in self.DATAPUB_HOSTS and (
                 parsed.path.endswith((".zip", ".tar", ".gz", "/"))
                 or "download" in parsed.path
             )

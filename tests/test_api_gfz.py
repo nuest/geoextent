@@ -11,8 +11,7 @@ class TestGFZProvider:
     TEST_DATASETS = {
         "santiaguito_lava_dome": {
             "doi": "10.5880/GFZ.2.1.2020.001",
-            "url": "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893",
-            "id": "escidoc:5148893",
+            "url": "https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/high-resolution-photogrammetry-data-of-the",
             "title": "High-resolution photogrammetry data of the Santiaguito lava dome collected by UAS surveys",
             # Expected bounding box extracted from GFZ metadata (approximate)
             "expected_bbox": [
@@ -25,8 +24,7 @@ class TestGFZProvider:
         },
         "geothermal_north_german_basin": {
             "doi": "10.5880/GFZ.4.8.2023.004",
-            "url": "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=bd4d58fb-1441-11ee-95b8-f851ad6d1e4b",
-            "id": "bd4d58fb-1441-11ee-95b8-f851ad6d1e4b",
+            "url": "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates",
             "title": "Dataset to Geothermal Resources and ATES Potential of Mesozoic Reservoirs in the North German Basin",
             # Expected bounding box for North German Basin
             "expected_bbox": [
@@ -56,6 +54,7 @@ class TestGFZProvider:
         valid_identifiers = [
             "10.5880/GFZ.2.1.2020.001",
             "https://doi.org/10.5880/GFZ.2.1.2020.001",
+            "https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/high-resolution-photogrammetry-data-of-the",
             "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893",
             "dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893",
         ]
@@ -96,15 +95,50 @@ class TestGFZProvider:
 
             assert download_url is not None
             assert isinstance(download_url, str)
-            assert "datapub.gfz-potsdam.de" in download_url
+            assert "datapub.gfz.de" in download_url
             assert "download" in download_url or download_url.endswith(".zip")
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
 
     @pytest.mark.network
+    def test_gfz_geothermal_actual_bounding_box_verification(self):
+        """Test GFZ provider with actual bounding box verification (25 MB download)"""
+        dataset = self.TEST_DATASETS["geothermal_north_german_basin"]
+
+        try:
+            result = geoextent.from_remote(
+                dataset["url"], bbox=True, tbox=True, download_data=True
+            )
+
+            assert result is not None
+            assert result["format"] == "remote"
+            assert "envelope" in result
+
+            bbox = result["envelope"]
+            assert len(bbox) == 4
+            assert all(isinstance(c, (int, float)) for c in bbox)
+
+            # Verify bounding box validity
+            assert bbox[0] <= bbox[2], "South latitude should be <= North latitude"
+            assert bbox[1] <= bbox[3], "West longitude should be <= East longitude"
+
+            # Check if coordinates are in the North German Basin region
+            assert 50 <= bbox[0] <= 56, "South latitude should be in North Germany"
+            assert 3 <= bbox[1] <= 16, "West longitude should be in German region"
+            assert 50 <= bbox[2] <= 56, "North latitude should be in North Germany"
+            assert 3 <= bbox[3] <= 16, "East longitude should be in German region"
+
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+    @pytest.mark.network
+    @pytest.mark.large_download
     def test_gfz_actual_bounding_box_verification(self):
-        """Test GFZ provider with actual bounding box verification"""
+        """Test GFZ provider with actual bounding box verification
+
+        Downloads the full Santiaguito dataset, about 8 GB (2026-12-10).
+        """
         dataset = self.TEST_DATASETS["santiaguito_lava_dome"]
 
         try:
@@ -170,7 +204,6 @@ class TestGFZProvider:
             dataset["doi"],
             f"https://doi.org/{dataset['doi']}",
             dataset["url"],
-            dataset["id"],  # Just the escidoc ID
         ]
 
         from geoextent.lib.content_providers.GFZ import GFZ
@@ -220,7 +253,7 @@ class TestGFZProvider:
         gfz = GFZ()  # Reset for URL test
         # Test URL validation
         assert gfz.validate_provider(dataset["url"]) == True
-        assert gfz.dataset_id == dataset["id"]
+        assert gfz.doi == dataset["doi"]
 
         # Test download URL extraction (if network available)
         try:
@@ -232,7 +265,7 @@ class TestGFZProvider:
 
             assert download_url is not None
             assert isinstance(download_url, str)
-            assert "datapub.gfz-potsdam.de" in download_url
+            assert "datapub.gfz.de" in download_url
 
         except NETWORK_SKIP_EXCEPTIONS as e:
             pytest.skip(f"Network error: {e}")
@@ -324,19 +357,12 @@ class TestGFZProvider:
         resolved_url = gfz.get_url
         assert resolved_url is not None
         assert resolved_url != doi, "Resolved URL should be different from original DOI"
-        assert "dataservices.gfz-potsdam.de/panmetaworks/showshort.php" in resolved_url
-        assert "id=" in resolved_url
+        assert "dataservices.gfz.de/10.5880/gfz.4.8.2023.004/" in resolved_url
 
         # The resolved URL should be a valid GFZ dataset URL
         gfz2 = GFZ()
         assert gfz2.validate_provider(resolved_url) == True
-        assert gfz2.dataset_id is not None
-
-        # Verify the resolved URL is not the old incorrect format
-        incorrect_url = f"https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:{doi.replace('10.5880/GFZ.', '')}"
-        assert (
-            resolved_url != incorrect_url
-        ), f"Should not use incorrect URL format: {incorrect_url}"
+        assert gfz2.doi == doi
 
 
 @pytest.mark.network
@@ -345,7 +371,7 @@ class TestGFZParameterCombinations:
 
     def test_gfz_bbox_only(self):
         """Test GFZ extraction with only bbox enabled"""
-        test_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893"
+        test_url = "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates"
 
         try:
             result = geoextent.from_remote(
@@ -360,7 +386,7 @@ class TestGFZParameterCombinations:
 
     def test_gfz_tbox_only(self):
         """Test GFZ extraction with only tbox enabled"""
-        test_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893"
+        test_url = "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates"
 
         try:
             result = geoextent.from_remote(
@@ -375,7 +401,7 @@ class TestGFZParameterCombinations:
 
     def test_gfz_with_details(self):
         """Test GFZ extraction with details enabled"""
-        test_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893"
+        test_url = "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates"
 
         try:
             result = geoextent.from_remote(
@@ -390,13 +416,110 @@ class TestGFZParameterCombinations:
             pytest.skip(f"Network error: {e}")
 
 
+def _gfz_landing_page(ftp_url, downloads_unavailable=False):
+    """Trimmed copy of a dataservices.gfz.de landing page (2026-12-10).
+
+    The new site is a JavaScript app; the data link sits in the page state
+    JSON as ``props.landingPage.ftp_url``, with slashes escaped as ``\\/``.
+    """
+    import json
+
+    state = {
+        "component": "LandingPages/default_gfz",
+        "props": {
+            "resource": {"doi": "10.5880/gfz.4.8.2023.004"},
+            "landingPage": {
+                "slug": "dataset-to-geothermal-resources-and-ates",
+                "ftp_url": ftp_url,
+                "downloads_unavailable": downloads_unavailable,
+            },
+        },
+    }
+    page_json = json.dumps(state).replace("/", "\\/")
+    return (
+        "<html><head>"
+        '<link rel="alternate" href="https://dataservices.gfz.de/10.5880/'
+        "gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates/metadata/"
+        'datacite.json">'
+        "</head><body>"
+        f'<script data-page="app" type="application/json">{page_json}</script>'
+        "</body></html>"
+    )
+
+
+class TestGFZNewSite:
+    """GFZ Data Services moved to dataservices.gfz.de (nuest/geoextent#139)"""
+
+    NEW_LANDING_URL = (
+        "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/"
+        "dataset-to-geothermal-resources-and-ates"
+    )
+    FTP_URL = "https://datapub.gfz.de/download/10.5880.GFZ.4.8.2023.004sdsdfds"
+
+    def test_new_landing_page_url_validates(self):
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        gfz = GFZ()
+        assert gfz.validate_provider(self.NEW_LANDING_URL) is True
+        assert gfz.doi == "10.5880/GFZ.4.8.2023.004"
+
+    def test_new_host_without_doi_does_not_validate(self):
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        assert GFZ().validate_provider("https://dataservices.gfz.de/") is False
+
+    def test_download_url_from_page_state(self):
+        from bs4 import BeautifulSoup
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        soup = BeautifulSoup(_gfz_landing_page(self.FTP_URL), "html.parser")
+        assert GFZ()._extract_download_url(soup) == self.FTP_URL
+
+    def test_download_url_on_new_datapub_host_in_link(self):
+        from bs4 import BeautifulSoup
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        html = f'<html><body><a href="{self.FTP_URL}/">Download</a></body></html>'
+        soup = BeautifulSoup(html, "html.parser")
+        assert GFZ()._extract_download_url(soup) == self.FTP_URL + "/"
+
+    def test_downloads_unavailable_raises(self, tmp_path):
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        gfz = GFZ()
+        assert gfz.validate_provider(self.NEW_LANDING_URL)
+
+        class FakeResponse:
+            text = _gfz_landing_page(self.FTP_URL, downloads_unavailable=True)
+
+        gfz._request = lambda url, **kwargs: FakeResponse()
+        with pytest.raises(ValueError, match="no downloads"):
+            gfz.download(str(tmp_path), show_progress=False)
+
+    def test_old_showshort_url_gives_clear_error_without_request(self, tmp_path):
+        from geoextent.lib.content_providers.GFZ import GFZ
+
+        gfz = GFZ()
+        old_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893"
+        assert gfz.validate_provider(old_url) is True
+
+        def no_request(url, **kwargs):
+            raise AssertionError(f"unexpected request to {url}")
+
+        gfz._request = no_request
+        with pytest.raises(ValueError, match="DOI"):
+            gfz.download(str(tmp_path), show_progress=False)
+
+
 class TestGFZEdgeCases:
     """Test GFZ edge cases and error handling"""
 
     @pytest.mark.network
     def test_gfz_nonexistent_dataset(self):
         """Test GFZ with nonexistent dataset"""
-        nonexistent_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:nonexistent"
+        nonexistent_url = (
+            "https://dataservices.gfz.de/10.5880/gfz.0.0.0000.000/nonexistent"
+        )
 
         try:
             result = geoextent.from_remote(
@@ -452,6 +575,11 @@ class TestGFZEdgeCases:
                 "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=5148893",
                 True,
             ),
+            (
+                "https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/high-resolution-photogrammetry-data-of-the",
+                True,
+            ),
+            ("https://dataservices.gfz.de/about", False),
             ("https://example.com/showshort.php?id=escidoc:5148893", False),
             ("https://dataservices.gfz-potsdam.de/other.php?id=escidoc:5148893", False),
         ]
@@ -467,7 +595,7 @@ class TestGFZIntegration:
 
     def test_gfz_full_workflow(self):
         """Test complete GFZ workflow from validation to extraction"""
-        test_url = "https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=escidoc:5148893"
+        test_url = "https://dataservices.gfz.de/10.5880/gfz.4.8.2023.004/dataset-to-geothermal-resources-and-ates"
 
         try:
             # Step 1: Validation

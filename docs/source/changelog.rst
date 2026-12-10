@@ -25,6 +25,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix GFZ Data Services datasets failing after the repository moved to ``dataservices.gfz.de``; links to the old site ``dataservices.gfz-potsdam.de`` now give an error asking for the dataset's DOI (:issue:`139`).
   - Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old ``data.gov.au/dataset/...`` links now that data.gov.au serves CKAN under ``/data/``.
   - Fix the command line not asking whether to continue when a Dataverse download exceeds ``--max-download-size``, failing instead.
   - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.

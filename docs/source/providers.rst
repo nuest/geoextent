@@ -565,7 +565,7 @@ GFZ Data Services
 
 **Description:** Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam. Specialized in Earth observation, geophysics, and geoscience research data.
 
-**Website:** https://dataservices.gfz-potsdam.de/
+**Website:** https://dataservices.gfz.de/
 
 **DOI Prefix:** ``10.5880/GFZ``
 
@@ -573,7 +573,9 @@ GFZ Data Services
 
 - DOI: ``10.5880/GFZ.2.1.2020.001``
 - DOI URL: ``https://doi.org/10.5880/GFZ.2.1.2020.001``
-- GFZ URL: ``https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...``
+- GFZ URL: ``https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/...``
+
+URLs of the old site ``dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...`` no longer work; use the dataset's DOI instead.
 
 **Example:**
 

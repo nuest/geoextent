@@ -189,7 +189,7 @@ All supported content providers are included with their name, description, websi
 
    Open-source web application from Harvard University for sharing and preserving research data across disciplines.
 
-7. **GFZ Data Services** - ``10.5880/GFZ`` - `dataservices.gfz-potsdam.de <https://dataservices.gfz-potsdam.de/>`_
+7. **GFZ Data Services** - ``10.5880/GFZ`` - `dataservices.gfz.de <https://dataservices.gfz.de/>`_
 
    Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam.
 
