@@ -2112,3 +2112,37 @@ def test_cli_legacy_flag(script_runner):
     # So native_x ≈ legacy_y and native_y ≈ legacy_x
     assert abs(native_x - legacy_y) < 0.001
     assert abs(native_y - legacy_x) < 0.001
+
+
+DEIMS_DATASET_URL = "https://deims.org/dataset/3d87da8b-2b07-41c7-bf05-417832de4fa2"
+
+
+@pytest.fixture
+def default_log_level():
+    """In-process CLI runs share the logger; --debug elsewhere would leak DEBUG."""
+    import logging
+
+    geoextent_logger = logging.getLogger("geoextent")
+    previous = geoextent_logger.level
+    # WARNING, as in a fresh CLI process; NOTSET would inherit the root
+    # logger's level, which other in-process tests may have changed
+    geoextent_logger.setLevel(logging.WARNING)
+    yield
+    geoextent_logger.setLevel(previous)
+
+
+@pytest.mark.usefixtures("default_log_level")
+def test_remote_error_shows_message_without_traceback(script_runner):
+    """A provider error is reported as a message; the traceback needs --debug."""
+    ret = script_runner.run(["geoextent", "-b", DEIMS_DATASET_URL])
+    assert ret.returncode == 1
+    assert "no longer serves dataset records" in ret.stderr
+    assert "Traceback" not in ret.stderr
+
+
+@pytest.mark.usefixtures("default_log_level")
+def test_remote_error_shows_traceback_with_debug(script_runner):
+    ret = script_runner.run(["geoextent", "--debug", "-b", DEIMS_DATASET_URL])
+    assert ret.returncode == 1
+    assert "no longer serves dataset records" in ret.stderr
+    assert "Traceback" in ret.stderr

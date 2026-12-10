@@ -59,7 +59,7 @@ _PROVIDER_SAMPLE_TESTS = {
     "test_dataone_metadata_only_extraction",
     "test_inveniordm_metadata_only_extraction",
     "test_gkhub_package_metadata_fallback",
-    "test_deimssdr_dataset_metadata_only_extraction",
+    "test_deimssdr_site_zobelboden_austria",
     "test_baw_metadata_only_extraction",
     "test_mdide_metadata_only_extraction",
     "test_gdide_metadata_only_extraction",

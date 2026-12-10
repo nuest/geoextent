@@ -90,9 +90,9 @@ def _get_content_providers():
         GDIDE.GDIDE,  # GDI-DE after MDI-DE: similar CSW-based, no DOIs
         Opara.Opara,
         Senckenberg.Senckenberg,
+        DEIMSSDR.DEIMSSDR,  # Before CKAN: deims.org/dataset/... looks like a CKAN URL
         CKAN.CKAN,  # Generic CKAN catch-all (after specific CKAN providers)
         MendeleyData.MendeleyData,
-        DEIMSSDR.DEIMSSDR,
         NFDI4Earth.NFDI4Earth,  # After DEIMS-SDR: URL-based, no DOIs, no collision risk
         HALODB.HALODB,
         GEOMARMaps.GEOMARMaps,  # maps.geomar.de expedition URLs only, no network in validation
@@ -1396,8 +1396,8 @@ def from_remote(
         no files and the provider supports metadata extraction. Disable with
         ``metadata_fallback=False`` or ``--no-metadata-fallback``. (default: True)
     follow : bool, optional
-        Follow external DOIs/URLs to other providers (e.g., DEIMS-SDR datasets
-        referencing Zenodo). Disable with ``follow=False`` or ``--no-follow``.
+        Follow external DOIs/URLs to other providers (e.g., NFDI4Earth datasets
+        with a landing page on Zenodo). Disable with ``follow=False`` or ``--no-follow``.
         (default: True)
     download_size_soft_limit : bool, optional
         When True, raise DownloadSizeExceeded instead of silently truncating

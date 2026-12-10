@@ -9,6 +9,7 @@ Unreleased
 
   - ``GITLAB_TOKEN`` and ``FORGEJO_TOKEN`` are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as ``GEOEXTENT_GIT_TOKENS="host=token,..."`` (see :doc:`providers`).
   - OSF projects can no longer be given as a bare project ID (``4xe6z``); use the project URL (``https://osf.io/4xe6z/``), ``OSF.IO/4xe6z`` or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like ``SO255``, was sent to OSF.
+  - DEIMS-SDR dataset URLs (``deims.org/dataset/...``) now give an error, because DEIMS-SDR no longer serves dataset records; site URLs still work and now also give the period the site has been running as temporal extent (:issue:`140`).
   - Senckenberg datasets can no longer be given as a bare name (``as-sahabi-1``); use the dataset URL (``https://dataportal.senckenberg.de/dataset/as-sahabi-1``), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.
 
 - **Dependencies**
@@ -25,6 +26,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix the command line printing a Python traceback for every failed extraction; it now prints the error message, and the traceback only with ``--debug``.
   - Fix GFZ Data Services datasets failing after the repository moved to ``dataservices.gfz.de``; links to the old site ``dataservices.gfz-potsdam.de`` now give an error asking for the dataset's DOI (:issue:`139`).
   - Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old ``data.gov.au/dataset/...`` links now that data.gov.au serves CKAN under ``/data/``.
   - Fix the command line not asking whether to continue when a Dataverse download exceeds ``--max-download-size``, failing instead.

@@ -327,8 +327,8 @@ class ContentProvider:
     def _share_download_limit(self, other):
         """Give a provider this one hands over to the same download limit.
 
-        For providers that follow a reference to another provider (DEIMS-SDR,
-        NFDI4Earth): the other provider downloads on behalf of the same
+        For providers that follow a reference to another provider (NFDI4Earth):
+        the other provider downloads on behalf of the same
         extraction, so it counts against the same budget and, with the soft
         limit, raises for the CLI to ask the user.
         """

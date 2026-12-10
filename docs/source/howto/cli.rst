@@ -287,13 +287,6 @@ Extract from GDI-DE (metadata only, bare UUID)
 
    geoextent -b -t --no-download-data cdb2c209-7e08-4f4c-b500-69de926e3023
 
-Extract from DEIMS-SDR (dataset)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-::
-
-   geoextent -b -t https://deims.org/dataset/3d87da8b-2b07-41c7-bf05-417832de4fa2
-
 Extract from DEIMS-SDR (site)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -349,15 +342,6 @@ Extract from SEANOE (whale biologging with geojson.io preview)
 ::
 
    geoextent -b -t --geojsonio --no-download-data 10.17882/112127
-
-Extract from DEIMS-SDR without following external references
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-By default, DEIMS-SDR datasets that reference external repositories (e.g., Zenodo, PANGAEA) are followed for actual data extent extraction. Use ``--no-follow`` to disable this and use DEIMS metadata only:
-
-::
-
-   geoextent -b -t --no-follow https://deims.org/dataset/3d87da8b-2b07-41c7-bf05-417832de4fa2
 
 Extract from NFDI4Earth Knowledge Hub (OneStop4All URL)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

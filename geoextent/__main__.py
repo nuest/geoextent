@@ -262,7 +262,7 @@ def get_arg_parser():
         dest="follow",
         default=True,
         help="disable following external DOIs/URLs to other providers "
-        "(e.g., DEIMS-SDR datasets referencing Zenodo). By default, "
+        "(e.g., NFDI4Earth datasets with a landing page on Zenodo). By default, "
         "geoextent follows these references to extract actual data extents.",
     )
 
@@ -1225,8 +1225,10 @@ def main():
                     output["tbox"] = tbox_merge
 
     except Exception as e:
-        if logger.getEffectiveLevel() >= logging.DEBUG:
+        if logger.isEnabledFor(logging.DEBUG):
             logger.exception(e)
+        else:
+            logger.error(e)
         sys.exit(1)
 
     if output is None:

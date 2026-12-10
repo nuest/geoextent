@@ -708,7 +708,7 @@ class TestMdideWfsBudget:
 
 
 # ---------------------------------------------------------------------------
-# Providers that follow a reference to another provider (DEIMS-SDR, NFDI4Earth)
+# Providers that follow a reference to another provider (NFDI4Earth)
 # ---------------------------------------------------------------------------
 
 
@@ -739,13 +739,12 @@ def _follow_target(monkeypatch):
 
 
 def _follower(kind, max_bytes, soft):
-    from geoextent.lib.content_providers.DEIMSSDR import DEIMSSDR
     from geoextent.lib.content_providers.NFDI4Earth import NFDI4Earth
 
-    return with_budget({"deims": DEIMSSDR, "nfdi": NFDI4Earth}[kind](), max_bytes, soft)
+    return with_budget({"nfdi": NFDI4Earth}[kind](), max_bytes, soft)
 
 
-@pytest.mark.parametrize("kind", ["deims", "nfdi"])
+@pytest.mark.parametrize("kind", ["nfdi"])
 class TestFollowedProviderBudget:
     def test_followed_provider_shares_budget_and_soft_limit(
         self, kind, tmp_path, monkeypatch

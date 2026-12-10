@@ -2,31 +2,32 @@
 DEIMS-SDR content provider for geoextent.
 
 DEIMS-SDR (Dynamic Ecological Information Management System - Site and Dataset Registry)
-is a metadata registry for long-term ecological research sites and datasets, powered by
-eLTER. It does not host data files; datasets reference external repositories (Zenodo,
-PANGAEA, B2SHARE, SEANOE, EIDC, etc.).
+is a metadata registry for long-term ecological research sites, powered by eLTER. It does
+not host data files.
 
 Supported identifiers:
-- Dataset URLs: https://deims.org/dataset/{uuid}
-- Site URLs: https://deims.org/{uuid}
-- API URLs: https://deims.org/api/datasets/{uuid}, https://deims.org/api/sites/{uuid}
+- Site URLs: https://deims.org/{uuid}, https://deims.org/sites/{uuid}
+- API URLs: https://deims.org/api/sites/{uuid}
 
-Geospatial metadata is extracted from the DEIMS-SDR REST API:
-- Boundaries as WKT (POINT, POLYGON, MULTIPOLYGON)
-- Temporal ranges as ISO 8601 date strings
+The site boundary is read from the DEIMS-SDR REST API as WKT (POINT, POLYGON,
+MULTIPOLYGON); the temporal extent is the period the site has been running
+(yearEstablished to yearClosed, or to today).
+
+DEIMS-SDR no longer serves dataset records (nuest/geoextent#140): /api/datasets is
+not in its API anymore. Dataset URLs are recognised only to fail with a clear
+message; eLTER datasets are now catalogued in the eLTER Digital Asset Register
+(nuest/geoextent#146).
 """
 
+import datetime
 import json
 import logging
 import os
 import re
-import shutil
 
 import requests
 from osgeo import ogr
 
-from geoextent.lib import helpfunctions as hf
-from geoextent.lib.exceptions import DownloadSizeExceeded
 from geoextent.lib.content_providers.providers import (
     ContentProvider,
     create_session,
@@ -64,19 +65,17 @@ class DEIMSSDR(ContentProvider):
     def provider_info(cls):
         return {
             "name": "DEIMS-SDR",
-            "description": "DEIMS-SDR (Dynamic Ecological Information Management System - Site and Dataset Registry) is a metadata registry for long-term ecological research sites and datasets, powered by eLTER. It catalogues environmental research and monitoring facilities globally, with rich geospatial metadata (WKT boundaries, temporal ranges).",
+            "description": "DEIMS-SDR (Dynamic Ecological Information Management System - Site and Dataset Registry) is a metadata registry for long-term ecological research sites, powered by eLTER. It catalogues environmental research and monitoring facilities globally, with their boundaries as WKT.",
             "website": "https://deims.org/",
             "supported_identifiers": [
-                "https://deims.org/dataset/{uuid}",
                 "https://deims.org/{uuid}",
-                "https://deims.org/api/datasets/{uuid}",
+                "https://deims.org/sites/{uuid}",
                 "https://deims.org/api/sites/{uuid}",
             ],
             "examples": [
-                "https://deims.org/dataset/3d87da8b-2b07-41c7-bf05-417832de4fa2",
                 "https://deims.org/8eda49e9-1f4e-4f3e-b58e-e0bb25dc32a6",
             ],
-            "notes": "Metadata-only provider. DEIMS-SDR does not host data files; it provides geospatial boundaries and temporal ranges via its REST API.",
+            "notes": "Metadata-only provider for sites: DEIMS-SDR does not host data files; it provides site boundaries and the years a site has been running via its REST API. DEIMS-SDR no longer serves dataset records.",
         }
 
     @property
@@ -87,7 +86,7 @@ class DEIMSSDR(ContentProvider):
         super().__init__()
         self.name = "DEIMS-SDR"
         self.reference = None
-        self.resource_type = None  # "dataset" or "site"
+        self.resource_type = None  # "dataset" (no longer served) or "site"
         self.resource_uuid = None
         self.session = create_session()
         self.session.headers.update(
@@ -105,7 +104,8 @@ class DEIMSSDR(ContentProvider):
         """
         self.reference = reference
 
-        # Dataset URL: https://deims.org/dataset/{uuid} or API variant
+        # Dataset URL: https://deims.org/dataset/{uuid} or API variant.
+        # Recognised only to fail with a clear message in download().
         m = _DATASET_URL_RE.search(reference)
         if m:
             self.resource_type = "dataset"
@@ -134,10 +134,7 @@ class DEIMSSDR(ContentProvider):
         Returns:
             dict: Parsed JSON response from the API
         """
-        if self.resource_type == "dataset":
-            url = f"{_DEIMS_API_BASE}/datasets/{self.resource_uuid}"
-        else:
-            url = f"{_DEIMS_API_BASE}/sites/{self.resource_uuid}"
+        url = f"{_DEIMS_API_BASE}/sites/{self.resource_uuid}"
 
         logger.debug(f"Fetching DEIMS-SDR metadata from: {url}")
         response = self._get(url, timeout=30)
@@ -161,10 +158,7 @@ class DEIMSSDR(ContentProvider):
         return geom
 
     def _extract_geographic(self, data):
-        """Extract geographic boundaries from API response.
-
-        Handles both dataset format (array of geographic entries) and
-        site format (flat geographic object).
+        """Extract the site boundary from API response.
 
         Args:
             data (dict): Parsed API response
@@ -176,12 +170,7 @@ class DEIMSSDR(ContentProvider):
         if geographic is None:
             return None
 
-        # Datasets have an array of geographic entries
-        if isinstance(geographic, list):
-            entries = geographic
-        else:
-            # Sites have a flat object
-            entries = [geographic]
+        entries = geographic if isinstance(geographic, list) else [geographic]
 
         combined = None
         for entry in entries:
@@ -204,7 +193,10 @@ class DEIMSSDR(ContentProvider):
         return combined
 
     def _extract_temporal(self, data):
-        """Extract temporal extent from API response.
+        """Extract the period a site has been running.
+
+        From ``yearEstablished`` (1 January) to ``yearClosed`` (31 December),
+        or to today for a site that is still running.
 
         Args:
             data (dict): Parsed API response
@@ -212,143 +204,13 @@ class DEIMSSDR(ContentProvider):
         Returns:
             tuple or None: (start_date, end_date) as ISO strings, or None
         """
-        date_range = data.get("attributes", {}).get("general", {}).get("dateRange")
-        if date_range is None:
+        general = data.get("attributes", {}).get("general") or {}
+        established = general.get("yearEstablished")
+        if not established:
             return None
-
-        start = date_range.get("from")
-        end = date_range.get("to")
-
-        if start is None:
-            return None
-
-        # If end is null (ongoing), use start as end
-        if end is None:
-            end = start
-
-        return (start, end)
-
-    def _extract_external_references(self, data):
-        """Extract followable external references (DOIs, URLs) from DEIMS metadata.
-
-        Reads onlineDistribution.doi and onlineDistribution.onlineLocation URLs.
-        Filters out null values, placeholder text, and non-URL strings.
-
-        Args:
-            data (dict): Parsed API response
-
-        Returns:
-            list[str]: Deduplicated list of followable references
-        """
-        refs = []
-        seen = set()
-
-        online_dist = data.get("attributes", {}).get("onlineDistribution")
-        if online_dist is None:
-            return refs
-
-        # Check doi field
-        doi_val = online_dist.get("doi")
-        if doi_val and isinstance(doi_val, str):
-            doi_val = doi_val.strip()
-            if hf.doi_regexp.match(doi_val) or hf.https_regexp.match(doi_val):
-                if doi_val not in seen:
-                    refs.append(doi_val)
-                    seen.add(doi_val)
-
-        # Check onlineLocation URLs
-        online_locations = online_dist.get("onlineLocation")
-        if isinstance(online_locations, list):
-            for loc in online_locations:
-                if isinstance(loc, dict):
-                    url_obj = loc.get("url")
-                    if isinstance(url_obj, dict):
-                        url_val = url_obj.get("value")
-                    else:
-                        url_val = url_obj
-                    if url_val and isinstance(url_val, str):
-                        url_val = url_val.strip()
-                        if hf.doi_regexp.match(url_val) or hf.https_regexp.match(
-                            url_val
-                        ):
-                            if url_val not in seen:
-                                refs.append(url_val)
-                                seen.add(url_val)
-
-        return refs
-
-    def _try_follow_reference(self, reference, folder, download_kwargs):
-        """Try to follow an external reference to a supported provider.
-
-        Uses lazy imports to avoid circular dependency (DEIMSSDR -> extent -> DEIMSSDR).
-
-        Args:
-            reference (str): DOI or URL to follow
-            folder (str): Download target directory
-            download_kwargs (dict): Keyword arguments for provider.download()
-
-        Returns:
-            dict or None: Follow info dict on success, None on failure
-        """
-        from geoextent.lib.extent import _get_content_providers
-        from geoextent.lib.content_providers.providers import find_provider
-
-        provider = find_provider(reference, _get_content_providers())
-        if provider is None:
-            logger.info(
-                "DEIMS-SDR: external reference %s not matched by any provider, "
-                "skipping",
-                reference,
-            )
-            return None
-
-        logger.info(
-            "DEIMS-SDR dataset %s references %s -> following to %s",
-            self.resource_uuid,
-            reference,
-            provider.name,
-        )
-
-        self._share_download_limit(provider)
-        try:
-            provider.download(folder, **download_kwargs)
-            # Check that files were actually created
-            if os.listdir(folder):
-                logger.info(
-                    "DEIMS-SDR -> %s: follow successful",
-                    provider.name,
-                )
-                return {
-                    "from": "DEIMS-SDR",
-                    "to": provider.name,
-                    "via": reference,
-                }
-            else:
-                logger.warning(
-                    "DEIMS-SDR -> %s: follow produced no files",
-                    provider.name,
-                )
-                return None
-        except DownloadSizeExceeded:
-            # The CLI asks the user; this is not a failed follow
-            raise
-        except Exception as e:
-            logger.warning(
-                "DEIMS-SDR -> %s: follow failed: %s",
-                provider.name,
-                e,
-            )
-            # Clean up any partial files
-            for f in os.listdir(folder):
-                fpath = os.path.join(folder, f)
-                try:
-                    if os.path.isdir(fpath):
-                        shutil.rmtree(fpath)
-                    else:
-                        os.remove(fpath)
-                except OSError:
-                    pass
-            return None
+        closed = general.get("yearClosed")
+        end = f"{closed}-12-31" if closed else datetime.date.today().isoformat()
+        return (f"{established}-01-01", end)
 
     def _create_geojson(self, geom, data, temporal, folder):
         """Create a GeoJSON file from extracted geometry and metadata.
@@ -409,24 +271,28 @@ class DEIMSSDR(ContentProvider):
         download_skip_nogeo_exts=None,
         max_download_workers=4,
         progress_callback=None,
-        follow=True,
     ):
-        """Extract metadata from DEIMS-SDR and create GeoJSON.
+        """Extract the site boundary from DEIMS-SDR and create GeoJSON.
 
         DEIMS-SDR is metadata-only: it does not host data files.
-        When ``follow=True`` and ``download_data=True``, external DOIs/URLs
-        from the dataset metadata are followed to other supported providers
-        (e.g., Zenodo, PANGAEA) for actual data extent extraction.
 
         Args:
             folder (str): Target directory for GeoJSON output
-            follow (bool): Follow external DOIs/URLs to other providers
-                (default True). Disable with ``--no-follow`` or ``follow=False``.
             (other parameters accepted for API compatibility but not used)
+
+        Raises:
+            ValueError: for dataset URLs, which DEIMS-SDR no longer serves
 
         Returns:
             str: Path to output directory containing GeoJSON file(s)
         """
+        if self.resource_type == "dataset":
+            raise ValueError(
+                f"DEIMS-SDR no longer serves dataset records, so {self.reference} "
+                "cannot be read. eLTER datasets are now catalogued in the eLTER "
+                "Digital Asset Register, https://dar.elter-ri.eu/"
+            )
+
         logger.info(
             f"Extracting metadata from DEIMS-SDR: {self.resource_type} "
             f"{self.resource_uuid}"
@@ -437,51 +303,9 @@ class DEIMSSDR(ContentProvider):
         )
         os.makedirs(download_dir, exist_ok=True)
 
-        self._follow_info = None
-
         try:
             data = self._fetch_metadata()
 
-            # Try to follow external references to other providers
-            if follow and download_data and self.resource_type == "dataset":
-                external_refs = self._extract_external_references(data)
-                if external_refs:
-                    download_kwargs = {
-                        "throttle": throttle,
-                        "download_data": download_data,
-                        "show_progress": show_progress,
-                        "max_size_bytes": max_size_bytes,
-                        "max_download_method": max_download_method,
-                        "max_download_method_seed": max_download_method_seed,
-                        "download_skip_nogeo": download_skip_nogeo,
-                        "download_skip_nogeo_exts": download_skip_nogeo_exts,
-                        "max_download_workers": max_download_workers,
-                    }
-                    for ref in external_refs:
-                        result = self._try_follow_reference(
-                            ref, download_dir, download_kwargs
-                        )
-                        if result is not None:
-                            self._follow_info = result
-                            logger.info(
-                                "DEIMS-SDR: successfully followed to %s via %s",
-                                result["to"],
-                                result["via"],
-                            )
-                            return download_dir
-
-                    logger.info(
-                        "DEIMS-SDR: no external references could be followed, "
-                        "using own metadata"
-                    )
-                else:
-                    logger.debug("DEIMS-SDR: no external references found in metadata")
-            elif not follow:
-                logger.info(
-                    "DEIMS-SDR: follow disabled (--no-follow), using own metadata"
-                )
-
-            # Fall through: create GeoJSON from DEIMS metadata
             geom = self._extract_geographic(data)
             if geom is None:
                 logger.warning(
