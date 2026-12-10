@@ -22,6 +22,7 @@ Unreleased
   - ``--max-download-size`` now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.
   - ``--download-skip-nogeo`` now also skips documentation files such as ``README.txt``, ``LICENSE`` and ``CITATION.cff``.
   - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
+  - Resolve a DOI via doi.org only once per provider lookup instead of once per provider, which cuts the requests for DOIs without a known prefix from about 17 to 1 (:issue:`138`).
 
 - **Bug fixes**
 
