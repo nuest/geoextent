@@ -3,10 +3,14 @@ import os
 import logging
 from urllib.parse import urlparse
 from .providers import DoiProvider
-from ..exceptions import DownloadLimitReached
+from requests import HTTPError
+from ..exceptions import AccessRefusedError, DownloadLimitReached
 from .. import helpfunctions as hf
 
 logger = logging.getLogger("geoextent")
+
+# HTTP statuses that mean the server refuses the request
+REFUSED_STATUS = (401, 403)
 
 
 class RADAR(DoiProvider):
@@ -139,6 +143,8 @@ class RADAR(DoiProvider):
 
         logger.debug(f"Fetching RADAR file metadata from: {api_url}")
         response = self._request(api_url, headers={"Accept": "application/json"})
+        if response.status_code in REFUSED_STATUS:
+            raise AccessRefusedError(api_url, self.name, response.status_code)
         response.raise_for_status()
         data = response.json()
 
@@ -284,6 +290,12 @@ class RADAR(DoiProvider):
             # archive whose known size is over the limit
             self._download_limit_reached(e)
             return folder
+        except HTTPError as e:
+            status = getattr(e.response, "status_code", None)
+            if status in REFUSED_STATUS:
+                raise AccessRefusedError(download_url, self.name, status) from e
+            logger.error(f"Error downloading RADAR archive: {e}")
+            raise
         except Exception as e:
             logger.error(f"Error downloading RADAR archive: {e}")
             raise

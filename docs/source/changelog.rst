@@ -31,6 +31,7 @@ Unreleased
   - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.
   - Fix ``--max-download-size`` not stopping downloads of unknown size from Dryad, GFZ, MDI-DE, OSF, PANGAEA and Software Heritage, and from the repositories that DEIMS-SDR and NFDI4Earth link to; the command line now asks whether to download without a limit, like for other repositories.
   - Fix BGR data downloads failing with an error about ``progress_callback``.
+  - RADAR now reports "the server refused the request (HTTP 403)" with the URL when the server blocks its file listing or download, instead of a generic network error (:issue:`141`).
   - Fix ``--placename`` returning the parts of a place name in random order (for example ``Deutschland, Münster, Nordrhein-Westfalen``) when combining several gazetteer answers; the gazetteer's order is kept.
   - Fix remote extraction hanging indefinitely when a server stops sending data; such a request now fails after 120 seconds without data, while large downloads that keep receiving data are not cut off.
   - Fix Figshare accepting URLs from other domains that end in ``figshare.com``, such as ``notfigshare.com``.
