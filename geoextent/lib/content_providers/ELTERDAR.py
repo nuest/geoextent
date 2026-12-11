@@ -1,0 +1,253 @@
+"""
+eLTER Digital Asset Register (DAR) content provider for geoextent.
+
+The DAR (https://dar.elter-ri.eu/) is the eLTER catalogue of datasets, built
+on Invenio. It took over eLTER's dataset records when DEIMS-SDR stopped
+serving them (nuest/geoextent#140, #146). It has two record types with their
+own APIs (not InvenioRDM's ``/api/records``):
+
+- ``datasets``: data held in the DAR, DOI prefix 10.71900
+- ``external-datasets``: descriptions of data held elsewhere (e.g. B2SHARE)
+
+Supported identifiers:
+- https://dar.elter-ri.eu/datasets/{id}, https://dar.elter-ri.eu/external-datasets/{id}
+- the same under https://dar.elter-ri.eu/api/
+- DOIs 10.71900/...
+
+The extent comes from the record metadata: ``geoLocations`` (points and
+bounding boxes) and ``temporalCoverages`` (earliest start, latest end).
+"""
+
+import json
+import logging
+import os
+import re
+
+import requests
+
+from geoextent.lib.content_providers.providers import (
+    ContentProvider,
+    create_session,
+)
+
+logger = logging.getLogger("geoextent")
+
+_DAR_BASE = "https://dar.elter-ri.eu"
+
+# Invenio record IDs look like "3a22g-vn835"
+_RECORD_URL_RE = re.compile(
+    r"https?://dar\.elter-ri\.eu/(?:api/)?(datasets|external-datasets)/"
+    r"([a-z0-9]{5}-[a-z0-9]{5})/?(?:[?#].*)?$",
+    re.IGNORECASE,
+)
+_DOI_RE = re.compile(r"(?:^|doi\.org/)(10\.71900/[^\s/?#]+)$", re.IGNORECASE)
+
+
+class ELTERDAR(ContentProvider):
+    """Content provider for the eLTER Digital Asset Register."""
+
+    doi_prefixes = ("10.71900/",)
+
+    @classmethod
+    def provider_info(cls):
+        return {
+            "name": "eLTER DAR",
+            "description": "The eLTER Digital Asset Register (DAR) is the catalogue of datasets of the European Long-Term Ecosystem, critical zone and socio-ecological Research Infrastructure (eLTER RI). It holds datasets of its own and describes datasets held in other repositories, with their locations (points, bounding boxes) and temporal coverage.",
+            "website": "https://dar.elter-ri.eu/",
+            "supported_identifiers": [
+                "https://dar.elter-ri.eu/datasets/{id}",
+                "https://dar.elter-ri.eu/external-datasets/{id}",
+                "https://dar.elter-ri.eu/api/datasets/{id}",
+                "https://dar.elter-ri.eu/api/external-datasets/{id}",
+                "10.71900/{id}",
+            ],
+            "doi_prefix": "10.71900",
+            "examples": [
+                "10.71900/n7gp-1794",
+                "https://dar.elter-ri.eu/external-datasets/ab96a-fyv60",
+            ],
+            "notes": "Metadata-only provider: the extent comes from the record's geoLocations and temporalCoverages.",
+        }
+
+    @property
+    def supports_metadata_extraction(self):
+        return True
+
+    def __init__(self):
+        super().__init__()
+        self.name = "eLTER DAR"
+        self.reference = None
+        self.record_type = None  # "datasets" or "external-datasets"
+        self.record_id = None
+        self.doi = None
+        self.session = create_session()
+        self.session.headers.update(
+            {"Accept": "application/json", "User-Agent": "nuest/geoextent"}
+        )
+
+    def validate_provider(self, reference):
+        """Check if the reference is a DAR record URL or DOI (no network)."""
+        self.reference = reference
+        self.record_type = None
+        self.record_id = None
+        self.doi = None
+
+        m = _RECORD_URL_RE.search(reference.strip())
+        if m:
+            self.record_type = m.group(1).lower()
+            self.record_id = m.group(2).lower()
+            return True
+
+        m = _DOI_RE.search(reference.strip())
+        if m:
+            self.doi = m.group(1).lower()
+            return True
+
+        return False
+
+    def _resolve_doi(self):
+        """Find the record a DOI points to by following doi.org."""
+        response = self._get(f"https://doi.org/{self.doi}", timeout=30)
+        response.raise_for_status()
+        m = _RECORD_URL_RE.search(response.url)
+        if not m:
+            raise ValueError(
+                f"DOI {self.doi} does not resolve to an eLTER DAR record "
+                f"({response.url})"
+            )
+        self.record_type = m.group(1).lower()
+        self.record_id = m.group(2).lower()
+
+    def _fetch_record(self):
+        """Return the record JSON from the DAR API."""
+        if self.record_id is None:
+            self._resolve_doi()
+        url = f"{_DAR_BASE}/api/{self.record_type}/{self.record_id}"
+        logger.debug("Fetching eLTER DAR record from %s", url)
+        response = self._get(url, timeout=30)
+        response.raise_for_status()
+        return response.json()
+
+    @staticmethod
+    def _extract_geometries(metadata):
+        """Return GeoJSON geometries (lon/lat) for the record's geoLocations."""
+        geometries = []
+        for location in metadata.get("geoLocations") or []:
+            point = location.get("point")
+            if point and point.get("longitude") is not None:
+                geometries.append(
+                    {
+                        "type": "Point",
+                        "coordinates": [point["longitude"], point["latitude"]],
+                    }
+                )
+            box = location.get("boundingBox")
+            if box and box.get("westBoundLongitude") is not None:
+                west = box["westBoundLongitude"]
+                east = box["eastBoundLongitude"]
+                south = box["southBoundLatitude"]
+                north = box["northBoundLatitude"]
+                geometries.append(
+                    {
+                        "type": "Polygon",
+                        "coordinates": [
+                            [
+                                [west, south],
+                                [east, south],
+                                [east, north],
+                                [west, north],
+                                [west, south],
+                            ]
+                        ],
+                    }
+                )
+        return geometries
+
+    @staticmethod
+    def _extract_temporal(metadata):
+        """Return (earliest start, latest end) of temporalCoverages, or None."""
+        starts, ends = [], []
+        for coverage in metadata.get("temporalCoverages") or []:
+            if coverage.get("startDate"):
+                starts.append(coverage["startDate"])
+            if coverage.get("endDate"):
+                ends.append(coverage["endDate"])
+        if not starts and not ends:
+            return None
+        start = min(starts) if starts else min(ends)
+        end = max(ends) if ends else max(starts)
+        return (start, end)
+
+    def _create_geojson(self, geometries, temporal, record, folder):
+        """Write the extent as GeoJSON, one feature per geometry."""
+        titles = record.get("metadata", {}).get("titles") or [{}]
+        properties = {
+            "source": "eLTER DAR",
+            "title": titles[0].get("titleText", ""),
+            "record_type": self.record_type,
+            "record_id": self.record_id,
+            "url": self.reference,
+        }
+        if temporal:
+            properties["start_time"] = temporal[0]
+            properties["end_time"] = temporal[1]
+
+        geojson = {
+            "type": "FeatureCollection",
+            "features": [
+                {"type": "Feature", "geometry": geometry, "properties": properties}
+                for geometry in geometries
+            ],
+        }
+        path = os.path.join(folder, f"elterdar_{self.record_id}.geojson")
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(geojson, f, indent=2, ensure_ascii=False)
+        logger.debug("Created GeoJSON file: %s", path)
+        return path
+
+    def download(
+        self,
+        folder,
+        throttle=False,
+        download_data=True,
+        show_progress=True,
+        max_size_bytes=None,
+        max_download_method="ordered",
+        max_download_method_seed=None,
+        download_skip_nogeo=False,
+        download_skip_nogeo_exts=None,
+        max_download_workers=4,
+        progress_callback=None,
+    ):
+        """Write the record's extent as GeoJSON into ``folder``.
+
+        Args:
+            folder (str): Target directory for the GeoJSON output
+            (other parameters accepted for API compatibility but not used)
+
+        Returns:
+            str: Path to the output directory
+        """
+        try:
+            record = self._fetch_record()
+        except requests.RequestException as e:
+            logger.error("Error fetching eLTER DAR record: %s", e)
+            raise
+
+        metadata = record.get("metadata", {})
+        geometries = self._extract_geometries(metadata)
+        temporal = self._extract_temporal(metadata)
+
+        download_dir = os.path.join(folder, f"elterdar_{self.record_id}")
+        os.makedirs(download_dir, exist_ok=True)
+
+        if not geometries:
+            # A feature needs a geometry; without one the time alone is lost
+            logger.warning(
+                "eLTER DAR record %s has no geoLocations with coordinates",
+                self.record_id,
+            )
+            return download_dir
+
+        self._create_geojson(geometries, temporal, record, download_dir)
+        return download_dir

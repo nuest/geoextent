@@ -30,6 +30,7 @@ from .content_providers import RADAR
 from .content_providers import ArcticDataCenter
 from .content_providers import DataOne
 from .content_providers import DEIMSSDR
+from .content_providers import ELTERDAR
 from .content_providers import BAW
 from .content_providers import MDIDE
 from .content_providers import GDIDE
@@ -91,6 +92,7 @@ def _get_content_providers():
         Opara.Opara,
         Senckenberg.Senckenberg,
         DEIMSSDR.DEIMSSDR,  # Before CKAN: deims.org/dataset/... looks like a CKAN URL
+        ELTERDAR.ELTERDAR,  # dar.elter-ri.eu URLs and 10.71900 DOIs, no network in validation
         CKAN.CKAN,  # Generic CKAN catch-all (after specific CKAN providers)
         MendeleyData.MendeleyData,
         NFDI4Earth.NFDI4Earth,  # After DEIMS-SDR: URL-based, no DOIs, no collision risk

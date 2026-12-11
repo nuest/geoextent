@@ -25,6 +25,7 @@ from . import RADAR
 from . import ArcticDataCenter
 from . import DataOne
 from . import DEIMSSDR
+from . import ELTERDAR
 from . import BAW
 from . import MDIDE
 from . import GDIDE
@@ -66,6 +67,7 @@ __all__ = [
     "ArcticDataCenter",
     "DataOne",
     "DEIMSSDR",
+    "ELTERDAR",
     "BAW",
     "MDIDE",
     "GDIDE",

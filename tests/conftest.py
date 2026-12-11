@@ -60,6 +60,7 @@ _PROVIDER_SAMPLE_TESTS = {
     "test_inveniordm_metadata_only_extraction",
     "test_gkhub_package_metadata_fallback",
     "test_deimssdr_site_zobelboden_austria",
+    "test_elterdar_native_dataset_doi",
     "test_baw_metadata_only_extraction",
     "test_mdide_metadata_only_extraction",
     "test_gdide_metadata_only_extraction",

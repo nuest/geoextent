@@ -19,7 +19,7 @@ All content providers support:
 Metadata-First Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
+Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, eLTER DAR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
 
 1. **Phase 1 (metadata):** If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).
 2. **Phase 2 (fallback):** If metadata didn't yield the requested extents, or if the provider doesn't support metadata, fall back to downloading and processing data files.
@@ -130,6 +130,9 @@ Quick Reference
    * - Mendeley Data
      - 10.17632
      - 10.17632/ybx6zp2rfp.1
+   * - eLTER DAR
+     - 10.71900
+     - 10.71900/n7gp-1794
    * - Wikidata
      - Q-numbers / URLs
      - Q64
@@ -1189,6 +1192,38 @@ GDI-DE (geoportal.de)
 - Uses OGC CSW 2.0.2 endpoint with ISO 19115/19139 metadata (same standard as BGR, BAW, MDI-DE)
 - The ``--no-download-data`` flag is accepted but has no effect (there are no data files)
 - Supports bare UUIDs verified against the GDI-DE CSW catalog
+
+eLTER Digital Asset Register (DAR)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** The eLTER Digital Asset Register is the catalogue of datasets of the European Long-Term Ecosystem, critical zone and socio-ecological Research Infrastructure (eLTER RI). It holds datasets of its own and describes datasets held in other repositories. It replaces the dataset records that DEIMS-SDR no longer serves. The extent comes from the record metadata: locations (points and bounding boxes) and temporal coverage.
+
+**Website:** https://dar.elter-ri.eu/
+
+**DOI Prefix:** ``10.71900`` (datasets held in the DAR; external datasets have no DOI of their own)
+
+**Supported Identifier Formats:**
+
+- Dataset URL: ``https://dar.elter-ri.eu/datasets/{id}``
+- External dataset URL: ``https://dar.elter-ri.eu/external-datasets/{id}``
+- The same URLs under ``https://dar.elter-ri.eu/api/``
+- DOI: ``10.71900/n7gp-1794``
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Lago Maggiore sampling station (Italy), 1988-2023
+   python -m geoextent -b -t 10.71900/n7gp-1794
+
+   # Braila Islands (Romania), dataset held in another repository
+   python -m geoextent -b -t https://dar.elter-ri.eu/external-datasets/ab96a-fyv60
+
+**Special Notes:**
+
+- Metadata-only provider: data files are not downloaded
+- Several locations and temporal coverages in one record are merged into one extent
 
 NFDI4Earth Knowledge Hub
 ~~~~~~~~~~~~~~~~~~~~~~~~~
