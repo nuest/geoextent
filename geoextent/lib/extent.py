@@ -1827,72 +1827,104 @@ def _process_remote_download(
         _internal=True,
     )
 
-    # Second metadata fallback: files were downloaded but yielded no extent.
-    # This happens when data files exist but lack geospatial content (e.g.,
-    # plain CSVs without coordinate columns from a CKAN dataset that has rich
-    # spatial metadata in its catalogue record).
+    # Second metadata fallback: the files lack the bounding box or the time
+    # range that was asked for. This happens when data files exist but lack
+    # geospatial or temporal content (e.g., plain CSVs without coordinate
+    # columns from a CKAN dataset that has rich spatial metadata in its
+    # catalogue record). Only the missing part is taken from the metadata; what
+    # the files gave is kept.
+    _missing_bbox = bool(bbox) and not metadata.get("envelope")
+    _missing_tbox = bool(tbox) and not metadata.get("tbox")
     if (
         not _used_metadata_fallback
         and download_data
         and metadata_fallback
         and repository.supports_metadata_extraction
-        and not metadata.get("envelope")
-        and not metadata.get("tbox")
+        and (_missing_bbox or _missing_tbox)
     ):
+        _nothing_from_data = not metadata.get("envelope") and not metadata.get("tbox")
         logger.warning(
-            "Downloaded data files from %s contain no geospatial extent. "
+            "Downloaded data files from %s contain no %s. "
             "Falling back to metadata-only extraction from the catalogue record. "
             "Use --no-metadata-fallback to disable this behavior.",
             repository.name,
+            (
+                "geospatial extent"
+                if _nothing_from_data
+                else "bounding box" if _missing_bbox else "temporal extent"
+            ),
         )
-        import shutil
-
-        # Clear the temp folder and re-download with metadata only
-        for item in os.listdir(tmp):
-            item_path = os.path.join(tmp, item)
-            if os.path.isdir(item_path):
-                shutil.rmtree(item_path)
-            else:
-                os.remove(item_path)
+        _data_follow_info = getattr(repository, "_follow_info", None)
 
         _fallback_follow_kwargs = {}
         if hasattr(repository, "_try_follow_reference"):
             _fallback_follow_kwargs["follow"] = False
 
-        repository.download(
-            tmp,
-            throttle,
-            False,  # download_data=False
-            _child_show_progress,
-            max_size_bytes=max_size_bytes,
-            max_download_method=max_download_method,
-            max_download_method_seed=max_download_method_seed,
-            download_skip_nogeo=download_skip_nogeo,
-            download_skip_nogeo_exts=download_skip_nogeo_exts,
-            max_download_workers=max_download_workers,
-            progress_callback=progress_callback,
-            **_fallback_follow_kwargs,
-        )
-        _used_metadata_fallback = True
+        # The metadata goes into its own folder: the result of the files stays
+        with tempfile.TemporaryDirectory() as meta_tmp:
+            repository.download(
+                meta_tmp,
+                throttle,
+                False,  # download_data=False
+                _child_show_progress,
+                max_size_bytes=max_size_bytes,
+                max_download_method=max_download_method,
+                max_download_method_seed=max_download_method_seed,
+                download_skip_nogeo=download_skip_nogeo,
+                download_skip_nogeo_exts=download_skip_nogeo_exts,
+                max_download_workers=max_download_workers,
+                progress_callback=progress_callback,
+                **_fallback_follow_kwargs,
+            )
+            meta_result = from_directory(
+                meta_tmp,
+                bbox,
+                tbox,
+                convex_hull,
+                details,
+                timeout,
+                show_progress=_child_show_progress,
+                recursive=recursive,
+                include_geojsonio=include_geojsonio,
+                placename=placename,
+                placename_escape=placename_escape,
+                assume_wgs84=assume_wgs84,
+                time_format=time_format,
+                workers=workers,
+                progress_callback=progress_callback,
+                _internal=True,
+            )
 
-        metadata = from_directory(
-            tmp,
-            bbox,
-            tbox,
-            convex_hull,
-            details,
-            timeout,
-            show_progress=_child_show_progress,
-            recursive=recursive,
-            include_geojsonio=include_geojsonio,
-            placename=placename,
-            placename_escape=placename_escape,
-            assume_wgs84=assume_wgs84,
-            time_format=time_format,
-            workers=workers,
-            progress_callback=progress_callback,
-            _internal=True,
-        )
+        if _nothing_from_data:
+            metadata = meta_result
+            _used_metadata_fallback = True
+        else:
+            _filled = False
+            if _missing_bbox and meta_result.get("envelope"):
+                for key in (
+                    "envelope",
+                    "geometry",
+                    "convex_hull",
+                    "place_names",
+                    "geojsonio_url",
+                ):
+                    if key in meta_result:
+                        metadata[key] = meta_result[key]
+                _filled = True
+            if _missing_tbox and meta_result.get("tbox"):
+                metadata["tbox"] = meta_result["tbox"]
+                _filled = True
+            if _filled:
+                metadata["extraction_method"] = "download_with_metadata_fallback"
+                logger.warning(
+                    "Metadata fallback for %s filled the missing part of the "
+                    "extent from catalogue metadata; the rest is based on file "
+                    "contents.",
+                    repository.name,
+                )
+            # Keep the follow info of the data unless only the metadata has one
+            if not _filled or _data_follow_info:
+                repository._follow_info = _data_follow_info
 
     if _used_metadata_fallback:
         metadata["extraction_method"] = "metadata_fallback"

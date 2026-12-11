@@ -69,6 +69,8 @@ By default, geoextent automatically detects this situation and falls back to met
 
 The result includes ``extraction_method: "metadata_fallback"`` to indicate that the automatic fallback was used.
 
+The fallback also runs when the downloaded files give only one of the requested extents, for example dates but no coordinates. The missing bounding box or time range then comes from the metadata, the other part stays as the files gave it, and the result has ``extraction_method: "download_with_metadata_fallback"``.
+
 To disable this behavior, use ``--no-metadata-fallback`` on the CLI or ``metadata_fallback=False`` in the Python API:
 
 .. code-block:: bash

@@ -642,6 +642,23 @@ class TestELTERDARNetwork:
         assert result["envelope"] == pytest.approx([45.73, 8.48, 46.18, 8.86], abs=0.05)
         assert result["followed"]["to"] == "DEIMS-SDR"
 
+    def test_elterdar_followed_data_and_site(self):
+        """Followed B2SHARE files give dates but no coordinates: the box is the site's."""
+        try:
+            result = geoextent.from_remote(
+                "https://dar.elter-ri.eu/external-datasets/5k634-n6g83",
+                bbox=True,
+                tbox=True,
+                show_progress=False,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result["envelope"] == pytest.approx([45.73, 8.48, 46.18, 8.86], abs=0.05)
+        assert result["tbox"][0] == "1988-01-01"
+        assert result["followed"]["to"] == "B2SHARE"
+        assert result["extraction_method"] == "download_with_metadata_fallback"
+
     def test_elterdar_external_dataset(self):
         """Braila Islands (Romania): point plus bounding box, 2020."""
         try:
