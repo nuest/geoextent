@@ -41,9 +41,6 @@ _WIKIDATA_URL_RE = re.compile(
 # SPARQL endpoint
 _SPARQL_ENDPOINT = "https://query.wikidata.org/sparql"
 
-# User-Agent for Wikidata API requests (required by Wikidata)
-_USER_AGENT = "nuest/geoextent (https://github.com/nuest/geoextent)"
-
 # SPARQL query template for extracting coordinates from a single item
 _SPARQL_QUERY = """
 SELECT ?itemLabel ?northLat ?southLat ?eastLon ?westLon ?coord WHERE {{
@@ -88,7 +85,6 @@ class Wikidata(ContentProvider):
         self.qid = None  # e.g. "Q64"
         self.reference = None
         self.session = create_session()
-        self.session.headers.update({"User-Agent": _USER_AGENT})
 
     def validate_provider(self, reference):
         """Check if the reference is a Wikidata Q-number or URL.

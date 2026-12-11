@@ -86,9 +86,6 @@ class DataOne(ContentProvider):
     def _get_session(self):
         if self._session is None:
             self._session = create_session()
-            self._session.headers["User-Agent"] = (
-                "geoextent (https://github.com/nuest/geoextent)"
-            )
         return self._session
 
     def _request(self, url, **kwargs):

@@ -98,9 +98,7 @@ class ELTERDAR(DoiProvider):
         self.record_id = None
         self.doi = None
         self.session = create_session()
-        self.session.headers.update(
-            {"Accept": "application/json", "User-Agent": "nuest/geoextent"}
-        )
+        self.session.headers.update({"Accept": "application/json"})
 
     def validate_provider(self, reference):
         """Check if the reference is a DAR record URL or DOI (no network)."""

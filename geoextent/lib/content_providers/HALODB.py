@@ -86,7 +86,6 @@ class HALODB(ContentProvider):
         self.reference = None
         self.dataset_id = None
         self.session = create_session()
-        self.session.headers.update({"User-Agent": "nuest/geoextent"})
 
     def validate_provider(self, reference):
         """Check if the reference is a HALO DB dataset URL.

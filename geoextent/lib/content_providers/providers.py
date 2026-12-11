@@ -163,9 +163,24 @@ class _Session(Session):
         super().rebuild_auth(prepared_request, response)
 
 
+def user_agent():
+    """The User-Agent of all geoextent HTTP requests.
+
+    Some hosts (e.g. ioerDATA) refuse the default ``python-requests/*`` agent
+    with HTTP 403, and Wikimedia and others ask clients to identify themselves.
+    """
+    from geoextent import __version__
+
+    return f"geoextent/{__version__} (+https://github.com/nuest/geoextent)"
+
+
 def create_session():
-    """A requests session with connection pooling, 5xx retries and default timeouts."""
+    """A requests session with connection pooling, 5xx retries and default timeouts.
+
+    The session sends the geoextent User-Agent (see :func:`user_agent`).
+    """
     session = _Session()
+    session.headers["User-Agent"] = user_agent()
 
     # 429 is handled in send_with_rate_limit (bounded wait, clear error), not
     # here, and Retry-After is not honoured: urllib3 would sleep for it up to

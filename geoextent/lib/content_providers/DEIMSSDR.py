@@ -89,9 +89,7 @@ class DEIMSSDR(ContentProvider):
         self.resource_type = None  # "dataset" (no longer served) or "site"
         self.resource_uuid = None
         self.session = create_session()
-        self.session.headers.update(
-            {"Accept": "application/json", "User-Agent": "nuest/geoextent"}
-        )
+        self.session.headers.update({"Accept": "application/json"})
 
     def validate_provider(self, reference):
         """Check if the reference is a DEIMS-SDR URL.

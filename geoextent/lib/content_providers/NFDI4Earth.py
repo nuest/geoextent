@@ -102,7 +102,6 @@ class NFDI4Earth(ContentProvider):
         self.cordra_id = None  # e.g. "n4e/dthb-82b6552d-..."
         self.cordra_iri = None  # full IRI for SPARQL
         self.session = create_session()
-        self.session.headers.update({"User-Agent": "nuest/geoextent"})
 
     def validate_provider(self, reference):
         """Check if the reference is an NFDI4Earth OneStop4All or Cordra URL.

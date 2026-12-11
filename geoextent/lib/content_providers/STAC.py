@@ -146,7 +146,6 @@ class STAC(ContentProvider):
         self.session = create_session()
         self.session.headers.update(
             {
-                "User-Agent": "nuest/geoextent",
                 "Accept": "application/json",
             }
         )
