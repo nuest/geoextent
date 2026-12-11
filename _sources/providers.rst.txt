@@ -19,7 +19,7 @@ All content providers support:
 Metadata-First Extraction
 ~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
+Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, eLTER DAR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The ``--metadata-first`` flag leverages this for a smart two-phase strategy:
 
 1. **Phase 1 (metadata):** If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).
 2. **Phase 2 (fallback):** If metadata didn't yield the requested extents, or if the provider doesn't support metadata, fall back to downloading and processing data files.
@@ -68,6 +68,8 @@ By default, geoextent automatically detects this situation and falls back to met
    print(result['extraction_method'])  # 'metadata_fallback'
 
 The result includes ``extraction_method: "metadata_fallback"`` to indicate that the automatic fallback was used.
+
+The fallback also runs when the downloaded files give only one of the requested extents, for example dates but no coordinates. The missing bounding box or time range then comes from the metadata, the other part stays as the files gave it, and the result has ``extraction_method: "download_with_metadata_fallback"``.
 
 To disable this behavior, use ``--no-metadata-fallback`` on the CLI or ``metadata_fallback=False`` in the Python API:
 
@@ -130,6 +132,9 @@ Quick Reference
    * - Mendeley Data
      - 10.17632
      - 10.17632/ybx6zp2rfp.1
+   * - eLTER DAR
+     - 10.71900
+     - 10.71900/n7gp-1794
    * - Wikidata
      - Q-numbers / URLs
      - Q64
@@ -565,7 +570,7 @@ GFZ Data Services
 
 **Description:** Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam. Specialized in Earth observation, geophysics, and geoscience research data.
 
-**Website:** https://dataservices.gfz-potsdam.de/
+**Website:** https://dataservices.gfz.de/
 
 **DOI Prefix:** ``10.5880/GFZ``
 
@@ -573,7 +578,9 @@ GFZ Data Services
 
 - DOI: ``10.5880/GFZ.2.1.2020.001``
 - DOI URL: ``https://doi.org/10.5880/GFZ.2.1.2020.001``
-- GFZ URL: ``https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...``
+- GFZ URL: ``https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/...``
+
+URLs of the old site ``dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...`` no longer work; use the dataset's DOI instead.
 
 **Example:**
 
@@ -705,6 +712,7 @@ Mendeley Data
 
 - Uses unauthenticated public API (no OAuth tokens required)
 - No geospatial metadata available; requires downloading data files for extent extraction
+- Since December 2026, Mendeley Data serves its files behind a Cloudflare challenge; geoextent gets each file's storage location with browser TLS impersonation (``curl_cffi``, as for GeoScienceWorld) and downloads the file from there. If the challenge is served anyway, the download fails with a "Cloudflare blocked request" error (:issue:`142`)
 - Full support for download size limiting and geospatial file filtering
 - Parallel downloads supported
 
@@ -1186,6 +1194,50 @@ GDI-DE (geoportal.de)
 - Uses OGC CSW 2.0.2 endpoint with ISO 19115/19139 metadata (same standard as BGR, BAW, MDI-DE)
 - The ``--no-download-data`` flag is accepted but has no effect (there are no data files)
 - Supports bare UUIDs verified against the GDI-DE CSW catalog
+
+eLTER Digital Asset Register (DAR)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+**Description:** The eLTER Digital Asset Register is the catalogue of datasets of the European Long-Term Ecosystem, critical zone and socio-ecological Research Infrastructure (eLTER RI). It holds datasets of its own and describes datasets held in other repositories. It replaces the dataset records that DEIMS-SDR no longer serves. The extent comes from the record metadata: locations (points and bounding boxes) and temporal coverage.
+
+**Website:** https://dar.elter-ri.eu/
+
+**DOI Prefix:** ``10.71900`` (datasets held in the DAR; external datasets have no DOI of their own)
+
+**Supported Identifier Formats:**
+
+- Dataset URL: ``https://dar.elter-ri.eu/datasets/{id}``
+- External dataset URL: ``https://dar.elter-ri.eu/external-datasets/{id}``
+- The same URLs under ``https://dar.elter-ri.eu/api/``
+- DOI: ``10.71900/n7gp-1794``
+
+**Example (Metadata Only):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Lago Maggiore sampling station (Italy), 1988-2023
+   python -m geoextent -b -t --no-download-data 10.71900/n7gp-1794
+
+   # Braila Islands (Romania), dataset held in another repository
+   python -m geoextent -b -t --no-follow https://dar.elter-ri.eu/external-datasets/ab96a-fyv60
+
+**Example (Follow to the Data):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Kerkini Lake hydroperiod (Greece): data held on B2SHARE, extent from the data files
+   python -m geoextent -b https://dar.elter-ri.eu/external-datasets/c9epk-9e910
+
+**Special Notes:**
+
+- External datasets name the repository that holds the data; DOIs (e.g. B2SHARE) are followed to supported providers and the extent comes from the data files. The result then has a ``followed`` entry. Use ``--no-follow`` to use the DAR record only.
+- For datasets held in the DAR itself, the public data files are downloaded and extracted together with the record's locations and temporal coverage; ``--max-download-size`` and ``--download-skip-nogeo`` apply
+- If no reference can be followed, or with ``--no-download-data``, the extent comes from the record's locations and temporal coverage
+- Data files can be large (hundreds of MB for satellite products); ``--max-download-size`` applies to the followed download
+- Several locations and temporal coverages in one record are merged into one extent
+- A record without locations (common for external datasets) gets the boundary of its DEIMS-SDR site, and the site's operating period if the record has no temporal coverage; the result has a ``followed`` entry for DEIMS-SDR. This is coarser than a dataset location
 
 NFDI4Earth Knowledge Hub
 ~~~~~~~~~~~~~~~~~~~~~~~~~

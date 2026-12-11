@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev76+gec4c81da5 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev85+g3e700bdba documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=af97d374"></script>
+    <script src="_static/documentation_options.js?v=37ba297c"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -55,6 +55,7 @@
 <ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> and <code class="docutils literal notranslate"><span class="pre">FORGEJO_TOKEN</span></code> are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as <code class="docutils literal notranslate"><span class="pre">GEOEXTENT_GIT_TOKENS=&quot;host=token,...&quot;</span></code> (see <a class="reference internal" href="providers.html"><span class="doc">Content Providers</span></a>).</p></li>
 <li><p>OSF projects can no longer be given as a bare project ID (<code class="docutils literal notranslate"><span class="pre">4xe6z</span></code>); use the project URL (<code class="docutils literal notranslate"><span class="pre">https://osf.io/4xe6z/</span></code>), <code class="docutils literal notranslate"><span class="pre">OSF.IO/4xe6z</span></code> or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like <code class="docutils literal notranslate"><span class="pre">SO255</span></code>, was sent to OSF.</p></li>
+<li><p>DEIMS-SDR dataset URLs (<code class="docutils literal notranslate"><span class="pre">deims.org/dataset/...</span></code>) now give an error, because DEIMS-SDR no longer serves dataset records; site URLs still work and now also give the period the site has been running as temporal extent (<a class="reference external" href="https://github.com/nuest/geoextent/issues/140">#140</a>).</p></li>
 <li><p>Senckenberg datasets can no longer be given as a bare name (<code class="docutils literal notranslate"><span class="pre">as-sahabi-1</span></code>); use the dataset URL (<code class="docutils literal notranslate"><span class="pre">https://dataportal.senckenberg.de/dataset/as-sahabi-1</span></code>), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.</p></li>
 </ul>
 </li>
@@ -65,6 +66,8 @@
 </li>
 <li><p><strong>Improvements</strong></p>
 <ul>
+<li><p>The automatic metadata fallback now fills only the missing part of an extent: if downloaded files give dates but no coordinates (or the reverse), the missing bounding box or time range comes from the repository metadata and the rest is kept, reported as <code class="docutils literal notranslate"><span class="pre">extraction_method:</span> <span class="pre">&quot;download_with_metadata_fallback&quot;</span></code>.</p></li>
+<li><p>Add the eLTER Digital Asset Register (DAR) as content provider: extract the spatial and temporal extent of eLTER datasets from <code class="docutils literal notranslate"><span class="pre">dar.elter-ri.eu</span></code> URLs and <code class="docutils literal notranslate"><span class="pre">10.71900</span></code> DOIs, using the record’s locations and temporal coverage, the record’s data files when the dataset is held in the DAR, the data files of a supported repository such as B2SHARE when the record points to one, or the DEIMS-SDR site boundary when the record has no locations (<a class="reference external" href="https://github.com/nuest/geoextent/issues/146">#146</a>).</p></li>
 <li><p>Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">osis.geomar.de</span></code> expedition URLs, using the positions and times of the expedition’s stations and deployments (<a class="reference external" href="https://github.com/nuest/geoextent/issues/126">#126</a>).</p></li>
 <li><p>Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">maps.geomar.de</span></code> expedition URLs, using the ship track and the expedition dates (<a class="reference external" href="https://github.com/nuest/geoextent/issues/125">#125</a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.</p></li>
@@ -74,6 +77,9 @@
 </li>
 <li><p><strong>Bug fixes</strong></p>
 <ul>
+<li><p>Fix Mendeley Data file downloads, which Mendeley now protects with a Cloudflare challenge; if the challenge cannot be passed, the extraction fails with an error that says so instead of returning an empty result (<a class="reference external" href="https://github.com/nuest/geoextent/issues/142">#142</a>).</p></li>
+<li><p>Fix the command line printing a Python traceback for every failed extraction; it now prints the error message, and the traceback only with <code class="docutils literal notranslate"><span class="pre">--debug</span></code>.</p></li>
+<li><p>Fix GFZ Data Services datasets failing after the repository moved to <code class="docutils literal notranslate"><span class="pre">dataservices.gfz.de</span></code>; links to the old site <code class="docutils literal notranslate"><span class="pre">dataservices.gfz-potsdam.de</span></code> now give an error asking for the dataset’s DOI (<a class="reference external" href="https://github.com/nuest/geoextent/issues/139">#139</a>).</p></li>
 <li><p>Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old <code class="docutils literal notranslate"><span class="pre">data.gov.au/dataset/...</span></code> links now that data.gov.au serves CKAN under <code class="docutils literal notranslate"><span class="pre">/data/</span></code>.</p></li>
 <li><p>Fix the command line not asking whether to continue when a Dataverse download exceeds <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code>, failing instead.</p></li>
 <li><p>Fix UKCEH data packages being downloaded although their size exceeds <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code>, instead of asking whether to continue.</p></li>

@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev76+gec4c81da5 documentation</title>
+    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev85+g3e700bdba documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=af97d374"></script>
+    <script src="../_static/documentation_options.js?v=37ba297c"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -167,7 +167,7 @@
 <dl class="std option">
 <dt class="sig sig-object std" id="cmdoption-no-follow">
 <span class="sig-name descname"><span class="pre">--no-follow</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-no-follow" title="Link to this definition">¶</a></dt>
-<dd><p>disable following external DOIs/URLs to other providers (e.g., DEIMS-SDR datasets referencing Zenodo). By default, geoextent follows these references to extract actual data extents.</p>
+<dd><p>disable following external DOIs/URLs to other providers (e.g., NFDI4Earth datasets with a landing page on Zenodo). By default, geoextent follows these references to extract actual data extents.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -487,8 +487,8 @@ options:
                         metadata-only extraction if data files are unavailable
                         and the provider supports metadata)
   --no-follow           disable following external DOIs/URLs to other
-                        providers (e.g., DEIMS-SDR datasets referencing
-                        Zenodo). By default, geoextent follows these
+                        providers (e.g., NFDI4Earth datasets with a landing
+                        page on Zenodo). By default, geoextent follows these
                         references to extract actual data extents.
   --no-progress         disable progress bars during download and extraction
   --quiet               suppress all console messages including warnings,
@@ -682,7 +682,7 @@ Supported data repositories:
 - Pangaea (pangaea.de)
 - OSF (osf.io)
 - Dataverse (dataverse.org)
-- GFZ (dataservices.gfz-potsdam.de)
+- GFZ (dataservices.gfz.de)
 - RADAR (radar-service.eu)
 - Arctic Data Center (arcticdata.io)
 - DataONE (dataone.org)
@@ -694,9 +694,10 @@ Supported data repositories:
 - GDI-DE (geoportal.de)
 - Opara (opara.zih.tu-dresden.de)
 - Senckenberg (dataportal.senckenberg.de)
+- DEIMS-SDR (deims.org)
+- eLTER DAR (dar.elter-ri.eu)
 - CKAN (ckan.org)
 - Mendeley Data (data.mendeley.com)
-- DEIMS-SDR (deims.org)
 - NFDI4Earth (onestop4all.nfdi4earth.de)
 - HALO DB (halo-db.pa.op.dlr.de)
 - GEOMAR Maps (maps.geomar.de/maps_docu)
@@ -903,7 +904,7 @@ Supported data repositories:
 <pre class="stderr literal-block">Processing directory: folder_two_files:   0%|          | 0/2 [00:00&lt;?, ?item/s, Processing districtes.geojson]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 220.08item/s, Processing muenster_ring_zeit.geojson]</pre>
+<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 197.49item/s, Processing muenster_ring_zeit.geojson]</pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">                                                                                                                               </pre>
@@ -1093,12 +1094,6 @@ Supported data repositories:
 </pre></div>
 </div>
 </section>
-<section id="extract-from-deims-sdr-dataset">
-<h3>Extract from DEIMS-SDR (dataset)<a class="headerlink" href="#extract-from-deims-sdr-dataset" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">deims</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="n">dataset</span><span class="o">/</span><span class="mi">3</span><span class="n">d87da8b</span><span class="o">-</span><span class="mi">2</span><span class="n">b07</span><span class="o">-</span><span class="mi">41</span><span class="n">c7</span><span class="o">-</span><span class="n">bf05</span><span class="o">-</span><span class="mi">417832</span><span class="n">de4fa2</span>
-</pre></div>
-</div>
-</section>
 <section id="extract-from-deims-sdr-site">
 <h3>Extract from DEIMS-SDR (site)<a class="headerlink" href="#extract-from-deims-sdr-site" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">deims</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="mi">8</span><span class="n">eda49e9</span><span class="o">-</span><span class="mi">1</span><span class="n">f4e</span><span class="o">-</span><span class="mi">4</span><span class="n">f3e</span><span class="o">-</span><span class="n">b58e</span><span class="o">-</span><span class="n">e0bb25dc32a6</span>
@@ -1144,13 +1139,6 @@ Supported data repositories:
 <section id="extract-from-seanoe-whale-biologging-with-geojson-io-preview">
 <h3>Extract from SEANOE (whale biologging with geojson.io preview)<a class="headerlink" href="#extract-from-seanoe-whale-biologging-with-geojson-io-preview" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="o">--</span><span class="n">geojsonio</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">download</span><span class="o">-</span><span class="n">data</span> <span class="mf">10.17882</span><span class="o">/</span><span class="mi">112127</span>
-</pre></div>
-</div>
-</section>
-<section id="extract-from-deims-sdr-without-following-external-references">
-<h3>Extract from DEIMS-SDR without following external references<a class="headerlink" href="#extract-from-deims-sdr-without-following-external-references" title="Link to this heading">¶</a></h3>
-<p>By default, DEIMS-SDR datasets that reference external repositories (e.g., Zenodo, PANGAEA) are followed for actual data extent extraction. Use <code class="docutils literal notranslate"><span class="pre">--no-follow</span></code> to disable this and use DEIMS metadata only:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">geoextent</span> <span class="o">-</span><span class="n">b</span> <span class="o">-</span><span class="n">t</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">follow</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">deims</span><span class="o">.</span><span class="n">org</span><span class="o">/</span><span class="n">dataset</span><span class="o">/</span><span class="mi">3</span><span class="n">d87da8b</span><span class="o">-</span><span class="mi">2</span><span class="n">b07</span><span class="o">-</span><span class="mi">41</span><span class="n">c7</span><span class="o">-</span><span class="n">bf05</span><span class="o">-</span><span class="mi">417832</span><span class="n">de4fa2</span>
 </pre></div>
 </div>
 </section>

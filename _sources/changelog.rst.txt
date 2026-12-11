@@ -9,6 +9,7 @@ Unreleased
 
   - ``GITLAB_TOKEN`` and ``FORGEJO_TOKEN`` are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as ``GEOEXTENT_GIT_TOKENS="host=token,..."`` (see :doc:`providers`).
   - OSF projects can no longer be given as a bare project ID (``4xe6z``); use the project URL (``https://osf.io/4xe6z/``), ``OSF.IO/4xe6z`` or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like ``SO255``, was sent to OSF.
+  - DEIMS-SDR dataset URLs (``deims.org/dataset/...``) now give an error, because DEIMS-SDR no longer serves dataset records; site URLs still work and now also give the period the site has been running as temporal extent (:issue:`140`).
   - Senckenberg datasets can no longer be given as a bare name (``as-sahabi-1``); use the dataset URL (``https://dataportal.senckenberg.de/dataset/as-sahabi-1``), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.
 
 - **Dependencies**
@@ -17,6 +18,8 @@ Unreleased
 
 - **Improvements**
 
+  - The automatic metadata fallback now fills only the missing part of an extent: if downloaded files give dates but no coordinates (or the reverse), the missing bounding box or time range comes from the repository metadata and the rest is kept, reported as ``extraction_method: "download_with_metadata_fallback"``.
+  - Add the eLTER Digital Asset Register (DAR) as content provider: extract the spatial and temporal extent of eLTER datasets from ``dar.elter-ri.eu`` URLs and ``10.71900`` DOIs, using the record's locations and temporal coverage, the record's data files when the dataset is held in the DAR, the data files of a supported repository such as B2SHARE when the record points to one, or the DEIMS-SDR site boundary when the record has no locations (:issue:`146`).
   - Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``osis.geomar.de`` expedition URLs, using the positions and times of the expedition's stations and deployments (:issue:`126`).
   - Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``maps.geomar.de`` expedition URLs, using the ship track and the expedition dates (:issue:`125`).
   - ``--max-download-size`` now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.
@@ -25,6 +28,9 @@ Unreleased
 
 - **Bug fixes**
 
+  - Fix Mendeley Data file downloads, which Mendeley now protects with a Cloudflare challenge; if the challenge cannot be passed, the extraction fails with an error that says so instead of returning an empty result (:issue:`142`).
+  - Fix the command line printing a Python traceback for every failed extraction; it now prints the error message, and the traceback only with ``--debug``.
+  - Fix GFZ Data Services datasets failing after the repository moved to ``dataservices.gfz.de``; links to the old site ``dataservices.gfz-potsdam.de`` now give an error asking for the dataset's DOI (:issue:`139`).
   - Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old ``data.gov.au/dataset/...`` links now that data.gov.au serves CKAN under ``/data/``.
   - Fix the command line not asking whether to continue when a Dataverse download exceeds ``--max-download-size``, failing instead.
   - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.

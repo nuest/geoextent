@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Content Providers &#8212; geoextent 0.13.1.dev76+gec4c81da5 documentation</title>
+    <title>Content Providers &#8212; geoextent 0.13.1.dev85+g3e700bdba documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=af97d374"></script>
+    <script src="_static/documentation_options.js?v=37ba297c"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -63,7 +63,7 @@
 </ul>
 <section id="metadata-first-extraction">
 <h3>Metadata-First Extraction<a class="headerlink" href="#metadata-first-extraction" title="Link to this heading">¶</a></h3>
-<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
+<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, eLTER DAR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
 <ol class="arabic simple">
 <li><p><strong>Phase 1 (metadata):</strong> If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).</p></li>
 <li><p><strong>Phase 2 (fallback):</strong> If metadata didn’t yield the requested extents, or if the provider doesn’t support metadata, fall back to downloading and processing data files.</p></li>
@@ -103,6 +103,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 </pre></div>
 </div>
 <p>The result includes <code class="docutils literal notranslate"><span class="pre">extraction_method:</span> <span class="pre">&quot;metadata_fallback&quot;</span></code> to indicate that the automatic fallback was used.</p>
+<p>The fallback also runs when the downloaded files give only one of the requested extents, for example dates but no coordinates. The missing bounding box or time range then comes from the metadata, the other part stays as the files gave it, and the result has <code class="docutils literal notranslate"><span class="pre">extraction_method:</span> <span class="pre">&quot;download_with_metadata_fallback&quot;</span></code>.</p>
 <p>To disable this behavior, use <code class="docutils literal notranslate"><span class="pre">--no-metadata-fallback</span></code> on the CLI or <code class="docutils literal notranslate"><span class="pre">metadata_fallback=False</span></code> in the Python API:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>--no-metadata-fallback<span class="w"> </span>https://gkhub.earthobservations.org/packages/msaw9-hzd25
 </pre></div>
@@ -184,67 +185,71 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <td><p>10.17632</p></td>
 <td><p>10.17632/ybx6zp2rfp.1</p></td>
 </tr>
-<tr class="row-odd"><td><p>Wikidata</p></td>
+<tr class="row-odd"><td><p>eLTER DAR</p></td>
+<td><p>10.71900</p></td>
+<td><p>10.71900/n7gp-1794</p></td>
+</tr>
+<tr class="row-even"><td><p>Wikidata</p></td>
 <td><p>Q-numbers / URLs</p></td>
 <td><p>Q64</p></td>
 </tr>
-<tr class="row-even"><td><p>RADAR</p></td>
+<tr class="row-odd"><td><p>RADAR</p></td>
 <td><p>10.35097</p></td>
 <td><p>10.35097/tvn5vujqfvf99f32</p></td>
 </tr>
-<tr class="row-odd"><td><p>Arctic Data Center</p></td>
+<tr class="row-even"><td><p>Arctic Data Center</p></td>
 <td><p>10.18739</p></td>
 <td><p>10.18739/A2Z892H2J</p></td>
 </tr>
-<tr class="row-even"><td><p>DataONE</p></td>
+<tr class="row-odd"><td><p>DataONE</p></td>
 <td><p>10.5063, 10.6085</p></td>
 <td><p>10.5063/F1Z60M87</p></td>
 </tr>
-<tr class="row-odd"><td><p>SEANOE</p></td>
+<tr class="row-even"><td><p>SEANOE</p></td>
 <td><p>10.17882</p></td>
 <td><p>10.17882/105467</p></td>
 </tr>
-<tr class="row-even"><td><p>UKCEH (EIDC)</p></td>
+<tr class="row-odd"><td><p>UKCEH (EIDC)</p></td>
 <td><p>10.5285</p></td>
 <td><p>10.5285/dd35316a-…</p></td>
 </tr>
-<tr class="row-odd"><td><p>GDI-DE</p></td>
+<tr class="row-even"><td><p>GDI-DE</p></td>
 <td><p>UUIDs / URLs</p></td>
 <td><p>geoportal.de/Metadata/{uuid}</p></td>
 </tr>
-<tr class="row-even"><td><p>NFDI4Earth</p></td>
+<tr class="row-odd"><td><p>NFDI4Earth</p></td>
 <td><p>OneStop4All / URLs</p></td>
 <td><p>onestop4all.nfdi4earth.de/result/{id}</p></td>
 </tr>
-<tr class="row-odd"><td><p>STAC</p></td>
+<tr class="row-even"><td><p>STAC</p></td>
 <td><p>Collection URLs</p></td>
 <td><p><a class="reference external" href="https:/">https:/</a>/{host}/collections/{id}</p></td>
 </tr>
-<tr class="row-even"><td><p>CKAN (any)</p></td>
+<tr class="row-odd"><td><p>CKAN (any)</p></td>
 <td><p>Dataset URLs</p></td>
 <td><p><a class="reference external" href="https:/">https:/</a>/{host}/dataset/{id}</p></td>
 </tr>
-<tr class="row-odd"><td><p>GEOMAR Maps</p></td>
+<tr class="row-even"><td><p>GEOMAR Maps</p></td>
 <td><p>Expedition URLs</p></td>
 <td><p><a class="reference external" href="https://maps.geomar.de/mapgen_ds/expeditions">https://maps.geomar.de/mapgen_ds/expeditions</a>/{leg}</p></td>
 </tr>
-<tr class="row-even"><td><p>GEOMAR OSIS</p></td>
+<tr class="row-odd"><td><p>GEOMAR OSIS</p></td>
 <td><p>Expedition URLs</p></td>
 <td><p><a class="reference external" href="https://osis.geomar.de/app/expeditions">https://osis.geomar.de/app/expeditions</a>/{id}</p></td>
 </tr>
-<tr class="row-odd"><td><p>GitHub</p></td>
+<tr class="row-even"><td><p>GitHub</p></td>
 <td><p>Repository URLs</p></td>
 <td><p><a class="reference external" href="https://github.com">https://github.com</a>/{owner}/{repo}</p></td>
 </tr>
-<tr class="row-even"><td><p>GitLab</p></td>
+<tr class="row-odd"><td><p>GitLab</p></td>
 <td><p>Repository URLs</p></td>
 <td><p><a class="reference external" href="https://gitlab.com">https://gitlab.com</a>/{ns}/{project}</p></td>
 </tr>
-<tr class="row-odd"><td><p>Software Heritage</p></td>
+<tr class="row-even"><td><p>Software Heritage</p></td>
 <td><p>SWHIDs / URLs</p></td>
 <td><p>swh:1:dir:&lt;40-hex&gt;</p></td>
 </tr>
-<tr class="row-even"><td><p>Remote Raster</p></td>
+<tr class="row-odd"><td><p>Remote Raster</p></td>
 <td><p>HTTP(S) URLs</p></td>
 <td><p><a class="reference external" href="https://*/*.tif">https://*/*.tif</a></p></td>
 </tr>
@@ -600,14 +605,15 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <section id="gfz-data-services">
 <h3>GFZ Data Services<a class="headerlink" href="#gfz-data-services" title="Link to this heading">¶</a></h3>
 <p><strong>Description:</strong> Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam. Specialized in Earth observation, geophysics, and geoscience research data.</p>
-<p><strong>Website:</strong> <a class="reference external" href="https://dataservices.gfz-potsdam.de/">https://dataservices.gfz-potsdam.de/</a></p>
+<p><strong>Website:</strong> <a class="reference external" href="https://dataservices.gfz.de/">https://dataservices.gfz.de/</a></p>
 <p><strong>DOI Prefix:</strong> <code class="docutils literal notranslate"><span class="pre">10.5880/GFZ</span></code></p>
 <p><strong>Supported Identifier Formats:</strong></p>
 <ul class="simple">
 <li><p>DOI: <code class="docutils literal notranslate"><span class="pre">10.5880/GFZ.2.1.2020.001</span></code></p></li>
 <li><p>DOI URL: <code class="docutils literal notranslate"><span class="pre">https://doi.org/10.5880/GFZ.2.1.2020.001</span></code></p></li>
-<li><p>GFZ URL: <code class="docutils literal notranslate"><span class="pre">https://dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...</span></code></p></li>
+<li><p>GFZ URL: <code class="docutils literal notranslate"><span class="pre">https://dataservices.gfz.de/10.5880/gfz.2.1.2020.001/...</span></code></p></li>
 </ul>
+<p>URLs of the old site <code class="docutils literal notranslate"><span class="pre">dataservices.gfz-potsdam.de/panmetaworks/showshort.php?id=...</span></code> no longer work; use the dataset’s DOI instead.</p>
 <p><strong>Example:</strong></p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span><span class="m">10</span>.5880/GFZ.2.1.2020.001
 </pre></div>
@@ -715,6 +721,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <ul class="simple">
 <li><p>Uses unauthenticated public API (no OAuth tokens required)</p></li>
 <li><p>No geospatial metadata available; requires downloading data files for extent extraction</p></li>
+<li><p>Since December 2026, Mendeley Data serves its files behind a Cloudflare challenge; geoextent gets each file’s storage location with browser TLS impersonation (<code class="docutils literal notranslate"><span class="pre">curl_cffi</span></code>, as for GeoScienceWorld) and downloads the file from there. If the challenge is served anyway, the download fails with a “Cloudflare blocked request” error (<a class="reference external" href="https://github.com/nuest/geoextent/issues/142">#142</a>)</p></li>
 <li><p>Full support for download size limiting and geospatial file filtering</p></li>
 <li><p>Parallel downloads supported</p></li>
 </ul>
@@ -1151,6 +1158,41 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <li><p>Uses OGC CSW 2.0.2 endpoint with ISO 19115/19139 metadata (same standard as BGR, BAW, MDI-DE)</p></li>
 <li><p>The <code class="docutils literal notranslate"><span class="pre">--no-download-data</span></code> flag is accepted but has no effect (there are no data files)</p></li>
 <li><p>Supports bare UUIDs verified against the GDI-DE CSW catalog</p></li>
+</ul>
+</section>
+<section id="elter-digital-asset-register-dar">
+<h3>eLTER Digital Asset Register (DAR)<a class="headerlink" href="#elter-digital-asset-register-dar" title="Link to this heading">¶</a></h3>
+<p><strong>Description:</strong> The eLTER Digital Asset Register is the catalogue of datasets of the European Long-Term Ecosystem, critical zone and socio-ecological Research Infrastructure (eLTER RI). It holds datasets of its own and describes datasets held in other repositories. It replaces the dataset records that DEIMS-SDR no longer serves. The extent comes from the record metadata: locations (points and bounding boxes) and temporal coverage.</p>
+<p><strong>Website:</strong> <a class="reference external" href="https://dar.elter-ri.eu/">https://dar.elter-ri.eu/</a></p>
+<p><strong>DOI Prefix:</strong> <code class="docutils literal notranslate"><span class="pre">10.71900</span></code> (datasets held in the DAR; external datasets have no DOI of their own)</p>
+<p><strong>Supported Identifier Formats:</strong></p>
+<ul class="simple">
+<li><p>Dataset URL: <code class="docutils literal notranslate"><span class="pre">https://dar.elter-ri.eu/datasets/{id}</span></code></p></li>
+<li><p>External dataset URL: <code class="docutils literal notranslate"><span class="pre">https://dar.elter-ri.eu/external-datasets/{id}</span></code></p></li>
+<li><p>The same URLs under <code class="docutils literal notranslate"><span class="pre">https://dar.elter-ri.eu/api/</span></code></p></li>
+<li><p>DOI: <code class="docutils literal notranslate"><span class="pre">10.71900/n7gp-1794</span></code></p></li>
+</ul>
+<p><strong>Example (Metadata Only):</strong></p>
+<div class="smoke-check-network highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Lago Maggiore sampling station (Italy), 1988-2023</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>--no-download-data<span class="w"> </span><span class="m">10</span>.71900/n7gp-1794
+
+<span class="c1"># Braila Islands (Romania), dataset held in another repository</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>--no-follow<span class="w"> </span>https://dar.elter-ri.eu/external-datasets/ab96a-fyv60
+</pre></div>
+</div>
+<p><strong>Example (Follow to the Data):</strong></p>
+<div class="smoke-check-network highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Kerkini Lake hydroperiod (Greece): data held on B2SHARE, extent from the data files</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>https://dar.elter-ri.eu/external-datasets/c9epk-9e910
+</pre></div>
+</div>
+<p><strong>Special Notes:</strong></p>
+<ul class="simple">
+<li><p>External datasets name the repository that holds the data; DOIs (e.g. B2SHARE) are followed to supported providers and the extent comes from the data files. The result then has a <code class="docutils literal notranslate"><span class="pre">followed</span></code> entry. Use <code class="docutils literal notranslate"><span class="pre">--no-follow</span></code> to use the DAR record only.</p></li>
+<li><p>For datasets held in the DAR itself, the public data files are downloaded and extracted together with the record’s locations and temporal coverage; <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> and <code class="docutils literal notranslate"><span class="pre">--download-skip-nogeo</span></code> apply</p></li>
+<li><p>If no reference can be followed, or with <code class="docutils literal notranslate"><span class="pre">--no-download-data</span></code>, the extent comes from the record’s locations and temporal coverage</p></li>
+<li><p>Data files can be large (hundreds of MB for satellite products); <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> applies to the followed download</p></li>
+<li><p>Several locations and temporal coverages in one record are merged into one extent</p></li>
+<li><p>A record without locations (common for external datasets) gets the boundary of its DEIMS-SDR site, and the site’s operating period if the record has no temporal coverage; the result has a <code class="docutils literal notranslate"><span class="pre">followed</span></code> entry for DEIMS-SDR. This is coarser than a dataset location</p></li>
 </ul>
 </section>
 <section id="nfdi4earth-knowledge-hub">

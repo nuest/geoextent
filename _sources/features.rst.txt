@@ -189,7 +189,7 @@ All supported content providers are included with their name, description, websi
 
    Open-source web application from Harvard University for sharing and preserving research data across disciplines.
 
-7. **GFZ Data Services** - ``10.5880/GFZ`` - `dataservices.gfz-potsdam.de <https://dataservices.gfz-potsdam.de/>`_
+7. **GFZ Data Services** - ``10.5880/GFZ`` - `dataservices.gfz.de <https://dataservices.gfz.de/>`_
 
    Curated repository for geosciences domain hosted at GFZ German Research Centre in Potsdam.
 
@@ -553,9 +553,9 @@ The placename appears in the GeoJSON output's feature properties, providing geog
 The same lookup also works for remote sources — the placename is computed on
 the merged extent across all per-resource extractions. For example::
 
-   python -m geoextent -b -t --placename https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f
+   python -m geoextent -b --placename https://deims.org/8eda49e9-1f4e-4f3e-b58e-e0bb25dc32a6
 
-returns the LTER bird-survey area in NE Germany with reverse-geocoded context::
+returns the LTER Zobelboden site in Austria with reverse-geocoded context::
 
    {
      "type": "FeatureCollection",
@@ -564,18 +564,17 @@ returns the LTER bird-survey area in NE Germany with reverse-geocoded context::
          "type": "Feature",
          "geometry": {
            "type": "Polygon",
-           "coordinates": [[[13.454732, 53.286329], [13.882981, 53.286329],
-                            [13.882981, 53.439363], [13.454732, 53.439363],
-                            [13.454732, 53.286329]]]
+           "coordinates": [[[14.435427899355, 47.837597720612], [14.45277090273, 47.837597720612],
+                            [14.45277090273, 47.84695277029], [14.435427899355, 47.84695277029],
+                            [14.435427899355, 47.837597720612]]]
          },
          "properties": {
-           "placename": "Brandenburg, Deutschland, Uckermark",
-           "tbox": ["1999-02-28", "1999-02-28"]
+           "placename": "Klaushütte, Reichraming, Bezirk Steyr-Land, Oberösterreich, 4462, Österreich"
          }
        }
      ],
      "geoextent_extraction": {
-       "inputs": ["https://deims.org/dataset/5244d4e4-a206-11e2-b534-005056ab003f"],
+       "inputs": ["https://deims.org/8eda49e9-1f4e-4f3e-b58e-e0bb25dc32a6"],
        "format": "remote",
        "extent_type": "bounding_box"
      }

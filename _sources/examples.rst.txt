@@ -132,19 +132,13 @@ Convex hull from a multi-region UKCEH dataset (3 bounding boxes across Africa):
 DEIMS-SDR Example
 ^^^^^^^^^^^^^^^^^^
 
-Extract extent from a DEIMS-SDR ecological research dataset (metadata-only):
-
-::
-
-   python -m geoextent -b -t https://deims.org/dataset/3d87da8b-2b07-41c7-bf05-417832de4fa2
-
 Extract spatial extent from a DEIMS-SDR research site:
 
 ::
 
    python -m geoextent -b https://deims.org/8eda49e9-1f4e-4f3e-b58e-e0bb25dc32a6
 
-DEIMS-SDR is a metadata-only provider. It extracts geospatial boundaries (POINT, POLYGON, MULTIPOLYGON) and temporal ranges from the DEIMS-SDR REST API for long-term ecological research sites and datasets.
+DEIMS-SDR is a metadata-only provider. It extracts the boundaries (POINT, POLYGON, MULTIPOLYGON) of long-term ecological research sites and the period they have been running from the DEIMS-SDR REST API. DEIMS-SDR no longer serves dataset records; ``deims.org/dataset/...`` URLs give an error.
 
 NFDI4Earth Knowledge Hub Example
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
