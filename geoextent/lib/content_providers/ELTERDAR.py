@@ -15,7 +15,9 @@ Supported identifiers:
 - DOIs 10.71900/...
 
 The extent comes from the record metadata: ``geoLocations`` (points and
-bounding boxes) and ``temporalCoverages`` (earliest start, latest end).
+bounding boxes) and ``temporalCoverages`` (earliest start, latest end). For
+``datasets`` the data files (``/api/datasets/{id}/files``) are downloaded too
+(with ``download_data``) and the metadata extent is written next to them.
 
 With ``download_data`` and ``follow`` (the defaults), the references of a record
 to the data held elsewhere (DOIs in ``alternateIdentifiers``, a record URI in
@@ -32,12 +34,13 @@ import shutil
 from urllib.parse import urlparse
 
 import requests
+from tqdm import tqdm
 
 from geoextent.lib import helpfunctions as hf
-from geoextent.lib.exceptions import DownloadSizeExceeded
+from geoextent.lib.exceptions import DownloadLimitReached, DownloadSizeExceeded
 
 from geoextent.lib.content_providers.providers import (
-    ContentProvider,
+    DoiProvider,
     create_session,
 )
 
@@ -54,7 +57,7 @@ _RECORD_URL_RE = re.compile(
 _DOI_RE = re.compile(r"(?:^|doi\.org/)(10\.71900/[^\s/?#]+)$", re.IGNORECASE)
 
 
-class ELTERDAR(ContentProvider):
+class ELTERDAR(DoiProvider):
     """Content provider for the eLTER Digital Asset Register."""
 
     doi_prefixes = ("10.71900/",)
@@ -138,6 +141,112 @@ class ELTERDAR(ContentProvider):
         response = self._get(url, timeout=30)
         response.raise_for_status()
         return response.json()
+
+    @staticmethod
+    def _parse_files(files_response):
+        """Return ``{name, url, size}`` for the completed files of a files listing."""
+        files = []
+        for entry in files_response.get("entries") or []:
+            content_url = (entry.get("links") or {}).get("content")
+            if entry.get("status") != "completed" or not content_url:
+                continue
+            files.append(
+                {
+                    "name": entry["key"],
+                    "url": content_url,
+                    "size": entry.get("size") or 0,
+                }
+            )
+        return files
+
+    def _list_files(self):
+        """Return the files of a ``datasets`` record from the DAR files API."""
+        url = f"{_DAR_BASE}/api/{self.record_type}/{self.record_id}/files"
+        logger.debug("Listing eLTER DAR files from %s", url)
+        response = self._get(url, timeout=30)
+        response.raise_for_status()
+        return self._parse_files(response.json())
+
+    def _download_own_files(
+        self,
+        folder,
+        throttle,
+        show_progress,
+        max_size_bytes,
+        max_download_method,
+        max_download_method_seed,
+        download_skip_nogeo,
+        download_skip_nogeo_exts,
+    ):
+        """Download the data files of a DAR ``datasets`` record into ``folder``."""
+        try:
+            files = self._list_files()
+        except requests.RequestException as e:
+            logger.warning(
+                "eLTER DAR: could not list the files of %s (%s), using the record "
+                "metadata",
+                self.record_id,
+                e,
+            )
+            return
+        if not files:
+            logger.info("eLTER DAR record %s has no public files", self.record_id)
+            return
+
+        if download_skip_nogeo:
+            files = self._filter_geospatial_files(
+                files,
+                skip_non_geospatial=download_skip_nogeo,
+                max_size_mb=None,
+                additional_extensions=download_skip_nogeo_exts,
+            )
+        if max_size_bytes is not None:
+            if max_download_method_seed is None:
+                max_download_method_seed = hf.DEFAULT_DOWNLOAD_SAMPLE_SEED
+            files, _, _ = hf.filter_files_by_size(
+                files,
+                max_size_bytes,
+                max_download_method,
+                max_download_method_seed,
+                provider_name=(
+                    self.name
+                    if getattr(self, "_download_size_soft_limit", False)
+                    else None
+                ),
+            )
+        if not files:
+            logger.warning("eLTER DAR: no files selected for download")
+            return
+
+        total = sum(f["size"] for f in files)
+        with tqdm(
+            total=total,
+            desc=f"Downloading eLTER DAR record {self.record_id}",
+            unit="B",
+            unit_scale=True,
+            disable=not show_progress,
+        ) as pbar:
+            for file_info in files:
+                filepath = self._local_path_inside(folder, file_info["name"])
+                if filepath is None:
+                    logger.warning(
+                        "Skipping %s: the name from the eLTER DAR API points "
+                        "outside the download folder",
+                        file_info["name"],
+                    )
+                    continue
+                try:
+                    self._check_download_budget()
+                    response = self._request(
+                        file_info["url"], throttle=throttle, stream=True
+                    )
+                    os.makedirs(os.path.dirname(filepath), exist_ok=True)
+                    self._write_stream(response, filepath, on_chunk=pbar.update)
+                except DownloadLimitReached as e:
+                    # Raised again with the soft limit, otherwise the files
+                    # downloaded completely are extracted
+                    self._download_limit_reached(e)
+                    break
 
     @staticmethod
     def _extract_geometries(metadata):
@@ -348,6 +457,18 @@ class ELTERDAR(ContentProvider):
                     return download_dir
         elif not follow:
             logger.info("eLTER DAR: follow disabled (--no-follow), using metadata")
+
+        if download_data and self.record_type == "datasets":
+            self._download_own_files(
+                download_dir,
+                throttle,
+                show_progress,
+                max_size_bytes,
+                max_download_method,
+                max_download_method_seed,
+                download_skip_nogeo,
+                download_skip_nogeo_exts,
+            )
 
         geometries = self._extract_geometries(metadata)
         temporal = self._extract_temporal(metadata)

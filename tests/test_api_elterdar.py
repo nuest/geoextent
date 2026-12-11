@@ -140,6 +140,7 @@ class TestELTERDARExtents:
 
     def _extract(self, monkeypatch, url, record, **kwargs):
         monkeypatch.setattr(ELTERDAR, "_fetch_record", lambda self: record)
+        monkeypatch.setattr(ELTERDAR, "_list_files", lambda self: [])
         return geoextent.from_remote(url, bbox=True, tbox=True, **kwargs)
 
     def test_extraction_external_dataset(self, monkeypatch):
@@ -292,6 +293,184 @@ class TestELTERDARFollowDownload:
         assert len(self._own_geojson(tmp_path)) == 1
 
 
+FILES_RESPONSE = {
+    "entries": [
+        {
+            "key": "a.csv",
+            "size": 12,
+            "status": "completed",
+            "checksum": "md5:aa",
+            "links": {
+                "content": "https://dar.elter-ri.eu/api/datasets/3a22g-vn835/files/a.csv/content"
+            },
+        },
+        {
+            "key": "readme.txt",
+            "size": 30,
+            "status": "completed",
+            "links": {
+                "content": "https://dar.elter-ri.eu/api/datasets/3a22g-vn835/files/readme.txt/content"
+            },
+        },
+        {
+            "key": "../escape.csv",
+            "size": 5,
+            "status": "completed",
+            "links": {
+                "content": "https://dar.elter-ri.eu/api/datasets/3a22g-vn835/files/x/content"
+            },
+        },
+        {
+            "key": "pending.csv",
+            "size": 5,
+            "status": "pending",
+            "links": {
+                "content": "https://dar.elter-ri.eu/api/datasets/3a22g-vn835/files/p/content"
+            },
+        },
+    ]
+}
+
+
+class _FakeResponse:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def iter_content(self, chunk_size=8192):
+        yield self.payload
+
+    def close(self):
+        pass
+
+
+class TestELTERDAROwnFiles:
+    """Files of DAR's own ``datasets`` are downloaded (nuest/geoextent#146)."""
+
+    def _provider(self, monkeypatch, record=NATIVE_RECORD, url=None):
+        provider = ELTERDAR()
+        provider.validate_provider(
+            url or "https://dar.elter-ri.eu/datasets/3a22g-vn835"
+        )
+        monkeypatch.setattr(provider, "_fetch_record", lambda: record)
+        requested = []
+
+        def fake_request(url, **kwargs):
+            requested.append(url)
+            return _FakeResponse(b"lat,lon\n45.0,8.0\n")
+
+        monkeypatch.setattr(provider, "_request", fake_request)
+        return provider, requested
+
+    def _names(self, folder):
+        import pathlib
+
+        return sorted(p.name for p in pathlib.Path(folder).rglob("*") if p.is_file())
+
+    def test_list_files(self, monkeypatch):
+        provider, _ = self._provider(monkeypatch)
+
+        class Response:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return FILES_RESPONSE
+
+        urls = []
+        monkeypatch.setattr(
+            provider, "_get", lambda url, **kw: urls.append(url) or Response()
+        )
+        files = provider._list_files()
+        assert urls == ["https://dar.elter-ri.eu/api/datasets/3a22g-vn835/files"]
+        # files not completed are left out
+        assert [f["name"] for f in files] == ["a.csv", "readme.txt", "../escape.csv"]
+        assert files[0]["size"] == 12
+        assert files[0]["url"].endswith("/files/a.csv/content")
+
+    def test_download_files_and_metadata(self, monkeypatch, tmp_path):
+        provider, requested = self._provider(monkeypatch)
+        monkeypatch.setattr(
+            provider, "_list_files", lambda: provider._parse_files(FILES_RESPONSE)
+        )
+        folder = provider.download(str(tmp_path), show_progress=False)
+        # the file name pointing outside the folder is skipped
+        assert self._names(folder) == [
+            "a.csv",
+            "elterdar_3a22g-vn835.geojson",
+            "readme.txt",
+        ]
+        assert len(requested) == 2
+        assert not (tmp_path / "escape.csv").exists()
+
+    def test_size_limit_selects_files(self, monkeypatch, tmp_path):
+        provider, _ = self._provider(monkeypatch)
+        monkeypatch.setattr(
+            provider, "_list_files", lambda: provider._parse_files(FILES_RESPONSE)
+        )
+        folder = provider.download(
+            str(tmp_path), show_progress=False, max_size_bytes=20
+        )
+        assert "a.csv" in self._names(folder)
+        assert "readme.txt" not in self._names(folder)
+
+    def test_skip_nogeo(self, monkeypatch, tmp_path):
+        provider, _ = self._provider(monkeypatch)
+        monkeypatch.setattr(
+            provider, "_list_files", lambda: provider._parse_files(FILES_RESPONSE)
+        )
+        folder = provider.download(
+            str(tmp_path), show_progress=False, download_skip_nogeo=True
+        )
+        assert "readme.txt" not in self._names(folder)
+        assert "a.csv" in self._names(folder)
+
+    def test_no_download_data_lists_nothing(self, monkeypatch, tmp_path):
+        provider, requested = self._provider(monkeypatch)
+
+        def fail():
+            raise AssertionError("files must not be listed")
+
+        monkeypatch.setattr(provider, "_list_files", fail)
+        folder = provider.download(
+            str(tmp_path), show_progress=False, download_data=False
+        )
+        assert self._names(folder) == ["elterdar_3a22g-vn835.geojson"]
+        assert requested == []
+
+    def test_external_dataset_has_no_own_files(self, monkeypatch, tmp_path):
+        provider, requested = self._provider(
+            monkeypatch,
+            record=EXTERNAL_RECORD,
+            url="https://dar.elter-ri.eu/external-datasets/ab96a-fyv60",
+        )
+
+        def fail():
+            raise AssertionError("external records have no files")
+
+        monkeypatch.setattr(provider, "_list_files", fail)
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert self._names(folder) == ["elterdar_ab96a-fyv60.geojson"]
+
+    def test_listing_failure_falls_back_to_metadata(self, monkeypatch, tmp_path):
+        import requests
+
+        provider, requested = self._provider(monkeypatch)
+
+        def fail():
+            raise requests.HTTPError("403")
+
+        monkeypatch.setattr(provider, "_list_files", fail)
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert self._names(folder) == ["elterdar_3a22g-vn835.geojson"]
+
+    def test_no_files_keeps_metadata_only(self, monkeypatch, tmp_path):
+        provider, requested = self._provider(monkeypatch)
+        monkeypatch.setattr(provider, "_list_files", lambda: [])
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert self._names(folder) == ["elterdar_3a22g-vn835.geojson"]
+        assert requested == []
+
+
 @pytest.mark.network
 class TestELTERDARNetwork:
     def test_elterdar_native_dataset_doi(self):
@@ -306,6 +485,19 @@ class TestELTERDARNetwork:
         assert result["envelope"] == pytest.approx(
             [45.9547, 8.63403, 45.9547, 8.63403], abs=0.01
         )
+        assert result["tbox"] == ["1988-01-01", "2023-12-31"]
+
+    def test_elterdar_native_dataset_files(self):
+        """Lago Maggiore: the public data files are downloaded and extracted."""
+        try:
+            result = geoextent.from_remote(
+                "10.71900/n7gp-1794", bbox=True, tbox=True, show_progress=False
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        # the data files hold station coordinates around the record's point
+        assert result["envelope"] == pytest.approx([45.94, 8.63, 45.96, 8.64], abs=0.02)
         assert result["tbox"] == ["1988-01-01", "2023-12-31"]
 
     def test_elterdar_external_dataset(self):

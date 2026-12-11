@@ -1231,6 +1231,7 @@ eLTER Digital Asset Register (DAR)
 **Special Notes:**
 
 - External datasets name the repository that holds the data; DOIs (e.g. B2SHARE) are followed to supported providers and the extent comes from the data files. The result then has a ``followed`` entry. Use ``--no-follow`` to use the DAR record only.
+- For datasets held in the DAR itself, the public data files are downloaded and extracted together with the record's locations and temporal coverage; ``--max-download-size`` and ``--download-skip-nogeo`` apply
 - If no reference can be followed, or with ``--no-download-data``, the extent comes from the record's locations and temporal coverage
 - Data files can be large (hundreds of MB for satellite products); ``--max-download-size`` applies to the followed download
 - Several locations and temporal coverages in one record are merged into one extent
