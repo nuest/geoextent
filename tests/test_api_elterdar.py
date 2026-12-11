@@ -471,6 +471,133 @@ class TestELTERDAROwnFiles:
         assert requested == []
 
 
+SITE_ID = "f30007c4-8a6e-4f11-ab87-569db54638fe"
+SITE_RESPONSE = {
+    "title": "Lago Maggiore - Italy",
+    "attributes": {
+        "general": {"yearEstablished": 1978, "yearClosed": None},
+        "geographic": {
+            "boundaries": "POLYGON((8.5 45.7, 8.9 45.7, 8.9 46.1, 8.5 46.1, 8.5 45.7))"
+        },
+    },
+}
+
+
+class TestELTERDARSiteFallback:
+    """Records without geoLocations get the extent of their DEIMS-SDR site."""
+
+    def _record(self, geo=None, temporal=None, sites=True):
+        metadata = {"titles": [{"titleText": "No locations"}]}
+        if geo:
+            metadata["geoLocations"] = geo
+        if temporal:
+            metadata["temporalCoverages"] = temporal
+        if sites:
+            metadata["siteReferences"] = [{"siteID": SITE_ID, "siteName": "Lago"}]
+        return {"id": "aaaaa-bbbbb", "metadata": metadata}
+
+    def _provider(self, monkeypatch, record, site=SITE_RESPONSE):
+        from geoextent.lib.content_providers.DEIMSSDR import DEIMSSDR
+
+        provider = ELTERDAR()
+        provider.validate_provider("https://dar.elter-ri.eu/datasets/aaaaa-bbbbb")
+        monkeypatch.setattr(provider, "_fetch_record", lambda: record)
+        monkeypatch.setattr(provider, "_list_files", lambda: [])
+        fetched = []
+
+        def fake_fetch(self):
+            fetched.append(self.resource_uuid)
+            if isinstance(site, Exception):
+                raise site
+            return site
+
+        monkeypatch.setattr(DEIMSSDR, "_fetch_metadata", fake_fetch)
+        return provider, fetched
+
+    def _feature(self, folder):
+        import json
+        import pathlib
+
+        (path,) = pathlib.Path(folder).rglob("elterdar_*.geojson")
+        (feature,) = json.loads(path.read_text())["features"]
+        return feature
+
+    def test_site_boundary_used(self, monkeypatch, tmp_path):
+        provider, fetched = self._provider(monkeypatch, self._record())
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert fetched == [SITE_ID]
+        feature = self._feature(folder)
+        assert feature["geometry"]["type"] == "Polygon"
+        assert feature["geometry"]["coordinates"][0][0] == [8.5, 45.7]
+        assert feature["properties"]["site_id"] == SITE_ID
+        assert provider._follow_info == {
+            "from": "eLTER DAR",
+            "to": "DEIMS-SDR",
+            "via": f"https://deims.org/sites/{SITE_ID}",
+        }
+
+    def test_record_time_preferred(self, monkeypatch, tmp_path):
+        record = self._record(
+            temporal=[{"startDate": "2001-01-01", "endDate": "2002-12-31"}]
+        )
+        provider, _ = self._provider(monkeypatch, record)
+        feature = self._feature(provider.download(str(tmp_path), show_progress=False))
+        assert feature["properties"]["start_time"] == "2001-01-01"
+        assert feature["properties"]["end_time"] == "2002-12-31"
+
+    def test_site_time_without_record_time(self, monkeypatch, tmp_path):
+        provider, _ = self._provider(monkeypatch, self._record())
+        feature = self._feature(provider.download(str(tmp_path), show_progress=False))
+        assert feature["properties"]["start_time"] == "1978-01-01"
+
+    def test_record_locations_win(self, monkeypatch, tmp_path):
+        record = self._record(geo=[{"point": {"latitude": 45.0, "longitude": 8.0}}])
+        provider, fetched = self._provider(monkeypatch, record)
+        feature = self._feature(provider.download(str(tmp_path), show_progress=False))
+        assert fetched == []
+        assert feature["geometry"]["type"] == "Point"
+        assert provider._follow_info is None
+
+    def test_metadata_path_uses_site(self, monkeypatch, tmp_path):
+        """The metadata fallback of from_remote calls with follow=False."""
+        provider, fetched = self._provider(monkeypatch, self._record())
+        provider.download(
+            str(tmp_path), show_progress=False, download_data=False, follow=False
+        )
+        assert fetched == [SITE_ID]
+
+    def test_site_failure_gives_empty_result(self, monkeypatch, tmp_path):
+        import pathlib
+        import requests
+
+        provider, _ = self._provider(
+            monkeypatch, self._record(), site=requests.HTTPError("404")
+        )
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert list(pathlib.Path(folder).rglob("*.geojson")) == []
+        assert provider._follow_info is None
+
+    def test_record_without_site(self, monkeypatch, tmp_path):
+        import pathlib
+
+        provider, fetched = self._provider(monkeypatch, self._record(sites=False))
+        folder = provider.download(str(tmp_path), show_progress=False)
+        assert fetched == []
+        assert list(pathlib.Path(folder).rglob("*.geojson")) == []
+
+    def test_extraction(self, monkeypatch):
+        monkeypatch.setattr(ELTERDAR, "_fetch_record", lambda self: self._r)
+        ELTERDAR._r = self._record()
+        from geoextent.lib.content_providers.DEIMSSDR import DEIMSSDR
+
+        monkeypatch.setattr(DEIMSSDR, "_fetch_metadata", lambda self: SITE_RESPONSE)
+        monkeypatch.setattr(ELTERDAR, "_list_files", lambda self: [])
+        result = geoextent.from_remote(
+            "https://dar.elter-ri.eu/datasets/aaaaa-bbbbb", bbox=True, tbox=True
+        )
+        assert result["envelope"] == pytest.approx([45.7, 8.5, 46.1, 8.9])
+
+
 @pytest.mark.network
 class TestELTERDARNetwork:
     def test_elterdar_native_dataset_doi(self):
@@ -499,6 +626,21 @@ class TestELTERDARNetwork:
         # the data files hold station coordinates around the record's point
         assert result["envelope"] == pytest.approx([45.94, 8.63, 45.96, 8.64], abs=0.02)
         assert result["tbox"] == ["1988-01-01", "2023-12-31"]
+
+    def test_elterdar_site_fallback(self):
+        """Lago Maggiore record without locations: boundary of its DEIMS-SDR site."""
+        try:
+            result = geoextent.from_remote(
+                "https://dar.elter-ri.eu/external-datasets/5k634-n6g83",
+                bbox=True,
+                tbox=True,
+                follow=False,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result["envelope"] == pytest.approx([45.73, 8.48, 46.18, 8.86], abs=0.05)
+        assert result["followed"]["to"] == "DEIMS-SDR"
 
     def test_elterdar_external_dataset(self):
         """Braila Islands (Romania): point plus bounding box, 2020."""

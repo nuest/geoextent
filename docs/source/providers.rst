@@ -1235,6 +1235,7 @@ eLTER Digital Asset Register (DAR)
 - If no reference can be followed, or with ``--no-download-data``, the extent comes from the record's locations and temporal coverage
 - Data files can be large (hundreds of MB for satellite products); ``--max-download-size`` applies to the followed download
 - Several locations and temporal coverages in one record are merged into one extent
+- A record without locations (common for external datasets) gets the boundary of its DEIMS-SDR site, and the site's operating period if the record has no temporal coverage; the result has a ``followed`` entry for DEIMS-SDR. This is coarser than a dataset location
 
 NFDI4Earth Knowledge Hub
 ~~~~~~~~~~~~~~~~~~~~~~~~~

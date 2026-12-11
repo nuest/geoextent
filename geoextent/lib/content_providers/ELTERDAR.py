@@ -18,6 +18,9 @@ The extent comes from the record metadata: ``geoLocations`` (points and
 bounding boxes) and ``temporalCoverages`` (earliest start, latest end). For
 ``datasets`` the data files (``/api/datasets/{id}/files``) are downloaded too
 (with ``download_data``) and the metadata extent is written next to them.
+A record without ``geoLocations`` falls back to the boundary of its DEIMS-SDR
+site (``siteReferences``) when the metadata is used; the result then has a
+``followed`` entry.
 
 With ``download_data`` and ``follow`` (the defaults), the references of a record
 to the data held elsewhere (DOIs in ``alternateIdentifiers``, a record URI in
@@ -371,7 +374,46 @@ class ELTERDAR(DoiProvider):
                     pass
             return None
 
-    def _create_geojson(self, geometries, temporal, record, folder):
+    def _site_extent(self, metadata):
+        """Return the DEIMS-SDR site boundary of a record without locations.
+
+        Returns:
+            tuple: (geometries, temporal, follow info, site id), or None if no
+            site of the record can be read
+        """
+        from geoextent.lib.content_providers.DEIMSSDR import DEIMSSDR
+
+        geometries, temporals, vias, site_ids = [], [], [], []
+        for reference in metadata.get("siteReferences") or []:
+            site_id = (reference.get("siteID") or "").strip()
+            site_url = f"https://deims.org/sites/{site_id}"
+            site = DEIMSSDR()
+            if not site_id or not site.validate_provider(site_url):
+                continue
+            try:
+                data = site._fetch_metadata()
+            except requests.RequestException as e:
+                logger.warning("eLTER DAR: could not read site %s: %s", site_url, e)
+                continue
+            geom = site._extract_geographic(data)
+            if geom is None:
+                continue
+            geometries.append(json.loads(geom.ExportToJson()))
+            temporals.append(site._extract_temporal(data))
+            vias.append(site_url)
+            site_ids.append(site_id)
+        if not geometries:
+            return None
+        temporals = [t for t in temporals if t]
+        temporal = (
+            (min(t[0] for t in temporals), max(t[1] for t in temporals))
+            if temporals
+            else None
+        )
+        info = {"from": "eLTER DAR", "to": "DEIMS-SDR", "via": ", ".join(vias)}
+        return geometries, temporal, info, site_ids
+
+    def _create_geojson(self, geometries, temporal, record, folder, extra=None):
         """Write the extent as GeoJSON, one feature per geometry."""
         titles = record.get("metadata", {}).get("titles") or [{}]
         properties = {
@@ -384,6 +426,7 @@ class ELTERDAR(DoiProvider):
         if temporal:
             properties["start_time"] = temporal[0]
             properties["end_time"] = temporal[1]
+        properties.update(extra or {})
 
         geojson = {
             "type": "FeatureCollection",
@@ -473,6 +516,19 @@ class ELTERDAR(DoiProvider):
         geometries = self._extract_geometries(metadata)
         temporal = self._extract_temporal(metadata)
 
+        extra = None
+        if not geometries:
+            site = self._site_extent(metadata)
+            if site is not None:
+                geometries, site_temporal, self._follow_info, site_ids = site
+                temporal = temporal or site_temporal
+                extra = {"site_id": ", ".join(site_ids)}
+                logger.info(
+                    "eLTER DAR record %s has no geoLocations, using its DEIMS-SDR "
+                    "site",
+                    self.record_id,
+                )
+
         if not geometries:
             # A feature needs a geometry; without one the time alone is lost
             logger.warning(
@@ -481,5 +537,5 @@ class ELTERDAR(DoiProvider):
             )
             return download_dir
 
-        self._create_geojson(geometries, temporal, record, download_dir)
+        self._create_geojson(geometries, temporal, record, download_dir, extra)
         return download_dir
