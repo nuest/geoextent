@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev85+g3e700bdba documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev88+g8cd8cfa69 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=37ba297c"></script>
+    <script src="_static/documentation_options.js?v=de2262f5"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -73,6 +73,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--download-skip-nogeo</span></code> now also skips documentation files such as <code class="docutils literal notranslate"><span class="pre">README.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">LICENSE</span></code> and <code class="docutils literal notranslate"><span class="pre">CITATION.cff</span></code>.</p></li>
 <li><p>Recognise <code class="docutils literal notranslate"><span class="pre">git.geomar.de</span></code> (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (<a class="reference external" href="https://github.com/nuest/geoextent/issues/128">#128</a>).</p></li>
+<li><p>Resolve a DOI via doi.org only once per provider lookup instead of once per provider, which cuts the requests for DOIs without a known prefix from about 17 to 1 (<a class="reference external" href="https://github.com/nuest/geoextent/issues/138">#138</a>).</p></li>
 </ul>
 </li>
 <li><p><strong>Bug fixes</strong></p>
@@ -85,6 +86,7 @@
 <li><p>Fix UKCEH data packages being downloaded although their size exceeds <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code>, instead of asking whether to continue.</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> not stopping downloads of unknown size from Dryad, GFZ, MDI-DE, OSF, PANGAEA and Software Heritage, and from the repositories that DEIMS-SDR and NFDI4Earth link to; the command line now asks whether to download without a limit, like for other repositories.</p></li>
 <li><p>Fix BGR data downloads failing with an error about <code class="docutils literal notranslate"><span class="pre">progress_callback</span></code>.</p></li>
+<li><p>RADAR now reports “the server refused the request (HTTP 403)” with the URL when the server blocks its file listing or download, instead of a generic network error (<a class="reference external" href="https://github.com/nuest/geoextent/issues/141">#141</a>).</p></li>
 <li><p>Fix <code class="docutils literal notranslate"><span class="pre">--placename</span></code> returning the parts of a place name in random order (for example <code class="docutils literal notranslate"><span class="pre">Deutschland,</span> <span class="pre">Münster,</span> <span class="pre">Nordrhein-Westfalen</span></code>) when combining several gazetteer answers; the gazetteer’s order is kept.</p></li>
 <li><p>Fix remote extraction hanging indefinitely when a server stops sending data; such a request now fails after 120 seconds without data, while large downloads that keep receiving data are not cut off.</p></li>
 <li><p>Fix Figshare accepting URLs from other domains that end in <code class="docutils literal notranslate"><span class="pre">figshare.com</span></code>, such as <code class="docutils literal notranslate"><span class="pre">notfigshare.com</span></code>.</p></li>
