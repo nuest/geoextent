@@ -56,11 +56,26 @@ def test_content_403_raises_access_refused(tmp_path):
     """The listing works but the archive download is refused."""
     provider = RADAR()
     provider.validate_provider(DOI)
-    listing = requests.Response()
-    listing.status_code = 200
-    listing._content = b'[{"path": "a.gpkg", "size": 10, "archive_version": "1"}]'
-    listing.url = "https://www.radar-service.eu/radar-backend/archives/x"
-    with mock.patch.object(DoiProvider, "_request", return_value=listing):
+
+    def listing(url, **kwargs):
+        r = requests.Response()
+        r.status_code = 200
+        r.url = url
+        if "/ajax/getFolderContent" in url:
+            r._content = (
+                b'{"recordsTotal": 1, "data": [{"id": "f1", "contentType": "file",'
+                b' "titleName": "a.gpkg", "children": [{"id": "f1",'
+                b' "binary": {"size": 10}}]}]}'
+            )
+        else:
+            r._content = (
+                b'<script type="application/ld+json">{"@graph": [{"type":'
+                b' "DataDownload", "schema:contentUrl": "https://radar.kit.edu/'
+                b'radar-backend/archives/x/versions/1/content"}]}</script>'
+            )
+        return r
+
+    with mock.patch.object(DoiProvider, "_request", side_effect=listing):
         with mock.patch.object(
             RADAR,
             "_download_file_optimized",

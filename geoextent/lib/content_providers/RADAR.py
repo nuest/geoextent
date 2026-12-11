@@ -1,3 +1,4 @@
+import json
 import re
 import os
 import logging
@@ -23,7 +24,8 @@ class RADAR(DoiProvider):
     Supports:
     - DOI prefix: 10.35097/
     - Hostnames: www.radar-service.eu, radar.kit.edu
-    - Backend API for file metadata before download
+    - File list from the folder listing of the landing page and archive
+      version from its JSON-LD, before the download
     """
 
     doi_prefixes = ("10.35097/",)
@@ -130,43 +132,119 @@ class RADAR(DoiProvider):
 
         raise ValueError(f"Could not resolve RADAR record ID from: {self.reference}")
 
+    # Rows requested per page of the public folder listing
+    FOLDER_PAGE_SIZE = 100
+
+    # The listing is a DataTables server-side source. Without these column
+    # parameters the server answers HTTP 400 (or 500).
+    _FOLDER_COLUMNS = ("titleName", "size", "hasMetadata", "statusHtml", "")
+
+    def _get_checked(self, url, **kwargs):
+        """GET ``url``; a refused request (401/403) raises AccessRefusedError."""
+        response = self._request(url, **kwargs)
+        if response.status_code in REFUSED_STATUS:
+            raise AccessRefusedError(url, self.name, response.status_code)
+        response.raise_for_status()
+        return response
+
+    def _get_archive_info(self, record_id):
+        """Read the archive version from the landing page JSON-LD.
+
+        The landing page carries a schema.org ``DataDownload`` node whose
+        ``contentUrl`` ends in ``/versions/{n}/content``. The listing
+        ``/radar-backend/archives/{id}`` that used to give the version answers
+        HTTP 403 (#141).
+
+        Returns:
+            str or None: the version, None if the page has no such node.
+        """
+        url = f"{self.RADAR_BASE}/radar/en/dataset/{record_id}"
+        logger.debug(f"Fetching RADAR landing page: {url}")
+        html = self._get_checked(url).text
+
+        for block in re.findall(
+            r"<script[^>]*application/ld\+json[^>]*>(.*?)</script>", html, re.S
+        ):
+            try:
+                data = json.loads(block)
+            except ValueError:
+                continue
+            nodes = data.get("@graph", [data]) if isinstance(data, dict) else data
+            for node in nodes:
+                if not isinstance(node, dict):
+                    continue
+                if node.get("type", node.get("@type")) != "DataDownload":
+                    continue
+                content_url = node.get("schema:contentUrl") or node.get("contentUrl")
+                match = re.search(r"/versions/([^/]+)/content", content_url or "")
+                if match:
+                    return match.group(1)
+        return None
+
+    def _list_folder(self, folder_id, prefix=""):
+        """List the files below a folder with the public DataTables source.
+
+        Returns:
+            list: dicts with 'name' (path inside the dataset) and 'size'.
+        """
+        url = f"{self.RADAR_BASE}/radar/ajax/getFolderContent"
+        files = []
+        start = 0
+        while True:
+            params = {"draw": "1"}
+            for i, column in enumerate(self._FOLDER_COLUMNS):
+                params[f"columns[{i}][data]"] = column
+                params[f"columns[{i}][name]"] = ""
+                params[f"columns[{i}][searchable]"] = "true"
+                params[f"columns[{i}][orderable]"] = "true" if i < 2 else "false"
+                params[f"columns[{i}][search][value]"] = ""
+                params[f"columns[{i}][search][regex]"] = "false"
+            params.update(
+                {
+                    "order[0][column]": "0",
+                    "order[0][dir]": "asc",
+                    "start": str(start),
+                    "length": str(self.FOLDER_PAGE_SIZE),
+                    "search[value]": "",
+                    "search[regex]": "false",
+                    "folderId": folder_id,
+                }
+            )
+            body = self._get_checked(url, params=params).json()
+            rows = body.get("data", [])
+
+            for row in rows:
+                name = prefix + row.get("titleName", "")
+                if row.get("contentType") == "folder":
+                    files.extend(self._list_folder(row["id"], name + "/"))
+                    continue
+                # Every row repeats the file list of its whole folder in
+                # `children`; the entry with the row's own id is the file.
+                size = 0
+                for child in row.get("children", []):
+                    if child.get("id") == row.get("id"):
+                        size = (child.get("binary") or {}).get("size", 0)
+                files.append({"name": name, "size": size})
+
+            start += len(rows)
+            if not rows or start >= body.get("recordsTotal", 0):
+                return files
+
     def _get_file_metadata(self):
-        """Fetch file metadata from the RADAR backend API.
+        """Fetch the file list and the archive version of the dataset.
+
+        Both come from public pages: the landing page (version) and the
+        folder listing the page itself uses (names and sizes).
 
         Returns:
             tuple: (file_list, archive_version) where file_list is a list of
                    dicts with 'name' and 'size' keys, and archive_version is
-                   the version string needed for the download URL.
+                   the version string needed for the download URL (None if
+                   the landing page does not name one).
         """
         record_id = self._resolve_record_id()
-        api_url = f"{self.RADAR_BASE}/radar-backend/archives/{record_id}"
-
-        logger.debug(f"Fetching RADAR file metadata from: {api_url}")
-        response = self._request(api_url, headers={"Accept": "application/json"})
-        if response.status_code in REFUSED_STATUS:
-            raise AccessRefusedError(api_url, self.name, response.status_code)
-        response.raise_for_status()
-        data = response.json()
-
-        # API returns a flat array of file entries
-        if isinstance(data, list):
-            files = data
-        else:
-            files = data.get("files", [])
-
-        archive_version = None
-        file_list = []
-
-        for f in files:
-            file_list.append(
-                {
-                    "name": f.get("path", f.get("fileName", "")),
-                    "size": f.get("size", 0),
-                }
-            )
-            # All files share the same archive_version
-            if archive_version is None:
-                archive_version = f.get("archive_version") or f.get("archiveVersion")
+        archive_version = self._get_archive_info(record_id)
+        file_list = self._list_folder(record_id)
 
         logger.debug(
             f"RADAR metadata: {len(file_list)} files, version={archive_version}"
