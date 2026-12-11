@@ -72,6 +72,17 @@ class _DefaultTimeoutAdapter(HTTPAdapter):
 
 
 def find_provider(reference, content_providers):
+    """Select a provider, resolving the DOI via doi.org at most once (#138)."""
+    # One dict per lookup, shared by all provider instances tried (like
+    # ``gazetteer_cache`` in ``from_remote``); it maps DOI to landing URL.
+    doi_cache = {}
+    provider = _find_provider(reference, content_providers, doi_cache)
+    if provider is not None:
+        provider._doi_cache = None  # later get_url calls resolve afresh
+    return provider
+
+
+def _find_provider(reference, content_providers, doi_cache):
     """Two-phase provider selection: fast DOI prefix match, then full validation.
 
     Phase 1 checks each provider's ``doi_prefixes`` class attribute against the
@@ -90,6 +101,7 @@ def find_provider(reference, content_providers):
         prefixes = getattr(provider_class, "doi_prefixes", ())
         if prefixes and any(p in reference for p in prefixes):
             provider = provider_class()
+            provider._doi_cache = doi_cache
             try:
                 if provider.validate_provider(reference):
                     logger.debug(
@@ -110,6 +122,7 @@ def find_provider(reference, content_providers):
     # Phase 2 — full validation (may involve network calls)
     for provider_class in content_providers:
         provider = provider_class()
+        provider._doi_cache = doi_cache
         try:
             if provider.validate_provider(reference):
                 logger.debug(
@@ -343,6 +356,10 @@ class DoiProvider(ContentProvider):
     # during provider selection — avoids slow DOI resolution via doi.org when
     # the target service is unreachable.  Override in subclasses.
     doi_prefixes = ()
+
+    # DOI -> landing URL dict shared by the providers tried in one
+    # ``find_provider`` call; ``None`` resolves via doi.org on every read.
+    _doi_cache = None
 
     def __init__(self):
         super().__init__()  # Initialize parent class (includes logging)
@@ -900,22 +917,31 @@ class DoiProvider(ContentProvider):
         if self._type_of_reference() == "DOI":
             doi = hf.doi_regexp.match(self.reference).group(2)
 
-            try:
-                resp = self._request("https://doi.org/{}".format(doi))
-                resp.raise_for_status()
-            except HTTPError:
-                return doi
-            except Exception:
-                # Network errors (ConnectionError, Timeout, etc.) during DOI
-                # resolution — return the raw DOI so callers can still attempt
-                # offline matching (prefix, hostname) without crashing.
-                logger.debug("DOI resolution failed for %s, returning raw DOI", doi)
-                return doi
-
-            return resp.url
+            cache = self._doi_cache
+            if cache is not None:
+                if doi not in cache:
+                    cache[doi] = self._resolve_doi(doi)
+                return cache[doi]
+            return self._resolve_doi(doi)
 
         else:
             return self.reference
+
+    def _resolve_doi(self, doi):
+        """Request doi.org; return the landing URL, or the raw DOI on failure."""
+        try:
+            resp = self._request("https://doi.org/{}".format(doi))
+            resp.raise_for_status()
+        except HTTPError:
+            return doi
+        except Exception:
+            # Network errors (ConnectionError, Timeout, etc.) during DOI
+            # resolution — return the raw DOI so callers can still attempt
+            # offline matching (prefix, hostname) without crashing.
+            logger.debug("DOI resolution failed for %s, returning raw DOI", doi)
+            return doi
+
+        return resp.url
 
 
 class DownloadBudget:

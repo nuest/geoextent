@@ -1,6 +1,15 @@
 import pytest
 import geoextent.lib.extent as geoextent
-from conftest import NETWORK_SKIP_EXCEPTIONS
+import requests
+
+# Skip only when RADAR cannot be reached. A refused request (HTTP 403, raised
+# as AccessRefusedError) or any other error is a real failure.
+CONNECTION_PROBLEMS = (
+    requests.ConnectionError,
+    requests.Timeout,
+    ConnectionError,
+    TimeoutError,
+)
 
 
 class TestRADARProvider:
@@ -91,12 +100,8 @@ class TestRADARProvider:
                 tbox=False,
                 download_data=False,
             )
-        except NETWORK_SKIP_EXCEPTIONS:
-            pytest.skip("Network unavailable or RADAR service unreachable")
-        except Exception as e:
-            if "Connection" in str(e) or "Max retries" in str(e) or "Timeout" in str(e):
-                pytest.skip(f"RADAR service unreachable: {e}")
-            raise
+        except CONNECTION_PROBLEMS as e:
+            pytest.skip(f"RADAR service unreachable: {e}")
         # RADAR doesn't support metadata-only extraction, so result may
         # have no bbox, but the call should not crash
         assert result is not None
@@ -111,12 +116,8 @@ class TestRADARProvider:
                 bbox=True,
                 tbox=False,
             )
-        except NETWORK_SKIP_EXCEPTIONS:
-            pytest.skip("Network unavailable or RADAR service unreachable")
-        except Exception as e:
-            if "Connection" in str(e) or "Max retries" in str(e) or "Timeout" in str(e):
-                pytest.skip(f"RADAR service unreachable: {e}")
-            raise
+        except CONNECTION_PROBLEMS as e:
+            pytest.skip(f"RADAR service unreachable: {e}")
         assert result is not None
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from RADAR dataset"
@@ -139,12 +140,8 @@ class TestRADARProvider:
                 bbox=True,
                 tbox=False,
             )
-        except NETWORK_SKIP_EXCEPTIONS:
-            pytest.skip("Network unavailable or RADAR service unreachable")
-        except Exception as e:
-            if "Connection" in str(e) or "Max retries" in str(e) or "Timeout" in str(e):
-                pytest.skip(f"RADAR service unreachable: {e}")
-            raise
+        except CONNECTION_PROBLEMS as e:
+            pytest.skip(f"RADAR service unreachable: {e}")
         assert result is not None
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from RADAR DOI"
@@ -160,12 +157,8 @@ class TestRADARProvider:
                 bbox=True,
                 tbox=False,
             )
-        except NETWORK_SKIP_EXCEPTIONS:
-            pytest.skip("Network unavailable or RADAR service unreachable")
-        except Exception as e:
-            if "Connection" in str(e) or "Max retries" in str(e) or "Timeout" in str(e):
-                pytest.skip(f"RADAR service unreachable: {e}")
-            raise
+        except CONNECTION_PROBLEMS as e:
+            pytest.skip(f"RADAR service unreachable: {e}")
         assert result is not None
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from large RADAR dataset"
@@ -188,12 +181,8 @@ class TestRADARProvider:
                 bbox=True,
                 tbox=False,
             )
-        except NETWORK_SKIP_EXCEPTIONS:
-            pytest.skip("Network unavailable or RADAR service unreachable")
-        except Exception as e:
-            if "Connection" in str(e) or "Max retries" in str(e) or "Timeout" in str(e):
-                pytest.skip(f"RADAR service unreachable: {e}")
-            raise
+        except CONNECTION_PROBLEMS as e:
+            pytest.skip(f"RADAR service unreachable: {e}")
         assert result is not None
         bbox = result.get("envelope")
         assert bbox is not None, "Expected bbox from radar.kit.edu URL"

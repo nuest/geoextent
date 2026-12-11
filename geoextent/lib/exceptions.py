@@ -21,6 +21,29 @@ class CloudflareBlockedError(Exception):
         super().__init__(f"{provider}: Cloudflare blocked request to {url}{suffix}")
 
 
+class AccessRefusedError(Exception):
+    """Raised when a server refuses a request (HTTP 401 or 403).
+
+    Separates a refused request from an unreachable service, so callers and
+    tests can tell "access refused" (a lasting problem) from a transient
+    network failure.
+
+    Attributes:
+        url: The URL that was refused
+        provider: Name of the content provider
+        status_code: The HTTP status code
+    """
+
+    def __init__(self, url, provider, status_code):
+        self.url = url
+        self.provider = provider
+        self.status_code = status_code
+        super().__init__(
+            f"{provider}: the server refused the request to {url} "
+            f"(HTTP {status_code}); the service may have restricted access"
+        )
+
+
 class DownloadSizeExceeded(Exception):
     """Raised when a download exceeds the configured size limit.
 
