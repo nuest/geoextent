@@ -16,14 +16,25 @@ Supported identifiers:
 
 The extent comes from the record metadata: ``geoLocations`` (points and
 bounding boxes) and ``temporalCoverages`` (earliest start, latest end).
+
+With ``download_data`` and ``follow`` (the defaults), the references of a record
+to the data held elsewhere (DOIs in ``alternateIdentifiers``, a record URI in
+``externalSourceInformation``) are followed to supported providers, such as
+B2SHARE, and the extent comes from the data files. If no reference can be
+followed, the record metadata is used. Disable with ``--no-follow``.
 """
 
 import json
 import logging
 import os
 import re
+import shutil
+from urllib.parse import urlparse
 
 import requests
+
+from geoextent.lib import helpfunctions as hf
+from geoextent.lib.exceptions import DownloadSizeExceeded
 
 from geoextent.lib.content_providers.providers import (
     ContentProvider,
@@ -66,7 +77,7 @@ class ELTERDAR(ContentProvider):
                 "10.71900/n7gp-1794",
                 "https://dar.elter-ri.eu/external-datasets/ab96a-fyv60",
             ],
-            "notes": "Metadata-only provider: the extent comes from the record's geoLocations and temporalCoverages.",
+            "notes": "The extent comes from the record's geoLocations and temporalCoverages. References to data held elsewhere (e.g. B2SHARE DOIs) are followed to supported providers; disable with --no-follow.",
         }
 
     @property
@@ -178,6 +189,79 @@ class ELTERDAR(ContentProvider):
         end = max(ends) if ends else max(starts)
         return (start, end)
 
+    @staticmethod
+    def _extract_external_references(metadata):
+        """Return the references to the record's data held elsewhere.
+
+        DOIs and URLs from ``alternateIdentifiers``, then
+        ``externalSourceInformation.externalSourceURI`` if it names a record
+        rather than a repository's homepage. Placeholders such as
+        ``NotDefined`` and Handles (which point to single files) are skipped.
+        """
+        references = []
+        for identifier in metadata.get("alternateIdentifiers") or []:
+            value = (identifier.get("alternateID") or "").strip()
+            if identifier.get("alternateIDType") not in ("DOI", "URL"):
+                continue
+            if hf.doi_regexp.match(value) or hf.https_regexp.match(value):
+                references.append(value)
+
+        source = metadata.get("externalSourceInformation") or {}
+        uri = (source.get("externalSourceURI") or "").strip()
+        if uri and urlparse(uri).path.strip("/"):
+            references.append(uri)
+
+        return list(dict.fromkeys(references))
+
+    def _try_follow_reference(self, reference, folder, download_kwargs):
+        """Try to follow a reference to a supported provider.
+
+        Returns:
+            dict or None: Follow info on success, None on failure
+        """
+        from geoextent.lib.extent import _get_content_providers
+        from geoextent.lib.content_providers.providers import find_provider
+
+        provider = find_provider(reference, _get_content_providers())
+        if provider is None:
+            logger.info(
+                "eLTER DAR: reference %s not matched by any provider, skipping",
+                reference,
+            )
+            return None
+        if isinstance(provider, ELTERDAR):
+            logger.debug("eLTER DAR: skipping self-reference to %s", reference)
+            return None
+
+        logger.info(
+            "eLTER DAR record %s references %s -> following to %s",
+            self.record_id,
+            reference,
+            provider.name,
+        )
+        self._share_download_limit(provider)
+        try:
+            provider.download(folder, **download_kwargs)
+            if os.listdir(folder):
+                return {"from": "eLTER DAR", "to": provider.name, "via": reference}
+            logger.warning("eLTER DAR -> %s: follow produced no files", provider.name)
+            return None
+        except DownloadSizeExceeded:
+            # The CLI asks the user; this is not a failed follow
+            raise
+        except Exception as e:
+            logger.warning("eLTER DAR -> %s: follow failed: %s", provider.name, e)
+            for name in os.listdir(folder):
+                path = os.path.join(folder, name)
+                try:
+                    if os.path.isdir(path):
+                        shutil.rmtree(path)
+                    else:
+                        os.remove(path)
+                except OSError:
+                    pass
+            return None
+
     def _create_geojson(self, geometries, temporal, record, folder):
         """Write the extent as GeoJSON, one feature per geometry."""
         titles = record.get("metadata", {}).get("titles") or [{}]
@@ -218,12 +302,16 @@ class ELTERDAR(ContentProvider):
         download_skip_nogeo_exts=None,
         max_download_workers=4,
         progress_callback=None,
+        follow=True,
     ):
-        """Write the record's extent as GeoJSON into ``folder``.
+        """Follow the record to its data, or write its extent as GeoJSON.
 
         Args:
-            folder (str): Target directory for the GeoJSON output
-            (other parameters accepted for API compatibility but not used)
+            folder (str): Target directory
+            follow (bool): Follow references to data held elsewhere (default
+                True, only with ``download_data``). Disable with
+                ``--no-follow`` or ``follow=False``.
+            (the download options are passed on to the followed provider)
 
         Returns:
             str: Path to the output directory
@@ -235,11 +323,34 @@ class ELTERDAR(ContentProvider):
             raise
 
         metadata = record.get("metadata", {})
-        geometries = self._extract_geometries(metadata)
-        temporal = self._extract_temporal(metadata)
-
         download_dir = os.path.join(folder, f"elterdar_{self.record_id}")
         os.makedirs(download_dir, exist_ok=True)
+
+        self._follow_info = None
+        if follow and download_data:
+            download_kwargs = {
+                "throttle": throttle,
+                "download_data": download_data,
+                "show_progress": show_progress,
+                "max_size_bytes": max_size_bytes,
+                "max_download_method": max_download_method,
+                "max_download_method_seed": max_download_method_seed,
+                "download_skip_nogeo": download_skip_nogeo,
+                "download_skip_nogeo_exts": download_skip_nogeo_exts,
+                "max_download_workers": max_download_workers,
+            }
+            for reference in self._extract_external_references(metadata):
+                result = self._try_follow_reference(
+                    reference, download_dir, download_kwargs
+                )
+                if result is not None:
+                    self._follow_info = result
+                    return download_dir
+        elif not follow:
+            logger.info("eLTER DAR: follow disabled (--no-follow), using metadata")
+
+        geometries = self._extract_geometries(metadata)
+        temporal = self._extract_temporal(metadata)
 
         if not geometries:
             # A feature needs a geometry; without one the time alone is lost

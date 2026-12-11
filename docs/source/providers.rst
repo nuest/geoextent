@@ -1215,14 +1215,24 @@ eLTER Digital Asset Register (DAR)
    :class: smoke-check-network
 
    # Lago Maggiore sampling station (Italy), 1988-2023
-   python -m geoextent -b -t 10.71900/n7gp-1794
+   python -m geoextent -b -t --no-download-data 10.71900/n7gp-1794
 
    # Braila Islands (Romania), dataset held in another repository
-   python -m geoextent -b -t https://dar.elter-ri.eu/external-datasets/ab96a-fyv60
+   python -m geoextent -b -t --no-follow https://dar.elter-ri.eu/external-datasets/ab96a-fyv60
+
+**Example (Follow to the Data):**
+
+.. code-block:: bash
+   :class: smoke-check-network
+
+   # Kerkini Lake hydroperiod (Greece): data held on B2SHARE, extent from the data files
+   python -m geoextent -b https://dar.elter-ri.eu/external-datasets/c9epk-9e910
 
 **Special Notes:**
 
-- Metadata-only provider: data files are not downloaded
+- External datasets name the repository that holds the data; DOIs (e.g. B2SHARE) are followed to supported providers and the extent comes from the data files. The result then has a ``followed`` entry. Use ``--no-follow`` to use the DAR record only.
+- If no reference can be followed, or with ``--no-download-data``, the extent comes from the record's locations and temporal coverage
+- Data files can be large (hundreds of MB for satellite products); ``--max-download-size`` applies to the followed download
 - Several locations and temporal coverages in one record are merged into one extent
 
 NFDI4Earth Knowledge Hub

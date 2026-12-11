@@ -177,6 +177,121 @@ class TestELTERDARExtents:
         assert "tbox" not in result
 
 
+class TestELTERDARFollowReferences:
+    """Which references of a record are followed to other providers."""
+
+    def test_doi_alternate_identifiers(self):
+        metadata = {
+            "alternateIdentifiers": [
+                {
+                    "alternateID": "https://doi.org/10.23728/b2share.9752dbeeab904279a422d7fae4b31ae4",
+                    "alternateIDType": "DOI",
+                },
+                {"alternateID": "10.23728/b2share.abc", "alternateIDType": "DOI"},
+                {
+                    "alternateID": "http://hdl.handle.net/11304/66509c64",
+                    "alternateIDType": "Handle",
+                },
+                {"alternateID": "NotDefined", "alternateIDType": "DOI"},
+            ]
+        }
+        assert ELTERDAR()._extract_external_references(metadata) == [
+            "https://doi.org/10.23728/b2share.9752dbeeab904279a422d7fae4b31ae4",
+            "10.23728/b2share.abc",
+        ]
+
+    def test_source_uri_only_when_it_names_a_record(self):
+        provider = ELTERDAR()
+        homepage = {
+            "externalSourceInformation": {
+                "externalSourceName": "B2Share",
+                "externalSourceURI": "https://b2share.eudat.eu/",
+            }
+        }
+        assert provider._extract_external_references(homepage) == []
+        record = {
+            "externalSourceInformation": {
+                "externalSourceURI": "https://b2share.eudat.eu/api/records/3shbj-y6q77"
+            }
+        }
+        assert provider._extract_external_references(record) == [
+            "https://b2share.eudat.eu/api/records/3shbj-y6q77"
+        ]
+
+    def test_no_references(self):
+        assert ELTERDAR()._extract_external_references({}) == []
+
+    def test_duplicates_dropped(self):
+        uri = "https://b2share.eudat.eu/records/z0vq2-19533"
+        metadata = {
+            "alternateIdentifiers": [{"alternateID": uri, "alternateIDType": "URL"}],
+            "externalSourceInformation": {"externalSourceURI": uri},
+        }
+        assert ELTERDAR()._extract_external_references(metadata) == [uri]
+
+
+class TestELTERDARFollowDownload:
+    """download() follows references only with follow and download_data."""
+
+    RECORD = {
+        "id": "am12t-qks17",
+        "metadata": {
+            "geoLocations": EXTERNAL_RECORD["metadata"]["geoLocations"],
+            "temporalCoverages": [{"startDate": "2020-01-01", "endDate": "2020-12-31"}],
+            "alternateIdentifiers": [
+                {"alternateID": "10.23728/b2share.abc", "alternateIDType": "DOI"}
+            ],
+        },
+    }
+
+    def _provider(self, monkeypatch, follow_result):
+        provider = ELTERDAR()
+        provider.validate_provider(
+            "https://dar.elter-ri.eu/external-datasets/am12t-qks17"
+        )
+        monkeypatch.setattr(provider, "_fetch_record", lambda: self.RECORD)
+        followed = []
+
+        def fake_follow(reference, folder, download_kwargs):
+            followed.append(reference)
+            return follow_result
+
+        monkeypatch.setattr(provider, "_try_follow_reference", fake_follow)
+        return provider, followed
+
+    def _own_geojson(self, folder):
+        import pathlib
+
+        return list(pathlib.Path(folder).rglob("elterdar_*.geojson"))
+
+    def test_follow_success_skips_own_metadata(self, monkeypatch, tmp_path):
+        info = {"from": "eLTER DAR", "to": "B2SHARE", "via": "10.23728/b2share.abc"}
+        provider, followed = self._provider(monkeypatch, info)
+        provider.download(str(tmp_path), show_progress=False)
+        assert followed == ["10.23728/b2share.abc"]
+        assert provider._follow_info == info
+        assert self._own_geojson(tmp_path) == []
+
+    def test_follow_failure_falls_back_to_own_metadata(self, monkeypatch, tmp_path):
+        provider, followed = self._provider(monkeypatch, None)
+        provider.download(str(tmp_path), show_progress=False)
+        assert followed == ["10.23728/b2share.abc"]
+        assert provider._follow_info is None
+        assert len(self._own_geojson(tmp_path)) == 1
+
+    def test_no_follow(self, monkeypatch, tmp_path):
+        provider, followed = self._provider(monkeypatch, None)
+        provider.download(str(tmp_path), show_progress=False, follow=False)
+        assert followed == []
+        assert len(self._own_geojson(tmp_path)) == 1
+
+    def test_no_download_data_does_not_follow(self, monkeypatch, tmp_path):
+        provider, followed = self._provider(monkeypatch, None)
+        provider.download(str(tmp_path), show_progress=False, download_data=False)
+        assert followed == []
+        assert len(self._own_geojson(tmp_path)) == 1
+
+
 @pytest.mark.network
 class TestELTERDARNetwork:
     def test_elterdar_native_dataset_doi(self):
@@ -209,3 +324,36 @@ class TestELTERDARNetwork:
             [44.632, 27.644, 45.152, 28.396], abs=0.01
         )
         assert result["tbox"] == ["2020-01-01", "2020-12-31"]
+
+    def test_elterdar_follow_to_b2share(self):
+        """Kerkini Lake Hydroperiod: data held on B2SHARE (142 KB zip)."""
+        try:
+            result = geoextent.from_remote(
+                "https://dar.elter-ri.eu/external-datasets/c9epk-9e910",
+                bbox=True,
+                tbox=True,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert result["followed"]["from"] == "eLTER DAR"
+        assert result["followed"]["to"] == "B2SHARE"
+        assert "b2share" in result["followed"]["via"]
+        # Extent of the data files, close to the DAR record's bounding box
+        assert result["envelope"] == pytest.approx(
+            [41.120, 22.861, 41.396, 23.438], abs=0.01
+        )
+
+    def test_elterdar_no_follow_uses_dar_metadata(self):
+        try:
+            result = geoextent.from_remote(
+                "https://dar.elter-ri.eu/external-datasets/c9epk-9e910",
+                bbox=True,
+                tbox=True,
+                follow=False,
+            )
+        except NETWORK_SKIP_EXCEPTIONS as e:
+            pytest.skip(f"Network error: {e}")
+
+        assert "followed" not in result
+        assert "tbox" in result
