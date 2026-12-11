@@ -259,8 +259,23 @@ class Dataverse(DoiProvider):
             if self._is_known_dataverse_host(host):
                 return host
 
+        except HTTPError as e:
+            # The DOI resolved, but the repository it points to refused the
+            # request: say so, instead of asking another installation about it
+            url = getattr(e.response, "url", None) or ""
+            host = urlparse(url).netloc
+            if not host or host.endswith("doi.org"):
+                # The DOI itself could not be resolved
+                self.log.warning(f"Failed to discover host from DOI {doi}: {e}")
+                return None
+            status = getattr(e.response, "status_code", None)
+            raise HTTPError(
+                f"DOI {doi} resolves to {host}, which refused the request"
+                f"{f' (HTTP {status})' if status else ''}: {e}",
+                response=e.response,
+            )
         except Exception as e:
-            self.log.debug(f"Failed to discover host from DOI {doi}: {e}")
+            self.log.warning(f"Failed to discover host from DOI {doi}: {e}")
 
         return None
 
