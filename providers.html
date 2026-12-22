@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Content Providers &#8212; geoextent 0.13.1.dev92+g51bebae0c documentation</title>
+    <title>Content Providers &#8212; geoextent 0.13.1.dev102+g6f5e82acf documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=32eeaa0a"></script>
+    <script src="_static/documentation_options.js?v=fb00ce65"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -1308,7 +1308,7 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <li><p><strong>Metadata-only provider</strong>: Extracts pre-computed <code class="docutils literal notranslate"><span class="pre">extent.spatial.bbox</span></code> and <code class="docutils literal notranslate"><span class="pre">extent.temporal.interval</span></code> directly from STAC Collection JSON — no data files are downloaded</p></li>
 <li><p>The <code class="docutils literal notranslate"><span class="pre">--no-download-data</span></code> flag is accepted but has no effect (there are no data files)</p></li>
 <li><p>Supports content negotiation: if a URL returns HTML (e.g. OGC API with content negotiation), retries with <code class="docutils literal notranslate"><span class="pre">?f=application/json</span></code></p></li>
-<li><p>Handles open-ended temporal ranges where the end date is <code class="docutils literal notranslate"><span class="pre">null</span></code> (ongoing data collection)</p></li>
+<li><p>Handles open-ended temporal ranges where the end date is <code class="docutils literal notranslate"><span class="pre">null</span></code> (ongoing data collection): by default the time box keeps the open end as <code class="docutils literal notranslate"><span class="pre">null</span></code> (<code class="docutils literal notranslate"><span class="pre">['2017-01-01',</span> <span class="pre">None]</span></code>); <code class="docutils literal notranslate"><span class="pre">--open-ended</span> <span class="pre">current</span></code> closes the range at the current date and <code class="docutils literal notranslate"><span class="pre">--open-ended</span> <span class="pre">omit</span></code> drops the temporal extent (API: <code class="docutils literal notranslate"><span class="pre">open_ended_handling</span></code>, <a class="reference external" href="https://github.com/nuest/geoextent/issues/157">#157</a>)</p></li>
 <li><p>Supports STAC API v1.0 and v1.1</p></li>
 </ul>
 </section>
