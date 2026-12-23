@@ -21,11 +21,13 @@ Unreleased
 
   - STAC and GeoJSON inputs with an open-ended temporal range (``end_time: null``) now report ``null`` as the end of the time box instead of truncating the range to its start date; the new ``--open-ended {none,current,omit}`` flag (API: ``open_ended_handling``) chooses between keeping the open end (default), closing the range at the current date, or omitting the temporal extent (:issue:`157`).
   - The automatic metadata fallback now fills only the missing part of an extent: if downloaded files give dates but no coordinates (or the reverse), the missing bounding box or time range comes from the repository metadata and the rest is kept, reported as ``extraction_method: "download_with_metadata_fallback"``.
+  - Add ERDDAP as content provider: extract the spatial and temporal extent of datasets on any ERDDAP server, such as those of EMSO ERIC, Ifremer and CCMAR, from ``/erddap/tabledap/`` and ``/erddap/griddap/`` URLs without downloading data (:issue:`147`).
   - Add the eLTER Digital Asset Register (DAR) as content provider: extract the spatial and temporal extent of eLTER datasets from ``dar.elter-ri.eu`` URLs and ``10.71900`` DOIs, using the record's locations and temporal coverage, the record's data files when the dataset is held in the DAR, the data files of a supported repository such as B2SHARE when the record points to one, or the DEIMS-SDR site boundary when the record has no locations (:issue:`146`).
   - Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``osis.geomar.de`` expedition URLs, using the positions and times of the expedition's stations and deployments (:issue:`126`).
   - Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from ``maps.geomar.de`` expedition URLs, using the ship track and the expedition dates (:issue:`125`).
   - ``--max-download-size`` now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.
   - ``--download-skip-nogeo`` now also skips documentation files such as ``README.txt``, ``LICENSE`` and ``CITATION.cff``.
+  - ``--list-features`` and ``get_supported_features()`` now also list the supported gazetteers and what they need, e.g. the ``GEONAMES_USERNAME`` environment variable (:issue:`121`).
   - Recognise ``git.geomar.de`` (GEOMAR GitLab) as a known GitLab instance, so its repositories are detected without an extra network request (:issue:`128`).
   - Resolve a DOI via doi.org only once per provider lookup instead of once per provider, which cuts the requests for DOIs without a known prefix from about 17 to 1 (:issue:`138`).
 
@@ -33,6 +35,7 @@ Unreleased
 
   - When a repository is down (HTTP 502, 503 or 504, no connection, or a timeout), geoextent now says so and asks to try again later, instead of asking to check the identifier for typos, returning an empty result, or querying Harvard Dataverse about a dataset held elsewhere; in Python this is ``geoextent.lib.exceptions.ServiceUnavailableError``.
   - HALO DB datasets are no longer checked against the CKAN API first, and geoextent gives up sooner when the HALO DB server does not answer.
+  - Dryad downloads work with a Dryad API account, which Dryad now requires: set ``DRYAD_CLIENT_ID`` and ``DRYAD_CLIENT_SECRET`` (see :doc:`providers`); without them geoextent explains how to set it up (:issue:`158`).
   - Fix tar archives, such as all RADAR datasets, giving no extent on Windows; files that a tar archive would place outside its folder are skipped with a warning.
   - BGR PDF archives no longer print 'Headers Error' log lines during file format detection; GDAL's PDF driver emits these diagnostics for non-geospatial PDFs in archives, which were logged at INFO level and cluttered the output (:issue:`154`).
   - CSV handler no longer picks up shapefile auxiliary files (``.cpg``, ``.shx``, ``.dbf``, ``.prj``, etc.); extraction previously failed with 'min() iterable argument is empty' errors (:issue:`155`).

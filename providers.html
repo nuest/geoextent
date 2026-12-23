@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Content Providers &#8212; geoextent 0.13.1.dev112+gab8050356 documentation</title>
+    <title>Content Providers &#8212; geoextent 0.13.1.dev116+g58a07885f documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=b10e5f2f"></script>
+    <script src="_static/documentation_options.js?v=fda46a5d"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -48,7 +48,7 @@
             
   <section id="content-providers">
 <h1>Content Providers<a class="headerlink" href="#content-providers" title="Link to this heading">¶</a></h1>
-<p>Geoextent supports extracting geospatial data from 33 research data repositories (including 10 Dataverse instances), Wikidata, any STAC catalog, any CKAN instance, GitHub and GitLab repositories (including self-hosted GitLab instances), and the Software Heritage archive. All providers support URL-based extraction, and return merged geometries when processing multiple resources.</p>
+<p>Geoextent supports extracting geospatial data from 33 research data repositories (including 10 Dataverse instances), Wikidata, any STAC catalog, any ERDDAP server, any CKAN instance, GitHub and GitLab repositories (including self-hosted GitLab instances), and the Software Heritage archive. All providers support URL-based extraction, and return merged geometries when processing multiple resources.</p>
 <section id="overview">
 <h2>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h2>
 <p>All content providers support:</p>
@@ -63,7 +63,7 @@
 </ul>
 <section id="metadata-first-extraction">
 <h3>Metadata-First Extraction<a class="headerlink" href="#metadata-first-extraction" title="Link to this heading">¶</a></h3>
-<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, eLTER DAR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
+<p>Some providers (Arctic Data Center, DataONE, Figshare, 4TU.ResearchData, Senckenberg, PANGAEA, BGR, SEANOE, GeoScienceWorld, UKCEH, GBIF, DEIMS-SDR, eLTER DAR, NFDI4Earth, HALO DB, GEOMAR Maps, GEOMAR OSIS, GDI-DE, STAC, ERDDAP, CKAN, Wikidata) can extract geospatial extents directly from repository metadata without downloading data files. The <code class="docutils literal notranslate"><span class="pre">--metadata-first</span></code> flag leverages this for a smart two-phase strategy:</p>
 <ol class="arabic simple">
 <li><p><strong>Phase 1 (metadata):</strong> If the provider supports metadata extraction, try metadata-only extraction first (fast, no file downloads).</p></li>
 <li><p><strong>Phase 2 (fallback):</strong> If metadata didn’t yield the requested extents, or if the provider doesn’t support metadata, fall back to downloading and processing data files.</p></li>
@@ -237,19 +237,23 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <td><p>Expedition URLs</p></td>
 <td><p><a class="reference external" href="https://osis.geomar.de/app/expeditions">https://osis.geomar.de/app/expeditions</a>/{id}</p></td>
 </tr>
-<tr class="row-even"><td><p>GitHub</p></td>
+<tr class="row-even"><td><p>ERDDAP (any)</p></td>
+<td><p>Dataset URLs</p></td>
+<td><p><a class="reference external" href="https:/">https:/</a>/{host}/erddap/tabledap/{id}.html</p></td>
+</tr>
+<tr class="row-odd"><td><p>GitHub</p></td>
 <td><p>Repository URLs</p></td>
 <td><p><a class="reference external" href="https://github.com">https://github.com</a>/{owner}/{repo}</p></td>
 </tr>
-<tr class="row-odd"><td><p>GitLab</p></td>
+<tr class="row-even"><td><p>GitLab</p></td>
 <td><p>Repository URLs</p></td>
 <td><p><a class="reference external" href="https://gitlab.com">https://gitlab.com</a>/{ns}/{project}</p></td>
 </tr>
-<tr class="row-even"><td><p>Software Heritage</p></td>
+<tr class="row-odd"><td><p>Software Heritage</p></td>
 <td><p>SWHIDs / URLs</p></td>
 <td><p>swh:1:dir:&lt;40-hex&gt;</p></td>
 </tr>
-<tr class="row-odd"><td><p>Remote Raster</p></td>
+<tr class="row-even"><td><p>Remote Raster</p></td>
 <td><p>HTTP(S) URLs</p></td>
 <td><p><a class="reference external" href="https://*/*.tif">https://*/*.tif</a></p></td>
 </tr>
@@ -409,6 +413,8 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 </div>
 <p><strong>Special Notes:</strong></p>
 <ul class="simple">
+<li><p><strong>API account needed</strong>: Dryad allows downloads only with an API account. Log in at <a class="reference external" href="https://datadryad.org/account">https://datadryad.org/account</a> with your ORCID, create an API account, and set its client ID and secret as the environment variables <code class="docutils literal notranslate"><span class="pre">DRYAD_CLIENT_ID</span></code> and <code class="docutils literal notranslate"><span class="pre">DRYAD_CLIENT_SECRET</span></code>. They are sent to datadryad.org only.</p></li>
+<li><p>Dryad blocks downloads for some new accounts for up to three weeks; geoextent then reports that the rate limit is exceeded.</p></li>
 <li><p>Intelligent file vs. ZIP archive download selection</p></li>
 <li><p>Full filtering and size limiting support</p></li>
 <li><p>Handles nested ZIP files efficiently</p></li>
@@ -1449,6 +1455,39 @@ python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"
 <li><p><strong>Metadata-only provider</strong>: OSIS has no data files to download; only open-access expeditions are available</p></li>
 <li><p><strong>Planned expeditions</strong> have no events yet and give no extent</p></li>
 <li><p><strong>Antimeridian</strong>: events on both sides of the antimeridian give an extent that spans all longitudes (see GEOMAR Maps above)</p></li>
+</ul>
+</section>
+<section id="erddap-generic">
+<h3>ERDDAP (Generic)<a class="headerlink" href="#erddap-generic" title="Link to this heading">¶</a></h3>
+<p><strong>Description:</strong> Generic provider for ERDDAP servers. ERDDAP is a data server for tabular and gridded scientific data, used by many marine and environmental institutions. Each server lists the longitude, latitude and time range of its datasets, and this provider takes the extent from there (<a class="reference external" href="https://github.com/nuest/geoextent/issues/147">#147</a>).</p>
+<p><strong>Website:</strong> <a class="reference external" href="https://erddap.github.io/">https://erddap.github.io/</a></p>
+<p><strong>Identifier Format:</strong> Dataset URLs (no DOIs)</p>
+<p><strong>Known ERDDAP Servers:</strong></p>
+<ul class="simple">
+<li><p>EMSO ERIC: <code class="docutils literal notranslate"><span class="pre">erddap.emso.eu</span></code></p></li>
+<li><p>Ifremer (including Euro-Argo data): <code class="docutils literal notranslate"><span class="pre">erddap.ifremer.fr</span></code></p></li>
+<li><p>CCMAR: <code class="docutils literal notranslate"><span class="pre">erddap.ccmar.ualg.pt</span></code></p></li>
+</ul>
+<p>Other servers are detected by requesting <code class="docutils literal notranslate"><span class="pre">/erddap/version</span></code>.</p>
+<p><strong>Supported Identifier Formats:</strong></p>
+<ul class="simple">
+<li><p>Tabular dataset: <code class="docutils literal notranslate"><span class="pre">https://{host}/erddap/tabledap/{dataset_id}.html</span></code></p></li>
+<li><p>Gridded dataset: <code class="docutils literal notranslate"><span class="pre">https://{host}/erddap/griddap/{dataset_id}.html</span></code></p></li>
+<li><p>Any other file type of the same dataset, e.g. <code class="docutils literal notranslate"><span class="pre">.csv</span></code> or <code class="docutils literal notranslate"><span class="pre">.nc</span></code>, or none</p></li>
+</ul>
+<p><strong>Example (Metadata Only):</strong></p>
+<div class="smoke-check-network highlight-bash notranslate"><div class="highlight"><pre><span></span><span class="c1"># Fixed mooring at the Azores (EMSO ERIC), 2016-2017: the extent is a point</span>
+python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>-t<span class="w"> </span>https://erddap.emso.eu/erddap/tabledap/EMSO-AZORES_SBE53_East_2016_2017.html
+</pre></div>
+</div>
+<p><strong>Special Notes:</strong></p>
+<ul class="simple">
+<li><p><strong>Metadata-only provider</strong>: data files are not downloaded</p></li>
+<li><p><strong>Whole dataset</strong>: the extent is that of the whole dataset, also for a URL that selects a part of it (e.g. <code class="docutils literal notranslate"><span class="pre">.csv?time,TEMP&amp;time&gt;=2017-01-01</span></code>)</p></li>
+<li><p><strong>Longitudes</strong> given as 0 to 360 are converted to -180 to 180</p></li>
+<li><p><strong>Antimeridian</strong>: a dataset that crosses the antimeridian gives an extent that spans all longitudes, with a warning (see GEOMAR Maps above)</p></li>
+<li><p><strong>No bounding box</strong>: some datasets have no coordinates, or a range with impossible values such as latitude -99.999 (e.g. <code class="docutils literal notranslate"><span class="pre">ArgoFloats</span></code> at Ifremer); geoextent then logs a warning and returns only the temporal extent</p></li>
+<li><p><strong>Temporal extent</strong>: tabular datasets without an end time are near-real-time data and give an open-ended range (see <code class="docutils literal notranslate"><span class="pre">--open-ended</span></code>)</p></li>
 </ul>
 </section>
 <section id="github">
