@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev123+g221819f54 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev125+ge0c4a23ad documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=e29217fa"></script>
+    <script src="_static/documentation_options.js?v=6702400d"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -74,6 +74,7 @@
 <li><p>Add the eLTER Digital Asset Register (DAR) as content provider: extract the spatial and temporal extent of eLTER datasets from <code class="docutils literal notranslate"><span class="pre">dar.elter-ri.eu</span></code> URLs and <code class="docutils literal notranslate"><span class="pre">10.71900</span></code> DOIs, using the record’s locations and temporal coverage, the record’s data files when the dataset is held in the DAR, the data files of a supported repository such as B2SHARE when the record points to one, or the DEIMS-SDR site boundary when the record has no locations (<a class="reference external" href="https://github.com/nuest/geoextent/issues/146">#146</a>).</p></li>
 <li><p>Add GEOMAR OSIS as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">osis.geomar.de</span></code> expedition URLs, using the positions and times of the expedition’s stations and deployments (<a class="reference external" href="https://github.com/nuest/geoextent/issues/126">#126</a>).</p></li>
 <li><p>Add GEOMAR Maps as content provider: extract the spatial and temporal extent of GEOMAR research expeditions from <code class="docutils literal notranslate"><span class="pre">maps.geomar.de</span></code> expedition URLs, using the ship track and the expedition dates (<a class="reference external" href="https://github.com/nuest/geoextent/issues/125">#125</a>).</p></li>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">--pdf</span> <span class="pre">{none,full,body}</span></code> (API: <code class="docutils literal notranslate"><span class="pre">pdf</span></code>) to extract places and dates from the text of PDF files, either the whole text (new optional <code class="docutils literal notranslate"><span class="pre">[pdf]</span></code> extra) or only title, abstract and main text of articles (needs a GROBID server, <code class="docutils literal notranslate"><span class="pre">--grobid-url</span></code>); off by default (<a class="reference external" href="https://github.com/nuest/geoextent/issues/111">#111</a>, see <a class="reference internal" href="howto/text-extraction.html"><span class="doc">Extracting extents from free text</span></a>).</p></li>
 <li><p>Add <code class="docutils literal notranslate"><span class="pre">--max-file-size</span></code> (API: <code class="docutils literal notranslate"><span class="pre">max_file_size</span></code>) to skip files larger than a given size, such as big rasters, in local folders and repository downloads (<a class="reference external" href="https://github.com/nuest/geoextent/issues/137">#137</a>, see <a class="reference internal" href="howto/cli.html"><span class="doc">Command-Line Interface (CLI)</span></a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> now also limits downloads whose size the repository does not report: the download stops once it passes the limit, and the command line asks whether to download without a limit.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">--download-skip-nogeo</span></code> now also skips documentation files such as <code class="docutils literal notranslate"><span class="pre">README.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">LICENSE</span></code> and <code class="docutils literal notranslate"><span class="pre">CITATION.cff</span></code>.</p></li>
