@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev121+g9957a9509 documentation</title>
+    <title>Command-Line Interface (CLI) &#8212; geoextent 0.13.1.dev123+g221819f54 documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="../_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="../_static/thebelab.css" />
-    <script src="../_static/documentation_options.js?v=cb9bbc15"></script>
+    <script src="../_static/documentation_options.js?v=e29217fa"></script>
     <script src="../_static/doctools.js?v=9bcbadda"></script>
     <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="../_static/thebelab-helper.js"></script>
@@ -53,7 +53,7 @@
 <p><code class="docutils literal notranslate"><span class="pre">geoextent</span></code> can be called on the command line with this command :</p>
 <section id="id1">
 <h3><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">usage: geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] [--assume-wgs84] input1 [input2 ...]</span>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">usage: geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-file-size SIZE] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] [--assume-wgs84] input1 [input2 ...]</span>
 </pre></div>
 </div>
 <dl class="std option">
@@ -234,6 +234,12 @@
 <dt class="sig sig-object std" id="cmdoption-no-metadata">
 <span class="sig-name descname"><span class="pre">--no-metadata</span></span><span class="sig-prename descclassname"></span><a class="headerlink" href="#cmdoption-no-metadata" title="Link to this definition">¶</a></dt>
 <dd><p>exclude extraction metadata and statistics from GeoJSON output</p>
+</dd></dl>
+
+<dl class="std option">
+<dt class="sig sig-object std" id="cmdoption-max-file-size">
+<span class="sig-name descname"><span class="pre">--max-file-size</span></span><span class="sig-prename descclassname"> <span class="pre">&lt;size&gt;</span></span><a class="headerlink" href="#cmdoption-max-file-size" title="Link to this definition">¶</a></dt>
+<dd><p>skip files larger than this (e.g. ‘500MB’, ‘2GB’) in folders and repositories; they are not downloaded, unless the repository does not report their size. Files given as input are always processed. Applied before –max-download-size.</p>
 </dd></dl>
 
 <dl class="std option">
@@ -442,7 +448,7 @@
 geoextent is a Python library for extracting geospatial and temporal extents of a file
  or a directory of multiple geospatial data formats.
 
-usage: geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] [--assume-wgs84] input1 [input2 ...]
+usage: geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-file-size SIZE] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] [--assume-wgs84] input1 [input2 ...]
 
 positional arguments:
   files                 input file, directory, DOI, or repository URL
@@ -528,6 +534,11 @@ options:
                         (default: 600x400)
   --no-metadata         exclude extraction metadata and statistics from
                         GeoJSON output
+  --max-file-size SIZE  skip files larger than this (e.g. '500MB', '2GB') in
+                        folders and repositories; they are not downloaded,
+                        unless the repository does not report their size.
+                        Files given as input are always processed. Applied
+                        before --max-download-size.
   --max-download-size MAX_DOWNLOAD_SIZE
                         maximum download size limit (e.g. '100MB', '2GB'), for
                         all files together; a download is stopped once it
@@ -917,7 +928,7 @@ Supported data repositories:
 <pre class="stderr literal-block">Processing directory: folder_two_files:   0%|          | 0/2 [00:00&lt;?, ?item/s, Processing districtes.geojson]</pre>
 </div>
 <div class="stderr docutils container">
-<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 139.41item/s, Processing muenster_ring_zeit.geojson]</pre>
+<pre class="stderr literal-block">Processing directory: folder_two_files:  50%|█████     | 1/2 [00:00&lt;00:00, 212.68item/s, Processing muenster_ring_zeit.geojson]</pre>
 </div>
 <div class="stderr docutils container">
 <pre class="stderr literal-block">                                                                                                                               </pre>
@@ -1291,6 +1302,28 @@ Proceed with download? [y/N]
 </pre></div>
 </div>
 <p>Answering <code class="docutils literal notranslate"><span class="pre">N</span></code> (or pressing Enter) cancels the download and produces no output.</p>
+</section>
+<section id="skip-large-files">
+<h3>Skip large files<a class="headerlink" href="#skip-large-files" title="Link to this heading">¶</a></h3>
+<p>Use <code class="docutils literal notranslate"><span class="pre">--max-file-size</span></code> to skip files that are larger than a given size, such as big rasters, point clouds or archives, when the other files are enough for a good extent. It takes the same size strings as <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code>, but applies to each file on its own, and works for local folders as well as repositories:</p>
+<div class="smoke-check highlight-bash notranslate"><div class="highlight"><pre><span></span>python<span class="w"> </span>-m<span class="w"> </span>geoextent<span class="w"> </span>-b<span class="w"> </span>--quiet<span class="w"> </span>--no-metadata<span class="w"> </span>--max-file-size<span class="w"> </span>100KB<span class="w"> </span>tests/testdata/folders/folder_two_files
+</pre></div>
+</div>
+<div class="smoke-check-output highlight-text notranslate"><div class="highlight"><pre><span></span>{"type": "FeatureCollection", "features": [{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[7.6016807556152335, 51.94881477206191], [7.647256851196289, 51.94881477206191], [7.647256851196289, 51.974624029877454], [7.6016807556152335, 51.974624029877454], [7.6016807556152335, 51.94881477206191]]]}, "properties": {}}]}
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><strong>Local folders:</strong> each skipped file is reported with a warning and, with <code class="docutils literal notranslate"><span class="pre">--details</span></code>, listed with the reason in <code class="docutils literal notranslate"><span class="pre">skipped</span></code>. Skipped files are not counted in the statistics.</p></li>
+<li><p><strong>Repositories:</strong> a skipped file is not downloaded. The size comes from the file list of the repository, and a file whose size is not listed is downloaded. The filter runs before <code class="docutils literal notranslate"><span class="pre">--max-download-size</span></code> selects files for the total.</p></li>
+<li><p><strong>Files given as input</strong> are always processed, no matter how large they are. This includes archives, File Geodatabases and Zarr stores, and the URL of a single file or such a dataset in a Git or Software Heritage repository.</p></li>
+<li><p>A file that has exactly the given size is processed.</p></li>
+<li><p><strong>Archives</strong> are compared by the size of the archive file; the files in it are not limited.</p></li>
+<li><p><strong>Shapefiles, File Geodatabases and Zarr stores</strong> are compared by the total size of their files, and are processed or skipped as a whole.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>RADAR datasets, GBIF Darwin Core Archives and UKCEH data packages are downloaded as one archive, so the size of that archive counts. The limit has no effect where no file sizes are available before the download: GitLab repositories, MDI-DE, and tables from PANGAEA.</p>
+</div>
 </section>
 <section id="comparing-extraction-modes-metadata-download-and-convex-hull">
 <h3>Comparing extraction modes: metadata, download, and convex hull<a class="headerlink" href="#comparing-extraction-modes-metadata-download-and-convex-hull" title="Link to this heading">¶</a></h3>
