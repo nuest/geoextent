@@ -724,6 +724,8 @@ To refresh the bundled data from upstream, run
 ``python tools/build_periods_data.py`` and commit the regenerated
 ``periods.json``.
 
+.. _gazetteer-request-limits:
+
 Performance notes
 =================
 
@@ -731,9 +733,19 @@ Performance notes
 * The forward gazetteer keeps an in-memory ``(service, query)`` cache for
   the run, so duplicate mentions within a directory only hit the network
   once.
-* Public Nominatim has a 1 req/s rate limit; large batches may benefit
-  from Photon or a self-hosted Nominatim. Set ``NOMINATIM_USER_AGENT``
-  (env var) to identify your application.
+* The public Nominatim server allows `at most one request per second
+  <https://operations.osmfoundation.org/policies/nominatim/>`__. geoextent
+  keeps to this by pausing for a second after each request, also with
+  ``--parallel``. Each different place name is one request: a long article
+  with about 200 names takes more than three minutes.
+* For many texts, use your own Nominatim server: set the environment variable
+  ``NOMINATIM_DOMAIN`` to its domain, e.g. ``nominatim.example.org`` or, without
+  HTTPS, ``http://localhost:8080``. There is no pause between requests then.
+* The limit applies to one geoextent process. Do not run several at the same
+  time with the public server.
+* Set ``NOMINATIM_USER_AGENT`` (env var) to identify your application.
+* The public Photon and GeoNames servers have limits of their own, see
+  :doc:`../features`.
 
 Limitations and roadmap
 =======================

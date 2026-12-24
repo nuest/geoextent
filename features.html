@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Advanced Features &#8212; geoextent 0.13.1.dev127+g05ca0b2e3 documentation</title>
+    <title>Advanced Features &#8212; geoextent 0.13.1.dev130+g7e47da1a6 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=d3a15d52"></script>
+    <script src="_static/documentation_options.js?v=b73afb53"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -521,11 +521,11 @@
 <section id="supported-gazetteer-services">
 <h3>Supported Gazetteer Services<a class="headerlink" href="#supported-gazetteer-services" title="Link to this heading">¶</a></h3>
 <dl class="simple">
-<dt><strong>GeoNames</strong> (<code class="docutils literal notranslate"><span class="pre">geonames</span></code>)</dt><dd><p>Comprehensive geographic database with global coverage. Requires free account registration at <a class="reference external" href="https://www.geonames.org/login">geonames.org</a>. Set <code class="docutils literal notranslate"><span class="pre">GEONAMES_USERNAME</span></code> in your <code class="docutils literal notranslate"><span class="pre">.env</span></code> file. Most detailed results, best for scientific applications.</p>
+<dt><strong>GeoNames</strong> (<code class="docutils literal notranslate"><span class="pre">geonames</span></code>)</dt><dd><p>Comprehensive geographic database with global coverage. Requires free account registration at <a class="reference external" href="https://www.geonames.org/login">geonames.org</a>. Set <code class="docutils literal notranslate"><span class="pre">GEONAMES_USERNAME</span></code> in your <code class="docutils literal notranslate"><span class="pre">.env</span></code> file. Most detailed results, best for scientific applications. A free account has <a class="reference external" href="https://www.geonames.org/export/">1,000 credits per hour and 10,000 per day</a>; a lookup by coordinates costs 3 credits, a lookup by name 1 (<a class="reference external" href="https://www.geonames.org/export/credits.html">list of credits</a>). geoextent does not count the credits.</p>
 </dd>
-<dt><strong>Nominatim</strong> (<code class="docutils literal notranslate"><span class="pre">nominatim</span></code>)</dt><dd><p>OpenStreetMap-based geocoding service. No API key required. Good global coverage with detailed local information. Optionally set <code class="docutils literal notranslate"><span class="pre">NOMINATIM_USER_AGENT</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code> file.</p>
+<dt><strong>Nominatim</strong> (<code class="docutils literal notranslate"><span class="pre">nominatim</span></code>)</dt><dd><p>OpenStreetMap-based geocoding service. No API key required. Good global coverage with detailed local information. Optionally set <code class="docutils literal notranslate"><span class="pre">NOMINATIM_USER_AGENT</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code> file, and <code class="docutils literal notranslate"><span class="pre">NOMINATIM_DOMAIN</span></code> for custom server. A place name lookup needs up to five requests and geoextent sends the public server at most one per second, see <a class="reference internal" href="howto/text-extraction.html#gazetteer-request-limits"><span class="std std-ref">Performance notes</span></a>.</p>
 </dd>
-<dt><strong>Photon</strong> (<code class="docutils literal notranslate"><span class="pre">photon</span></code>)</dt><dd><p>Fast OpenStreetMap-based geocoding. No API key required. Good performance for European locations. Optionally set <code class="docutils literal notranslate"><span class="pre">PHOTON_DOMAIN</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code> file for custom server.</p>
+<dt><strong>Photon</strong> (<code class="docutils literal notranslate"><span class="pre">photon</span></code>)</dt><dd><p>Fast OpenStreetMap-based geocoding. No API key required. Good performance for European locations. Optionally set <code class="docutils literal notranslate"><span class="pre">PHOTON_DOMAIN</span></code> in <code class="docutils literal notranslate"><span class="pre">.env</span></code> file for custom server. The public server <a class="reference external" href="https://photon.komoot.io/">throttles extensive usage</a> without giving a number; geoextent does not pause between requests.</p>
 </dd>
 </dl>
 </section>
@@ -543,6 +543,9 @@
 
 <span class="c1"># Optional: Custom user agent for Nominatim</span>
 <span class="n">NOMINATIM_USER_AGENT</span><span class="o">=</span><span class="n">your_app_name</span><span class="o">/</span><span class="mf">1.0</span>
+
+<span class="c1"># Optional: Custom Nominatim server</span>
+<span class="n">NOMINATIM_DOMAIN</span><span class="o">=</span><span class="n">nominatim</span><span class="o">.</span><span class="n">openstreetmap</span><span class="o">.</span><span class="n">org</span>
 
 <span class="c1"># Optional: Custom Photon server</span>
 <span class="n">PHOTON_DOMAIN</span><span class="o">=</span><span class="n">photon</span><span class="o">.</span><span class="n">komoot</span><span class="o">.</span><span class="n">io</span>

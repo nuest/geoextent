@@ -34,6 +34,12 @@ Geoextent automatically detects and extracts ZIP files from remote repositories,
 
 This will download the ZIP file, extract all geospatial data inside (GeoPackage, Shapefile, etc.), and calculate the spatial extent. Works with all supported repository providers.
 
+Archives in local folders, and ZIP files given as input, work the same way (in Python, other archives such as ``data.tar.gz`` can be given as input, too). Geoextent unpacks them into the temporary folder of your system and deletes the unpacked files afterwards, so your own folder is not changed and may be read-only. The temporary folder needs enough free space for the unpacked files of an archive; set the environment variable ``TMPDIR`` to use another folder.
+
+.. note::
+
+   Earlier versions left the unpacked files next to the archive, in folders such as ``data.zip_6babef1e-850a-47ad-9ce2-4c04ee05de73``. Geoextent does not delete these folders and reads them like any other folder, so delete them yourself.
+
 PANGAEA Example
 ^^^^^^^^^^^^^^^
 
