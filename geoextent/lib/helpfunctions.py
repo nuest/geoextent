@@ -8,9 +8,11 @@ import patoolib
 import random
 import re
 import tarfile
+import tempfile
 import uuid
 import warnings
 import pandas as pd
+from contextlib import contextmanager
 from osgeo import ogr
 from osgeo import osr
 from pathlib import Path
@@ -598,18 +600,18 @@ def _skip_unsafe_member(member, path):
         return None
 
 
-def extract_archive(filepath) -> Path:
+def extract_archive(filepath, parent=None) -> Path:
     """
     Function purpose: extract archive (always inside a new folder)
     filepath: filepath to archive
+    parent: where to create the new folder (default: next to the archive)
     """
 
     filepath = Path(filepath)
+    parent = filepath.parent if parent is None else Path(parent)
 
     while True:
-        folder_to_extract = Path.joinpath(
-            filepath.parent, f"{filepath.name}_{uuid.uuid4()}"
-        )
+        folder_to_extract = parent / f"{filepath.name}_{uuid.uuid4()}"
         if not folder_to_extract.exists():
             break
 
@@ -625,20 +627,51 @@ def extract_archive(filepath) -> Path:
             patoolib.extract_archive(
                 archive=filepath, outdir=folder_to_extract, verbosity=-1
             )
-    except patoolib.util.PatoolError:
-        pass
-    except TypeError:
-        # exception to prevent this error:
-        # TypeError: Path.replace() takes 2 positional arguments but 3 were given
-        pass
-    except Exception:
-        pass
+    except Exception as e:
+        # What has been unpacked so far is still used
+        logger.warning(
+            "Could not unpack all of %s, so data may be missing in the result: %s. "
+            "If there is not enough space in %s, set the environment variable "
+            "TMPDIR to use another temporary folder.",
+            filepath,
+            e,
+            parent,
+        )
     finally:
         folder_to_extract.mkdir(parents=True, exist_ok=True)
         # to prevent this error:
         # [Errno 2] No such file or directory:
 
     return folder_to_extract
+
+
+@contextmanager
+def temporary_folder():
+    """Create a temporary folder that is deleted at the end.
+
+    What cannot be deleted, e.g. because another program uses it on Windows,
+    gives a warning and no error; the rest is deleted nevertheless.
+    """
+    temp = tempfile.TemporaryDirectory(prefix="geoextent_", ignore_cleanup_errors=True)
+    try:
+        yield temp.name
+    finally:
+        reason = "files in it may be in use"
+        try:
+            temp.cleanup()
+        except Exception as e:  # e.g. a RecursionError in older Python versions
+            reason = e
+        if os.path.exists(temp.name):
+            logger.warning(
+                "Could not delete the temporary folder %s: %s", temp.name, reason
+            )
+
+
+@contextmanager
+def unpacked_archive(filepath):
+    """Unpack an archive into a temporary folder, which is deleted at the end."""
+    with temporary_folder() as folder:
+        yield extract_archive(filepath, folder)
 
 
 def _source_srs(entry):

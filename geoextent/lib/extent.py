@@ -1,3 +1,4 @@
+import contextlib
 import filesizelib
 import functools
 import logging
@@ -508,6 +509,18 @@ def _extract_file_worker(args_tuple):
         return (filename, None)
 
 
+def _with_cleanup(extract):
+    """Give ``extract`` a stack of contexts that end when it returns or raises."""
+
+    @functools.wraps(extract)
+    def wrapper(*args, **kwargs):
+        with contextlib.ExitStack() as cleanup:
+            return extract(*args, _cleanup=cleanup, **kwargs)
+
+    return wrapper
+
+
+@_with_cleanup
 def from_directory(
     path: str,
     bbox: bool = False,
@@ -544,8 +557,14 @@ def from_directory(
     pdf: str | None = "none",
     grobid_url: str | None = None,
     _internal: bool = False,
+    _unpack_in_place: bool = False,
+    _cleanup: contextlib.ExitStack | None = None,
 ):
     """Extracts geoextent from a directory/archive
+
+    Archives are unpacked into the temporary folder of the system, and the
+    unpacked files are deleted afterwards.
+
     Keyword arguments:
     path -- directory/archive path
     bbox -- True if bounding box is requested (default False)
@@ -598,13 +617,15 @@ def from_directory(
     timeout_flag = False
     start_time = time.time()
 
-    # TODO: eventually delete all extracted content
-
     is_archive = patoolib.is_archive(path)
 
     if is_archive:
         logger.info("Inspecting archive {}".format(path))
-        extract_folder = hf.extract_archive(path)
+        if _unpack_in_place:
+            # A download folder, which from_remote deletes or keeps as a whole
+            extract_folder = hf.extract_archive(path)
+        else:
+            extract_folder = _cleanup.enter_context(hf.unpacked_archive(path))
         logger.info("Extract_folder archive {}".format(extract_folder))
         path = extract_folder
 
@@ -800,6 +821,7 @@ def from_directory(
                     pdf=pdf,
                     grobid_url=grobid_url,
                     _internal=True,
+                    _unpack_in_place=_unpack_in_place,
                 )
             else:
                 logger.info("Skipping archive {} (recursive=False)".format(filename))
@@ -873,6 +895,7 @@ def from_directory(
                     pdf=pdf,
                     grobid_url=grobid_url,
                     _internal=True,
+                    _unpack_in_place=_unpack_in_place,
                 )
             else:
                 logger.info(
@@ -880,6 +903,9 @@ def from_directory(
                 )
 
         _emit_dir_progress(filename)
+
+    # The files are not needed any more
+    _cleanup.close()
 
     # Emit MERGE event
     if _cb:
@@ -1239,33 +1265,38 @@ def from_file(
     thread_temp_except.start()
 
     task_counter = 0
-    if bbox:
-        thread_bbox_except.join()
-        task_counter += 1
-        if _cb:
-            _cb(
-                ProgressEvent(
-                    phase=ProgressPhase.SPATIAL,
-                    message=f"Processing {filename}",
-                    current=task_counter,
-                    total=total_tasks,
-                    detail="Spatial extent extracted",
+    try:
+        if bbox:
+            thread_bbox_except.join()
+            task_counter += 1
+            if _cb:
+                _cb(
+                    ProgressEvent(
+                        phase=ProgressPhase.SPATIAL,
+                        message=f"Processing {filename}",
+                        current=task_counter,
+                        total=total_tasks,
+                        detail="Spatial extent extracted",
+                    )
                 )
-            )
 
-    if tbox:
-        thread_temp_except.join()
-        task_counter += 1
-        if _cb:
-            _cb(
-                ProgressEvent(
-                    phase=ProgressPhase.TEMPORAL,
-                    message=f"Processing {filename}",
-                    current=task_counter,
-                    total=total_tasks,
-                    detail="Temporal extent extracted",
+        if tbox:
+            thread_temp_except.join()
+            task_counter += 1
+            if _cb:
+                _cb(
+                    ProgressEvent(
+                        phase=ProgressPhase.TEMPORAL,
+                        message=f"Processing {filename}",
+                        current=task_counter,
+                        total=total_tasks,
+                        detail="Temporal extent extracted",
+                    )
                 )
-            )
+    finally:
+        # Also after an error: the caller may delete the file as soon as we return
+        thread_bbox_except.join()
+        thread_temp_except.join()
 
     # Close auto-created tqdm bars
     if _auto_tqdm:
@@ -1985,6 +2016,7 @@ def _process_remote_download(
         progress_callback=progress_callback,
         **(text_options or {}),
         _internal=True,
+        _unpack_in_place=True,
     )
 
     # Second metadata fallback: the files lack the bounding box or the time
@@ -2239,7 +2271,7 @@ def _metadata_first_extract(
     # Phase 2: Fall back to data download
     if not keep_files:
         try:
-            with tempfile.TemporaryDirectory() as tmp:
+            with hf.temporary_folder() as tmp:
                 logger.debug(f"Created temporary directory: {tmp}")
                 metadata = _process_remote_download(
                     tmp=tmp,
@@ -2248,15 +2280,6 @@ def _metadata_first_extract(
                     **_common_kwargs,
                 )
                 metadata.setdefault("extraction_method", "download")
-
-                logger.debug(f"Cleaning up temporary directory: {tmp}")
-                try:
-                    shutil.rmtree(tmp)
-                except Exception as cleanup_error:
-                    logger.warning(
-                        f"Failed to explicitly clean up {tmp}: {cleanup_error}. "
-                        f"TemporaryDirectory context manager will attempt cleanup."
-                    )
             return metadata
         except ValueError as e:
             raise Exception(e)
@@ -2390,7 +2413,7 @@ def _extract_from_remote(
         if not keep_files:
             # Use context manager for automatic cleanup
             try:
-                with tempfile.TemporaryDirectory() as tmp:
+                with hf.temporary_folder() as tmp:
                     logger.debug(f"Created temporary directory: {tmp}")
 
                     # Process the download and extraction (shared logic)
@@ -2425,17 +2448,6 @@ def _extract_from_remote(
                         progress_callback=progress_callback,
                         text_options=text_options,
                     )
-
-                    # Explicitly clean up temporary directory
-                    logger.debug(f"Cleaning up temporary directory: {tmp}")
-                    try:
-                        shutil.rmtree(tmp)
-                        logger.debug(f"Successfully removed temporary directory: {tmp}")
-                    except Exception as cleanup_error:
-                        logger.warning(
-                            f"Failed to explicitly clean up {tmp}: {cleanup_error}. "
-                            f"TemporaryDirectory context manager will attempt cleanup."
-                        )
                 _attach_extracted_doi(metadata, repository)
                 return metadata
             except ValueError as e:
