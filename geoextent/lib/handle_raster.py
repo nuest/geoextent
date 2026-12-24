@@ -74,10 +74,9 @@ def check_file_supported(filepath, *, pdf=None, **_kwargs):
         return False
 
 
-def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
+def get_bounding_box(filepath, **_kwargs):
     """extracts bounding box from raster \n
     input "filepath": type string, file path to raster file \n
-    input "assume_wgs84": type bool, if True assume WGS84 for ungeoreferenced rasters (default False) \n
     returns bounding box of the file: type list, length = 4 , type = float, schema = [min(longs), min(lats), max(longs), max(lats)]
     """
     # Enable exceptions
@@ -159,13 +158,7 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
             lonlat_max[1],
         ]
 
-        if assume_wgs84:
-            # Explicitly enabled: always assume WGS84 for ungeoreferenced rasters
-            logger.debug(
-                "{}: No projection reference found. assume_wgs84=True, "
-                "treating coordinates as WGS84 (EPSG:4326)".format(filepath)
-            )
-        elif hf.validate_bbox_wgs84(candidate_bbox):
+        if hf.validate_bbox_wgs84(candidate_bbox):
             # Coordinates are within valid WGS84 bounds (e.g., world file without .prj)
             logger.debug(
                 "{}: No projection reference found, but coordinates {} are within "
@@ -178,8 +171,7 @@ def get_bounding_box(filepath, assume_wgs84=False, **_kwargs):
             logger.warning(
                 "{}: No projection reference found and coordinates {} are outside "
                 "valid WGS84 bounds. This typically indicates pixel coordinates from "
-                "an ungeoreferenced raster. Skipping file "
-                "(use --assume-wgs84 to force WGS84 interpretation).".format(
+                "an ungeoreferenced raster. Skipping file.".format(
                     filepath, candidate_bbox
                 )
             )

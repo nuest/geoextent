@@ -143,7 +143,7 @@ def get_arg_parser():
         add_help=False,
         prog="geoextent",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        usage="geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-file-size SIZE] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] [--assume-wgs84] input1 [input2 ...]",
+        usage="geoextent [-h] [--formats] [--list-features] [--version] [--debug] [--details] [--output] [output file] [--join] [-b] [-t] [--convex-hull] [--no-download-data] [--no-metadata-fallback] [--no-progress] [--quiet] [--format {geojson,wkt,wkb}] [--no-subdirs] [--geojsonio] [--browse] [--placename] [--placename-service GAZETTEER] [--placename-escape] [--max-file-size SIZE] [--max-download-size SIZE] [--max-download-method {ordered,random,smallest,largest}] [--max-download-method-seed SEED] [--download-skip-nogeo] [--download-skip-nogeo-exts EXTS] [--max-download-workers WORKERS] [--keep-files] input1 [input2 ...]",
     )
 
     parser.add_argument(
@@ -638,13 +638,6 @@ def get_arg_parser():
     )
 
     parser.add_argument(
-        "--assume-wgs84",
-        action="store_true",
-        default=False,
-        help="assume WGS84 (EPSG:4326) for raster files without projection information (e.g., world files without .prj). By default, ungeoreferenced rasters are skipped.",
-    )
-
-    parser.add_argument(
         "-p",
         "--parallel",
         type=int,
@@ -1092,7 +1085,6 @@ def main():
                     placename=placename_service,
                     placename_escape=args["placename_escape"],
                     legacy=args["legacy"],
-                    assume_wgs84=args["assume_wgs84"],
                     time_format=args["time_format"],
                     open_ended_handling=args["open_ended"],
                     **ner_kwargs,
@@ -1111,7 +1103,6 @@ def main():
                     placename=placename_service,
                     placename_escape=args["placename_escape"],
                     legacy=args["legacy"],
-                    assume_wgs84=args["assume_wgs84"],
                     time_format=args["time_format"],
                     open_ended_handling=args["open_ended"],
                     workers=workers,
@@ -1143,7 +1134,6 @@ def main():
                         "ext_metadata_method": args["ext_metadata_method"],
                         "keep_files": args["keep_files"],
                         "legacy": args["legacy"],
-                        "assume_wgs84": args["assume_wgs84"],
                         "metadata_first": args["metadata_first"],
                         "metadata_fallback": args["metadata_fallback"],
                         "time_format": args["time_format"],
@@ -1198,7 +1188,6 @@ def main():
                                 "ext_metadata_method": args["ext_metadata_method"],
                                 "keep_files": args["keep_files"],
                                 "legacy": args["legacy"],
-                                "assume_wgs84": args["assume_wgs84"],
                                 "metadata_first": args["metadata_first"],
                                 "metadata_fallback": args["metadata_fallback"],
                                 "time_format": args["time_format"],
@@ -1224,7 +1213,6 @@ def main():
                             placename=placename_service,
                             placename_escape=args["placename_escape"],
                             legacy=args["legacy"],
-                            assume_wgs84=args["assume_wgs84"],
                             time_format=args["time_format"],
                             open_ended_handling=args["open_ended"],
                             **ner_kwargs,
@@ -1246,7 +1234,6 @@ def main():
                             placename=placename_service,
                             placename_escape=args["placename_escape"],
                             legacy=args["legacy"],
-                            assume_wgs84=args["assume_wgs84"],
                             time_format=args["time_format"],
                             open_ended_handling=args["open_ended"],
                             workers=workers,

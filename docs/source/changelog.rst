@@ -10,6 +10,7 @@ Unreleased
   - ``GITLAB_TOKEN`` and ``FORGEJO_TOKEN`` are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as ``GEOEXTENT_GIT_TOKENS="host=token,..."`` (see :doc:`providers`).
   - OSF projects can no longer be given as a bare project ID (``4xe6z``); use the project URL (``https://osf.io/4xe6z/``), ``OSF.IO/4xe6z`` or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like ``SO255``, was sent to OSF.
   - DEIMS-SDR dataset URLs (``deims.org/dataset/...``) now give an error, because DEIMS-SDR no longer serves dataset records; site URLs still work and now also give the period the site has been running as temporal extent (:issue:`140`).
+  - Remove ``--assume-wgs84`` (API: ``assume_wgs84``), which had no effect: rasters without a coordinate reference system are read as WGS84 if their coordinates fit, and skipped otherwise (:issue:`160`).
   - Senckenberg datasets can no longer be given as a bare name (``as-sahabi-1``); use the dataset URL (``https://dataportal.senckenberg.de/dataset/as-sahabi-1``), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.
 
 - **Dependencies**

@@ -1,4 +1,5 @@
 import geoextent.lib.extent as geoextent
+from geoextent.__main__ import get_arg_parser
 from help_functions_test import tolerance
 import pytest
 
@@ -50,36 +51,36 @@ def test_ungeoreferenced_raster_skipped_by_default():
         os.unlink(tmp_path)
 
 
-def test_ungeoreferenced_raster_with_assume_wgs84():
-    """Test that --assume-wgs84 forces WGS84 interpretation of ungeoreferenced rasters."""
-    import tempfile
-    import os
-    import numpy as np
+def _raster_without_crs(path, geotransform):
     from osgeo import gdal
 
-    with tempfile.NamedTemporaryFile(suffix=".tif", delete=False) as f:
-        tmp_path = f.name
+    ds = gdal.GetDriverByName("GTiff").Create(str(path), 10, 10, 1, gdal.GDT_Byte)
+    ds.SetGeoTransform(geotransform)
+    return str(path)
 
-    try:
-        driver = gdal.GetDriverByName("GTiff")
-        ds = driver.Create(tmp_path, 10, 10, 1, gdal.GDT_Byte)
-        # Set geotransform with coordinates in valid WGS84 bounds (lon 10-11, lat 50-51)
-        ds.SetGeoTransform([10.0, 0.1, 0, 51.0, 0, -0.1])
-        # Deliberately do NOT set projection
-        ds.GetRasterBand(1).WriteArray(np.zeros((10, 10), dtype=np.uint8))
-        ds = None
 
-        # Without assume_wgs84: should still work because coords are within WGS84 bounds
-        result = geoextent.from_file(tmp_path, bbox=True)
-        assert result is not None
-        assert "envelope" in result
+def test_raster_without_crs_within_wgs84_bounds(tmp_path):
+    """Coordinates that fit WGS84 are read as such, e.g. of world files."""
+    path = _raster_without_crs(tmp_path / "a.tif", [10.0, 0.1, 0, 51.0, 0, -0.1])
+    result = geoextent.from_file(path, bbox=True)
+    assert result["envelope"] == pytest.approx([50.0, 10.0, 51.0, 11.0])
 
-        # With assume_wgs84: explicitly enabled
-        result2 = geoextent.from_file(tmp_path, bbox=True, assume_wgs84=True)
-        assert result2 is not None
-        assert "envelope" in result2
-    finally:
-        os.unlink(tmp_path)
+
+def test_raster_without_crs_outside_wgs84_bounds(tmp_path, caplog):
+    """The warning does not recommend the removed --assume-wgs84 (issue #160)."""
+    path = _raster_without_crs(tmp_path / "a.tif", [350.0, 1, 0, 51.0, 0, -0.1])
+    result = geoextent.from_file(path, bbox=True)
+    assert result is None or "envelope" not in result
+    assert "outside valid WGS84 bounds" in caplog.text
+    assert "assume" not in caplog.text
+
+
+def test_assume_wgs84_is_removed():
+    """The option had no effect (issue #160)."""
+    path = "tests/testdata/tif/tif_no_temporal.tif"
+    with pytest.raises(TypeError, match="assume_wgs84"):
+        geoextent.from_file(path, bbox=True, assume_wgs84=True)
+    assert "--assume-wgs84" not in get_arg_parser().format_help()
 
 
 # Issue #134: geographic (EPSG:4326) rasters must not get lon/lat swapped.

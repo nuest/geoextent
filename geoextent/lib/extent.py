@@ -217,7 +217,7 @@ def _side_channel_fields(origin):
     return {k: v for k, v in origin.items() if k not in extent_fields}
 
 
-def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
+def compute_bbox_wgs84(module, path, handler_kwargs=None):
     """Extract and transform a bounding box to WGS84.
 
     Accepts either a canonical ``GeospatialExtent`` (with optional internal
@@ -233,7 +233,6 @@ def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
     Args:
         module: Handler module (handle_csv, handle_vector, handle_raster, handle_text)
         path: File path
-        assume_wgs84: If True, assume WGS84 for ungeoreferenced rasters (default False)
         handler_kwargs: Optional dict of extra kwargs passed to the handler functions
             (used by handle_text to receive NER/gazetteer configuration).
     """
@@ -242,9 +241,7 @@ def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
     logger.debug("compute_bbox_wgs84: {}".format(path))
     handler_kwargs = handler_kwargs or {}
     if module.get_handler_name() == "handle_raster":
-        origin = module.get_bounding_box(
-            path, assume_wgs84=assume_wgs84, **handler_kwargs
-        )
+        origin = module.get_bounding_box(path, **handler_kwargs)
     else:
         origin = module.get_bounding_box(path, **handler_kwargs)
 
@@ -291,7 +288,7 @@ def compute_bbox_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
     return {**_side_channel_fields(origin), **result}
 
 
-def compute_convex_hull_wgs84(module, path, assume_wgs84=False, handler_kwargs=None):
+def compute_convex_hull_wgs84(module, path, handler_kwargs=None):
     """Extract and transform a convex hull to WGS84.
 
     Like :func:`compute_bbox_wgs84` but for the convex-hull handler path.
@@ -313,9 +310,7 @@ def compute_convex_hull_wgs84(module, path, assume_wgs84=False, handler_kwargs=N
                 module.get_handler_name()
             )
         )
-        return compute_bbox_wgs84(
-            module, path, assume_wgs84=assume_wgs84, handler_kwargs=handler_kwargs
-        )
+        return compute_bbox_wgs84(module, path, handler_kwargs=handler_kwargs)
 
     origin = module.get_convex_hull(path, **handler_kwargs)
 
@@ -527,7 +522,6 @@ def from_directory(
     placename: str | None = None,
     placename_escape: bool = False,
     legacy: bool = False,
-    assume_wgs84: bool = False,
     time_format: str | None = None,
     open_ended_handling: str | None = None,
     workers: int = 1,
@@ -561,7 +555,6 @@ def from_directory(
     recursive -- True to process subdirectories recursively (default True)
     include_geojsonio -- True if geojson.io URL should be included in output (default False)
     placename -- gazetteer to use for placename lookup (geonames, nominatim, photon) (default None)
-    assume_wgs84 -- True to assume WGS84 for ungeoreferenced rasters (default False)
     workers -- number of parallel workers for file extraction (default 1 = sequential, 0 = auto-detect)
     open_ended_handling -- see :func:`from_file` (issue #157)
     max_file_size -- skip files larger than this, e.g. '500MB' (default None = no limit).
@@ -693,7 +686,6 @@ def from_directory(
         include_geojsonio=include_geojsonio,
         placename=placename,
         placename_escape=placename_escape,
-        assume_wgs84=assume_wgs84,
         time_format=time_format,
         open_ended_handling=open_ended_handling,
         text_method=text_method,
@@ -822,7 +814,6 @@ def from_directory(
                 include_geojsonio=include_geojsonio,
                 placename=placename,
                 placename_escape=placename_escape,
-                assume_wgs84=assume_wgs84,
                 time_format=time_format,
                 open_ended_handling=open_ended_handling,
                 _internal=True,
@@ -839,7 +830,6 @@ def from_directory(
                 include_geojsonio=include_geojsonio,
                 placename=placename,
                 placename_escape=placename_escape,
-                assume_wgs84=assume_wgs84,
                 time_format=time_format,
                 open_ended_handling=open_ended_handling,
                 _internal=True,
@@ -861,7 +851,6 @@ def from_directory(
                     include_geojsonio=include_geojsonio,
                     placename=placename,
                     placename_escape=placename_escape,
-                    assume_wgs84=assume_wgs84,
                     time_format=time_format,
                     open_ended_handling=open_ended_handling,
                     max_file_size=max_file_size,
@@ -1001,7 +990,6 @@ def from_file(
     placename=None,
     placename_escape=False,
     legacy=False,
-    assume_wgs84=False,
     time_format=None,
     open_ended_handling=None,
     progress_callback=None,
@@ -1032,7 +1020,6 @@ def from_file(
     num_sample -- sample size to determine time format (Only required for csv files)
     include_geojsonio -- True if geojson.io URL should be included in output (default False)
     placename -- gazetteer to use for placename lookup (geonames, nominatim, photon) (default None)
-    assume_wgs84 -- True to assume WGS84 for ungeoreferenced rasters (default False)
     open_ended_handling -- how to represent open-ended temporal ranges
         (``end_time: null``, e.g. STAC Collections; issue #157): ``"none"``
         (default, also when ``None``) keeps the open end as ``None`` in the
@@ -1156,14 +1143,12 @@ def from_file(
                             spatial_extent = compute_convex_hull_wgs84(
                                 used_module,
                                 filepath,
-                                assume_wgs84=assume_wgs84,
                                 handler_kwargs=text_handler_kwargs,
                             )
                         else:
                             spatial_extent = compute_bbox_wgs84(
                                 used_module,
                                 filepath,
-                                assume_wgs84=assume_wgs84,
                                 handler_kwargs=text_handler_kwargs,
                             )
 
@@ -1430,7 +1415,6 @@ def from_remote(
     ext_metadata_method: str = "auto",
     keep_files: bool = False,
     legacy: bool = False,
-    assume_wgs84: bool = False,
     metadata_first: bool = False,
     metadata_fallback: bool = True,
     time_format: str | None = None,
@@ -1657,7 +1641,6 @@ def from_remote(
                 download_skip_nogeo_exts=download_skip_nogeo_exts,
                 max_download_workers=max_download_workers,
                 keep_files=keep_files,
-                assume_wgs84=assume_wgs84,
                 metadata_first=metadata_first,
                 metadata_fallback=metadata_fallback,
                 time_format=time_format,
@@ -1857,7 +1840,6 @@ def _process_remote_download(
     include_geojsonio,
     placename,
     placename_escape,
-    assume_wgs84=False,
     metadata_fallback=True,
     time_format=None,
     open_ended_handling=None,
@@ -1997,7 +1979,6 @@ def _process_remote_download(
         include_geojsonio=include_geojsonio,
         placename=placename,
         placename_escape=placename_escape,
-        assume_wgs84=assume_wgs84,
         time_format=time_format,
         open_ended_handling=open_ended_handling,
         workers=workers,
@@ -2077,7 +2058,6 @@ def _process_remote_download(
                 include_geojsonio=include_geojsonio,
                 placename=placename,
                 placename_escape=placename_escape,
-                assume_wgs84=assume_wgs84,
                 time_format=time_format,
                 open_ended_handling=open_ended_handling,
                 workers=workers,
@@ -2159,7 +2139,6 @@ def _metadata_first_extract(
     download_skip_nogeo_exts,
     max_download_workers,
     keep_files,
-    assume_wgs84,
     time_format=None,
     open_ended_handling=None,
     follow=True,
@@ -2200,7 +2179,6 @@ def _metadata_first_extract(
         include_geojsonio=include_geojsonio,
         placename=placename,
         placename_escape=placename_escape,
-        assume_wgs84=assume_wgs84,
         time_format=time_format,
         open_ended_handling=open_ended_handling,
         follow=follow,
@@ -2326,7 +2304,6 @@ def _extract_from_remote(
     download_skip_nogeo_exts=None,
     max_download_workers=4,
     keep_files=False,
-    assume_wgs84=False,
     metadata_first=False,
     metadata_fallback=True,
     time_format=None,
@@ -2399,7 +2376,6 @@ def _extract_from_remote(
                 download_skip_nogeo_exts=download_skip_nogeo_exts,
                 max_download_workers=max_download_workers,
                 keep_files=keep_files,
-                assume_wgs84=assume_wgs84,
                 time_format=time_format,
                 open_ended_handling=open_ended_handling,
                 follow=follow,
@@ -2440,7 +2416,6 @@ def _extract_from_remote(
                         include_geojsonio=include_geojsonio,
                         placename=placename,
                         placename_escape=placename_escape,
-                        assume_wgs84=assume_wgs84,
                         metadata_fallback=metadata_fallback,
                         time_format=time_format,
                         open_ended_handling=open_ended_handling,
