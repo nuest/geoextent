@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev130+g7e47da1a6 documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev131+g36c46871a documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=b73afb53"></script>
+    <script src="_static/documentation_options.js?v=023744a5"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -96,6 +96,7 @@
 <li><p>Fix unpacked archives being left next to the archive and read again in the next run: local archives are now unpacked into a temporary folder that is deleted afterwards, so archives in read-only folders work too; delete leftover folders such as <code class="docutils literal notranslate"><span class="pre">data.zip_6babef1e-...</span></code> of earlier versions yourself; an archive that cannot be unpacked completely now gives a warning (<a class="reference external" href="https://github.com/nuest/geoextent/issues/163">#163</a>).</p></li>
 <li><p>Fix tar archives, such as all RADAR datasets, giving no extent on Windows; files that a tar archive would place outside its folder are skipped with a warning.</p></li>
 <li><p>BGR PDF archives no longer print ‘Headers Error’ log lines during file format detection; GDAL’s PDF driver emits these diagnostics for non-geospatial PDFs in archives, which were logged at INFO level and cluttered the output (<a class="reference external" href="https://github.com/nuest/geoextent/issues/154">#154</a>).</p></li>
+<li><p>Fix PDF files being read as CSV if all their content can be read as text, which happened mostly on Windows and gave misleading warnings (<a class="reference external" href="https://github.com/nuest/geoextent/issues/111">#111</a>).</p></li>
 <li><p>CSV handler no longer picks up shapefile auxiliary files (<code class="docutils literal notranslate"><span class="pre">.cpg</span></code>, <code class="docutils literal notranslate"><span class="pre">.shx</span></code>, <code class="docutils literal notranslate"><span class="pre">.dbf</span></code>, <code class="docutils literal notranslate"><span class="pre">.prj</span></code>, etc.); extraction previously failed with ‘min() iterable argument is empty’ errors (<a class="reference external" href="https://github.com/nuest/geoextent/issues/155">#155</a>).</p></li>
 <li><p>Network tests no longer skip on HTTP 404/403 responses; such errors are now properly asserted using <code class="docutils literal notranslate"><span class="pre">pytest.raises(requests.HTTPError)</span></code> instead of being caught as transient network failures (<a class="reference external" href="https://github.com/nuest/geoextent/issues/156">#156</a>).</p></li>
 <li><p>Fix Mendeley Data file downloads, which Mendeley now protects with a Cloudflare challenge; if the challenge cannot be passed, the extraction fails with an error that says so instead of returning an empty result (<a class="reference external" href="https://github.com/nuest/geoextent/issues/142">#142</a>).</p></li>
