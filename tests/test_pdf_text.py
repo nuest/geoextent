@@ -106,14 +106,6 @@ def geopdf(tmp_path):
     return path
 
 
-def gdal_reads_pdfs():
-    with gdal.ExceptionMgr(useExceptions=True):
-        try:
-            return gdal.OpenEx(REPORT) is not None
-        except RuntimeError:
-            return False
-
-
 def place_names(result):
     return {p["name"] for p in result.get("place_names", []) if p["matched"]}
 
@@ -294,16 +286,19 @@ class TestOff:
     @pytest.mark.parametrize("text_method", [None, "ner"])
     def test_single_pdf(self, option, text_method):
         result = extent.from_file(REPORT, text_method=text_method, **option, **OPTIONS)
-        if gdal_reads_pdfs():
-            assert result == {
-                "format": "pdf",
-                "geoextent_handler": "handle_raster",
-                "file_size_bytes": os.path.getsize(REPORT),
-            }
-        else:
-            # As in the Windows tests in CI; there handle_csv claims the file
-            assert (result or {}).get("geoextent_handler") in (None, "handle_csv")
-            assert not {"envelope", "tbox", "source_text"} & set(result or {})
+        assert result == {
+            "format": "pdf",
+            "geoextent_handler": "handle_raster",
+            "file_size_bytes": os.path.getsize(REPORT),
+        }
+
+    def test_pdf_that_can_be_read_as_text_is_no_csv(self, tmp_path):
+        """REPORT without its binary bytes; on Windows even those are valid text."""
+        path = tmp_path / "ascii.pdf"
+        with open(REPORT, "rb") as f:
+            path.write_bytes(bytes(b for b in f.read() if b < 128))
+        result = extent.from_file(str(path), text_method=None, **OPTIONS)
+        assert result["geoextent_handler"] == "handle_raster"
 
     def test_folder_gives_the_extent_of_the_data_files(self, tmp_path):
         shutil.copy(REPORT, tmp_path)

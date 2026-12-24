@@ -157,10 +157,10 @@ def check_file_supported(filepath, **_kwargs):
         logger.debug(f"File {filepath} has extension {extension}, skipping CSV handler")
         return False
 
-    # PDFs to be read as text belong to handle_text (issue #111); one without
-    # binary parts would pass as CSV here.
-    if _kwargs.get("pdf") and is_pdf(filepath):
-        logger.debug(f"File {filepath} is a PDF, deferring to handle_text")
+    # A PDF whose bytes can all be read as text would pass as CSV here, which is
+    # common with the default encoding of Windows (issue #111).
+    if is_pdf(filepath):
+        logger.debug(f"File {filepath} is a PDF, skipping CSV handler")
         return False
 
     # When text NER extraction is enabled AND spaCy is actually available,
