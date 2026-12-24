@@ -7,15 +7,80 @@ converting geographic coordinates to place names.
 
 import logging
 import os
+import threading
+import time
+from contextlib import contextmanager
 from typing import Optional, Tuple, Dict, Any, List
+from urllib.parse import urlsplit
+from geopy.adapters import RequestsAdapter
 from geopy.geocoders import GeoNames, Nominatim, Photon
 from geopy.exc import GeocoderTimedOut, GeocoderServiceError
 from dotenv import load_dotenv
+from urllib3.util.retry import Retry
 
 logger = logging.getLogger("geoextent")
 
 # Load environment variables from .env file
 load_dotenv()
+
+# Usage policy of the public Nominatim server: at most one request per second,
+# from a single thread (https://operations.osmfoundation.org/policies/nominatim/)
+NOMINATIM_PUBLIC_DOMAIN = "nominatim.openstreetmap.org"
+NOMINATIM_PUBLIC_HOSTS = (NOMINATIM_PUBLIC_DOMAIN, "nominatim.osm.org")
+NOMINATIM_PAUSE_SECONDS = 1
+
+
+class _RequestLimit:
+    """Allow one request at a time, with a pause after each.
+
+    geopy's ``RateLimiter`` counts from the start of a request and allows
+    several at once, so requests can reach the server less than the pause apart.
+    """
+
+    def __init__(self, pause: float):
+        self.pause = pause
+        self._lock = threading.Lock()
+        self._next_start = 0.0
+
+    @contextmanager
+    def request(self):
+        with self._lock:
+            wait = self._next_start - time.monotonic()
+            if wait > 0:
+                time.sleep(wait)
+            try:
+                yield
+            finally:
+                self._next_start = time.monotonic() + self.pause
+
+
+# Shared by all threads and service instances of this process
+_NOMINATIM_LIMIT = _RequestLimit(NOMINATIM_PAUSE_SECONDS)
+
+
+class _PausingRetry(Retry):
+    """Pause before each retry too; geopy retries failed connections at once."""
+
+    def sleep(self, response=None):
+        retry_after = self.get_retry_after(response) if response else None
+        if retry_after:
+            logger.warning(
+                "The public Nominatim server asks to wait %d seconds", retry_after
+            )
+        super().sleep(response)
+        time.sleep(NOMINATIM_PAUSE_SECONDS)
+
+
+class _PublicNominatimAdapter(RequestsAdapter):
+    """Sends geopy's requests to the public Nominatim server within its limit."""
+
+    def __init__(self, **kwargs):
+        # 2 retries is geopy's default
+        super().__init__(max_retries=_PausingRetry(2), **kwargs)
+
+    def get_json(self, *args, **kwargs):
+        with _NOMINATIM_LIMIT.request():
+            return super().get_json(*args, **kwargs)
 
 
 class GazetteerService:
@@ -222,10 +287,15 @@ class NominatimService(GazetteerService):
             "requirements": None,
             "environment_variables": [
                 {
+                    "name": "NOMINATIM_DOMAIN",
+                    "required": False,
+                    "description": "Domain of a custom Nominatim server",
+                },
+                {
                     "name": "NOMINATIM_USER_AGENT",
                     "required": False,
                     "description": "User agent sent to Nominatim",
-                }
+                },
             ],
         }
 
@@ -233,7 +303,23 @@ class NominatimService(GazetteerService):
         super().__init__("nominatim")
         # Use a proper user agent for Nominatim
         user_agent = os.getenv("NOMINATIM_USER_AGENT", "geoextent/1.0")
-        self.geocoder = Nominatim(user_agent=user_agent)
+        # Use custom server if specified, otherwise use the public one
+        domain = os.getenv("NOMINATIM_DOMAIN", "").strip() or NOMINATIM_PUBLIC_DOMAIN
+        server = urlsplit(domain if "://" in domain else f"https://{domain}")
+        # For log messages, without a user name and password
+        self.host = server.netloc.rpartition("@")[2]
+        if (server.hostname or "").rstrip(".") in NOMINATIM_PUBLIC_HOSTS:
+            self.geocoder = Nominatim(
+                user_agent=user_agent,
+                domain=NOMINATIM_PUBLIC_DOMAIN,
+                adapter_factory=_PublicNominatimAdapter,
+            )
+        else:
+            self.geocoder = Nominatim(
+                user_agent=user_agent,
+                domain=server.netloc + server.path,
+                scheme=server.scheme,
+            )
 
     def reverse_geocode(self, lat: float, lon: float) -> Optional[str]:
         """Reverse geocode using Nominatim service."""
@@ -243,16 +329,17 @@ class NominatimService(GazetteerService):
                 return location.address
         except (GeocoderTimedOut, GeocoderServiceError) as e:
             logger.warning(
-                "Nominatim reverse-geocoding via nominatim.openstreetmap.org "
-                "failed for (%s, %s): %s",
+                "Nominatim reverse-geocoding via %s failed for (%s, %s): %s",
+                self.host,
                 lat,
                 lon,
                 e,
             )
         except Exception as e:
             logger.error(
-                "Unexpected error in Nominatim reverse-geocoding via "
-                "nominatim.openstreetmap.org for (%s, %s): %s",
+                "Unexpected error in Nominatim reverse-geocoding via %s for "
+                "(%s, %s): %s",
+                self.host,
                 lat,
                 lon,
                 e,
@@ -274,16 +361,16 @@ class NominatimService(GazetteerService):
             )
         except (GeocoderTimedOut, GeocoderServiceError) as e:
             logger.warning(
-                "Nominatim forward geocoding via nominatim.openstreetmap.org "
-                "failed for %r: %s",
+                "Nominatim forward geocoding via %s failed for %r: %s",
+                self.host,
                 query,
                 e,
             )
             return []
         except Exception as e:
             logger.error(
-                "Unexpected error in Nominatim forward geocoding via "
-                "nominatim.openstreetmap.org for %r: %s",
+                "Unexpected error in Nominatim forward geocoding via %s for %r: %s",
+                self.host,
                 query,
                 e,
             )
@@ -636,6 +723,10 @@ _SERVICE_CLASSES = {
 # unique mentions per run.
 _AMBIGUITY_WARNED = set()
 
+# One lock per (service, name.lower()): threads that share a cache wait for the
+# answer to a name instead of each sending the same request.
+_LOOKUP_LOCKS = {}
+
 
 def _reset_ambiguity_warnings():
     """Clear the warned-about set; intended for tests."""
@@ -687,11 +778,11 @@ def forward_geocode_names(
         if not name:
             continue
         key = (service_name, name.lower())
-        if key in cache:
-            hits = cache[key]
-        else:
-            hits = service.geocode(name, limit=limit)
-            cache[key] = hits
+        if key not in cache:
+            with _LOOKUP_LOCKS.setdefault(key, threading.Lock()):
+                if key not in cache:
+                    cache[key] = service.geocode(name, limit=limit)
+        hits = cache[key]
 
         if not hits:
             out.append((name, None, hits))

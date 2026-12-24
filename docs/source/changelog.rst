@@ -41,6 +41,7 @@ Unreleased
   - ``--metadata-first`` no longer drops a bounding box or time range found in the repository metadata when the data files do not have it.
   - HALO DB datasets are no longer checked against the CKAN API first, and geoextent gives up sooner when the HALO DB server does not answer.
   - Dryad downloads work with a Dryad API account, which Dryad now requires: set ``DRYAD_CLIENT_ID`` and ``DRYAD_CLIENT_SECRET`` (see :doc:`providers`); without them geoextent explains how to set it up (:issue:`158`).
+  - Place name lookups with the public Nominatim server now keep to its limit of one request per second, so ``--placename`` and texts with many place names take longer; set the new environment variable ``NOMINATIM_DOMAIN`` to use your own server without this limit (:issue:`164`, see :doc:`howto/text-extraction`).
   - Text files whose place names cannot be matched now report these names with ``matched: false`` instead of dropping them, as ``--text`` already does.
   - Text such as "the late 1960s", "the mid-1990s" and "the '90s" now gives the dates of the whole decade instead of none.
   - Fix tar archives, such as all RADAR datasets, giving no extent on Windows; files that a tar archive would place outside its folder are skipped with a warning.

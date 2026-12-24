@@ -14,7 +14,12 @@ from geoextent.lib.period_gazetteer import get_period_gazetteer
 @pytest.fixture
 def gazetteers(monkeypatch):
     # The list must not depend on what is configured on this computer
-    for name in ("GEONAMES_USERNAME", "NOMINATIM_USER_AGENT", "PHOTON_DOMAIN"):
+    for name in (
+        "GEONAMES_USERNAME",
+        "NOMINATIM_DOMAIN",
+        "NOMINATIM_USER_AGENT",
+        "PHOTON_DOMAIN",
+    ):
         monkeypatch.delenv(name, raising=False)
     return {g["service"]: g for g in get_supported_features()["gazetteers"]}
 
@@ -69,3 +74,12 @@ def test_gazetteers_are_in_the_cli_output(script_runner):
     result = script_runner.run(["geoextent", "--list-features"])
     assert result.success, result.stderr
     assert "GEONAMES_USERNAME" in str(json.loads(result.stdout)["gazetteers"])
+
+
+def test_own_servers_can_be_set(gazetteers):
+    for service, variable in (
+        ("nominatim", "NOMINATIM_DOMAIN"),
+        ("photon", "PHOTON_DOMAIN"),
+    ):
+        listed = gazetteers[service]["environment_variables"]
+        assert variable in [v["name"] for v in listed]

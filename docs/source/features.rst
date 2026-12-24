@@ -515,13 +515,13 @@ Supported Gazetteer Services
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 **GeoNames** (``geonames``)
-  Comprehensive geographic database with global coverage. Requires free account registration at `geonames.org <https://www.geonames.org/login>`_. Set ``GEONAMES_USERNAME`` in your ``.env`` file. Most detailed results, best for scientific applications.
+  Comprehensive geographic database with global coverage. Requires free account registration at `geonames.org <https://www.geonames.org/login>`_. Set ``GEONAMES_USERNAME`` in your ``.env`` file. Most detailed results, best for scientific applications. A free account has `1,000 credits per hour and 10,000 per day <https://www.geonames.org/export/>`__; a lookup by coordinates costs 3 credits, a lookup by name 1 (`list of credits <https://www.geonames.org/export/credits.html>`__). geoextent does not count the credits.
 
 **Nominatim** (``nominatim``)
-  OpenStreetMap-based geocoding service. No API key required. Good global coverage with detailed local information. Optionally set ``NOMINATIM_USER_AGENT`` in ``.env`` file.
+  OpenStreetMap-based geocoding service. No API key required. Good global coverage with detailed local information. Optionally set ``NOMINATIM_USER_AGENT`` in ``.env`` file, and ``NOMINATIM_DOMAIN`` for custom server. A place name lookup needs up to five requests and geoextent sends the public server at most one per second, see :ref:`gazetteer-request-limits`.
 
 **Photon** (``photon``)
-  Fast OpenStreetMap-based geocoding. No API key required. Good performance for European locations. Optionally set ``PHOTON_DOMAIN`` in ``.env`` file for custom server.
+  Fast OpenStreetMap-based geocoding. No API key required. Good performance for European locations. Optionally set ``PHOTON_DOMAIN`` in ``.env`` file for custom server. The public server `throttles extensive usage <https://photon.komoot.io/>`__ without giving a number; geoextent does not pause between requests.
 
 Setting Up API Keys
 ^^^^^^^^^^^^^^^^^^^^
@@ -537,6 +537,9 @@ Setting Up API Keys
 
      # Optional: Custom user agent for Nominatim
      NOMINATIM_USER_AGENT=your_app_name/1.0
+
+     # Optional: Custom Nominatim server
+     NOMINATIM_DOMAIN=nominatim.openstreetmap.org
 
      # Optional: Custom Photon server
      PHOTON_DOMAIN=photon.komoot.io
