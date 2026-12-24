@@ -5,13 +5,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
-    <title>Changelog &#8212; geoextent 0.13.1.dev125+ge0c4a23ad documentation</title>
+    <title>Changelog &#8212; geoextent 0.13.1.dev127+g05ca0b2e3 documentation</title>
     <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=5ecbeea2" />
     <link rel="stylesheet" type="text/css" href="_static/basic.css?v=686e5160" />
     <link rel="stylesheet" type="text/css" href="_static/alabaster.css?v=27fed22d" />
     <link rel="stylesheet" type="text/css" href="_static/jupyter-sphinx.css" />
     <link rel="stylesheet" type="text/css" href="_static/thebelab.css" />
-    <script src="_static/documentation_options.js?v=6702400d"></script>
+    <script src="_static/documentation_options.js?v=d3a15d52"></script>
     <script src="_static/doctools.js?v=9bcbadda"></script>
     <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/thebelab-helper.js"></script>
@@ -56,6 +56,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">GITLAB_TOKEN</span></code> and <code class="docutils literal notranslate"><span class="pre">FORGEJO_TOKEN</span></code> are now sent only to gitlab.com and codeberg.org, instead of to every host that looks like a GitLab or Forgejo instance; give tokens for other instances as <code class="docutils literal notranslate"><span class="pre">GEOEXTENT_GIT_TOKENS=&quot;host=token,...&quot;</span></code> (see <a class="reference internal" href="providers.html"><span class="doc">Content Providers</span></a>).</p></li>
 <li><p>OSF projects can no longer be given as a bare project ID (<code class="docutils literal notranslate"><span class="pre">4xe6z</span></code>); use the project URL (<code class="docutils literal notranslate"><span class="pre">https://osf.io/4xe6z/</span></code>), <code class="docutils literal notranslate"><span class="pre">OSF.IO/4xe6z</span></code> or the DOI. Before, any five-character input, such as a mistyped file name or a GEOMAR leg label like <code class="docutils literal notranslate"><span class="pre">SO255</span></code>, was sent to OSF.</p></li>
 <li><p>DEIMS-SDR dataset URLs (<code class="docutils literal notranslate"><span class="pre">deims.org/dataset/...</span></code>) now give an error, because DEIMS-SDR no longer serves dataset records; site URLs still work and now also give the period the site has been running as temporal extent (<a class="reference external" href="https://github.com/nuest/geoextent/issues/140">#140</a>).</p></li>
+<li><p>Remove <code class="docutils literal notranslate"><span class="pre">--assume-wgs84</span></code> (API: <code class="docutils literal notranslate"><span class="pre">assume_wgs84</span></code>), which had no effect: rasters without a coordinate reference system are read as WGS84 if their coordinates fit, and skipped otherwise (<a class="reference external" href="https://github.com/nuest/geoextent/issues/160">#160</a>).</p></li>
 <li><p>Senckenberg datasets can no longer be given as a bare name (<code class="docutils literal notranslate"><span class="pre">as-sahabi-1</span></code>); use the dataset URL (<code class="docutils literal notranslate"><span class="pre">https://dataportal.senckenberg.de/dataset/as-sahabi-1</span></code>), DOI or UUID. Before, any unrecognised input, including a mistyped file path, was sent to the Senckenberg portal.</p></li>
 </ul>
 </li>
