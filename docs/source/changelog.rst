@@ -53,6 +53,7 @@ Unreleased
   - Fix GFZ Data Services datasets failing after the repository moved to ``dataservices.gfz.de``; links to the old site ``dataservices.gfz-potsdam.de`` now give an error asking for the dataset's DOI (:issue:`139`).
   - Fix CKAN dataset URLs failing when the site has moved its CKAN under a sub-path, such as old ``data.gov.au/dataset/...`` links now that data.gov.au serves CKAN under ``/data/``.
   - Fix the command line not asking whether to continue when a Dataverse download exceeds ``--max-download-size``, failing instead.
+  - Fix the command line not asking whether to continue when a GitHub, GitLab or Forgejo repository exceeds ``--max-download-size``, dropping files instead; without a terminal, such as in scripts, geoextent now stops with an error, like for other repositories (:issue:`161`).
   - Fix UKCEH data packages being downloaded although their size exceeds ``--max-download-size``, instead of asking whether to continue.
   - Fix ``--max-download-size`` not stopping downloads of unknown size from Dryad, GFZ, MDI-DE, OSF, PANGAEA and Software Heritage, and from the repositories that DEIMS-SDR and NFDI4Earth link to; the command line now asks whether to download without a limit, like for other repositories.
   - Fix BGR data downloads failing with an error about ``progress_callback``.

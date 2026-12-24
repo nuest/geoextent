@@ -5,15 +5,21 @@ sub-path before comparing it with the (decoded) file paths returned by the host 
 and must encode file paths correctly again when building raw-download URLs.
 """
 
+import io
+import json
 from unittest import mock
 
 import pytest
 import requests
+from test_download_budget_providers import FakeResponse
 
+import geoextent.__main__ as cli
+import geoextent.lib.extent as extent
 from geoextent.lib.content_providers.Forgejo import Forgejo
 from geoextent.lib.content_providers.GitHostProvider import GitHostResponseError
 from geoextent.lib.content_providers.GitHub import GitHub
 from geoextent.lib.content_providers.GitLab import GitLab
+from geoextent.lib.exceptions import DownloadSizeExceeded
 
 FILE_PATH = "My Data/sub dir/a b#1.gpkg"
 
@@ -294,3 +300,151 @@ def test_forgejo_ref_is_encoded_in_api_urls():
 def test_dot_segments_in_repository_path_are_rejected(provider_cls, url):
     with pytest.raises(ValueError, match="Invalid repository path"):
         provider_cls()._parse_reference(url)
+
+
+# --- Download size limit (#161) -----------------------------------------------
+
+
+def _point_file(lon, lat):
+    return json.dumps({"type": "Point", "coordinates": [lon, lat]}).encode()
+
+
+# Two GeoJSON files of the same size, a larger one and a file without geodata
+REPO_FILES = {
+    "a.geojson": _point_file(10, 50),
+    "b.geojson": _point_file(20, 60),
+    "large.geojson": _point_file(30, 70).ljust(5000),
+    "notes.md": b"n" * 1000,
+}
+POINT_SIZE = len(REPO_FILES["a.geojson"])
+REPO_SIZE = sum(len(content) for content in REPO_FILES.values())
+
+
+class _TTY(io.StringIO):
+    def isatty(self):
+        return True
+
+
+@pytest.fixture(
+    params=[
+        (GitHub, "https://github.com/o/r/tree/main"),
+        (GitLab, "https://gitlab.com/g/p/-/tree/main"),
+        (Forgejo, "https://codeberg.org/o/r/tree/main"),
+    ],
+    ids=["github", "gitlab", "forgejo"],
+)
+def git_repo(request, monkeypatch):
+    """A repository with REPO_FILES: (provider class, URL, downloaded paths)."""
+    provider_cls, url = request.param
+    downloaded = []
+
+    def fake_get(self, path, **kwargs):
+        downloaded.append(path)
+        return FakeResponse([REPO_FILES[path]])
+
+    listing = [
+        {"path": path, "size": len(content), "type": "blob"}
+        for path, content in REPO_FILES.items()
+    ]
+    monkeypatch.setattr(extent, "_get_content_providers", lambda: [provider_cls])
+    monkeypatch.setattr(provider_cls, "_list_files", lambda *args: listing)
+    monkeypatch.setattr(provider_cls, "_get_raw_url", lambda *args: args[-1])
+    monkeypatch.setattr(provider_cls, "_get_with_rate_limit", fake_get)
+    return provider_cls, url, downloaded
+
+
+def _from_repo(url, limit, **kwargs):
+    return extent.from_remote(
+        url, bbox=True, show_progress=False, max_download_size=f"{limit}B", **kwargs
+    )
+
+
+@pytest.mark.parametrize("method", ["ordered", "random", "smallest", "largest"])
+@pytest.mark.parametrize("limit", [1, 2 * POINT_SIZE], ids=["none-fits", "some-fit"])
+def test_soft_limit_raises_when_files_would_be_dropped(git_repo, limit, method):
+    provider_cls, url, downloaded = git_repo
+    with pytest.raises(DownloadSizeExceeded) as exc_info:
+        _from_repo(
+            url, limit, max_download_method=method, download_size_soft_limit=True
+        )
+    assert str(exc_info.value) == (
+        f"{provider_cls.__name__}: estimated download size {REPO_SIZE:,} bytes "
+        f"exceeds limit of {limit:,} bytes"
+    )
+    assert downloaded == []
+
+
+def test_without_soft_limit_the_files_that_fit_are_used(git_repo):
+    _, url, downloaded = git_repo
+    result = _from_repo(url, 2 * POINT_SIZE)
+    assert downloaded == ["a.geojson", "b.geojson"]
+    assert result["envelope"] == [50, 10, 60, 20]
+
+
+def test_without_soft_limit_nothing_fits(git_repo):
+    _, url, downloaded = git_repo
+    assert "envelope" not in _from_repo(url, 1)
+    assert downloaded == []
+
+
+def test_soft_limit_does_not_count_files_dropped_for_other_reasons(git_repo):
+    """--max-file-size and --download-skip-nogeo apply before the total limit."""
+    _, url, downloaded = git_repo
+    options = {"download_skip_nogeo": True, "download_size_soft_limit": True}
+    _from_repo(url, 2 * POINT_SIZE, max_file_size="4999B", **options)
+    assert downloaded == ["a.geojson", "b.geojson"]
+
+    with pytest.raises(DownloadSizeExceeded) as exc_info:
+        _from_repo(url, POINT_SIZE, max_file_size="4999B", **options)
+    assert exc_info.value.estimated_size == 2 * POINT_SIZE
+
+
+def _run_cli(monkeypatch, url, stdin):
+    monkeypatch.setattr("sys.stdin", stdin)
+    monkeypatch.setattr(
+        "sys.argv",
+        ["geoextent", "-b", "--no-progress", "--max-download-size", "100B", url],
+    )
+    cli.main()
+
+
+def test_cli_downloads_all_files_after_yes(git_repo, monkeypatch, capsys):
+    provider_cls, url, downloaded = git_repo
+    _run_cli(monkeypatch, url, _TTY("y\n"))
+    out, err = capsys.readouterr()
+    assert f"{provider_cls.__name__}: the download is approximately" in err
+    assert sorted(downloaded) == sorted(REPO_FILES)
+    # input() writes its question to stdout, before the result
+    geometry = json.loads(out[out.index("{") :])["features"][0]["geometry"]
+    assert [10, 50] in geometry["coordinates"][0]
+    assert [30, 70] in geometry["coordinates"][0]
+
+
+def test_cli_downloads_nothing_after_no(git_repo, monkeypatch):
+    _, url, downloaded = git_repo
+    # The command line reports a cancelled download like this for all providers
+    with pytest.raises(Exception, match="Did not find supported files"):
+        _run_cli(monkeypatch, url, _TTY("n\n"))
+    assert downloaded == []
+
+
+def test_cli_fails_without_a_terminal(git_repo, monkeypatch, caplog):
+    provider_cls, url, downloaded = git_repo
+    with pytest.raises(SystemExit) as exc_info:
+        _run_cli(monkeypatch, url, io.StringIO())
+    assert exc_info.value.code == 1
+    assert (
+        f"{provider_cls.__name__}: estimated download size {REPO_SIZE:,} bytes "
+        "exceeds limit of 100 bytes"
+    ) in caplog.text
+    assert downloaded == []
+
+
+def test_cli_asks_when_sizes_are_not_reported(git_repo, monkeypatch, capsys):
+    """The GitLab tree API gives no sizes; bytes are counted while they arrive."""
+    provider_cls, url, downloaded = git_repo
+    listing = [{"path": path, "size": 0, "type": "blob"} for path in REPO_FILES]
+    monkeypatch.setattr(provider_cls, "_list_files", lambda *args: listing)
+    _run_cli(monkeypatch, url, _TTY("y\n"))
+    assert "its total size is not known" in capsys.readouterr().err
+    assert set(downloaded) == set(REPO_FILES)
