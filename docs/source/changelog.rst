@@ -45,6 +45,7 @@ Unreleased
   - Text files whose place names cannot be matched now report these names with ``matched: false`` instead of dropping them, as ``--text`` already does.
   - Text such as "the late 1960s", "the mid-1990s" and "the '90s" now gives the dates of the whole decade instead of none.
   - Fix unpacked archives being left next to the archive and read again in the next run: local archives are now unpacked into a temporary folder that is deleted afterwards, so archives in read-only folders work too; delete leftover folders such as ``data.zip_6babef1e-...`` of earlier versions yourself; an archive that cannot be unpacked completely now gives a warning (:issue:`163`).
+  - Warnings now show the path to a file inside its archive, including nested archives such as ``outer.zip/inner.zip/points.csv`` (:issue:`170`).
   - Fix tar archives, such as all RADAR datasets, giving no extent on Windows; files that a tar archive would place outside its folder are skipped with a warning.
   - BGR PDF archives no longer print 'Headers Error' log lines during file format detection; GDAL's PDF driver emits these diagnostics for non-geospatial PDFs in archives, which were logged at INFO level and cluttered the output (:issue:`154`).
   - Fix PDF files being read as CSV if all their content can be read as text, which happened mostly on Windows and gave misleading warnings (:issue:`111`).
