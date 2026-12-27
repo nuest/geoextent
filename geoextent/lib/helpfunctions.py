@@ -1779,6 +1779,11 @@ def parse_download_size(size_string):
 
     try:
         storage = filesizelib.Storage.parse(size_string)
+        # filesizelib defaults both missing and unknown units to bytes.
+        # Only a bare number should get that default.
+        unit = re.search(r"[a-z]+$", size_string.strip().lower())
+        if unit and unit.group() not in filesizelib.StorageUnit.get_unit_aliases():
+            raise ValueError(f"Unknown size unit '{unit.group()}'")
         bytes_value = int(storage.convert_to_bytes())
         human_size = humanfriendly.format_size(bytes_value, binary=True)
         logger.debug(f"Successfully parsed '{size_string}' as {human_size}")
