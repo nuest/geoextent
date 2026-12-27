@@ -399,11 +399,11 @@ def test_soft_limit_does_not_count_files_dropped_for_other_reasons(git_repo):
     assert exc_info.value.estimated_size == 2 * POINT_SIZE
 
 
-def _run_cli(monkeypatch, url, stdin):
+def _run_cli(monkeypatch, url, stdin, *more):
     monkeypatch.setattr("sys.stdin", stdin)
     monkeypatch.setattr(
         "sys.argv",
-        ["geoextent", "-b", "--no-progress", "--max-download-size", "100B", url],
+        ["geoextent", "-b", "--no-progress", "--max-download-size", "100B", url, *more],
     )
     cli.main()
 
@@ -414,17 +414,47 @@ def test_cli_downloads_all_files_after_yes(git_repo, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert f"{provider_cls.__name__}: the download is approximately" in err
     assert sorted(downloaded) == sorted(REPO_FILES)
-    # input() writes its question to stdout, before the result
-    geometry = json.loads(out[out.index("{") :])["features"][0]["geometry"]
+    assert "limit is 100 bytes" in err
+    assert "Proceed with download? [y/N]" in err
+    geometry = json.loads(out)["features"][0]["geometry"]
     assert [10, 50] in geometry["coordinates"][0]
     assert [30, 70] in geometry["coordinates"][0]
 
 
-def test_cli_downloads_nothing_after_no(git_repo, monkeypatch):
+@pytest.mark.parametrize("answer", ["n\n", "\n"])
+def test_cli_downloads_nothing_after_no(git_repo, monkeypatch, capsys, answer):
     _, url, downloaded = git_repo
-    # The command line reports a cancelled download like this for all providers
-    with pytest.raises(Exception, match="Did not find supported files"):
-        _run_cli(monkeypatch, url, _TTY("n\n"))
+    _run_cli(monkeypatch, url, _TTY(answer))
+    assert capsys.readouterr().out == ""
+    assert downloaded == []
+
+
+def test_cli_all_downloads_cancelled(git_repo, monkeypatch, capsys):
+    _, url, downloaded = git_repo
+    _run_cli(monkeypatch, url, _TTY("n\nn\n"), url.replace("main", "other"))
+    out, err = capsys.readouterr()
+    assert err.count("Proceed with download?") == 2
+    assert out == ""
+    assert downloaded == []
+
+
+def test_cli_keeps_accepted_download(git_repo, monkeypatch, capsys):
+    _, url, downloaded = git_repo
+    _run_cli(monkeypatch, url, _TTY("n\ny\n"), url.replace("main", "other"))
+    assert json.loads(capsys.readouterr().out)["features"]
+    assert sorted(downloaded) == sorted(REPO_FILES)
+
+
+def test_cli_no_partial_result_without_terminal(
+    git_repo, monkeypatch, capsys, tmp_path
+):
+    _, url, downloaded = git_repo
+    local = tmp_path / "point.geojson"
+    local.write_bytes(_point_file(1, 2))
+    with pytest.raises(SystemExit) as exc_info:
+        _run_cli(monkeypatch, str(local), io.StringIO(), url)
+    assert exc_info.value.code == 1
+    assert capsys.readouterr().out == ""
     assert downloaded == []
 
 
@@ -446,5 +476,9 @@ def test_cli_asks_when_sizes_are_not_reported(git_repo, monkeypatch, capsys):
     listing = [{"path": path, "size": 0, "type": "blob"} for path in REPO_FILES]
     monkeypatch.setattr(provider_cls, "_list_files", lambda *args: listing)
     _run_cli(monkeypatch, url, _TTY("y\n"))
-    assert "its total size is not known" in capsys.readouterr().err
+    out, err = capsys.readouterr()
+    assert "its total size is not known" in err
+    assert "limit is 100 bytes" in err
+    assert "Download without a size limit? [y/N]" in err
+    assert json.loads(out)["features"]
     assert set(downloaded) == set(REPO_FILES)

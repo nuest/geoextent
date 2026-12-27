@@ -6,6 +6,9 @@ import sys
 import warnings
 import webbrowser
 import zipfile
+
+from humanfriendly import format_size
+
 from .lib import extent
 from .lib import helpfunctions as hf
 from .lib.exceptions import DownloadSizeExceeded, ServiceUnavailableError
@@ -803,23 +806,24 @@ def _call_from_remote_with_size_prompt(kwargs):
         if not sys.stdin.isatty():
             raise
 
-        mb = exc.estimated_size / (1024 * 1024)
-        limit_mb = exc.max_size / (1024 * 1024)
+        size = format_size(exc.estimated_size)
+        limit = format_size(exc.max_size)
         if exc.size_known:
             print(
-                f"\n{exc.provider}: the download is approximately {mb:,.1f} MB "
-                f"(limit is {limit_mb:,.0f} MB).",
+                f"\n{exc.provider}: the download is approximately {size} "
+                f"(limit is {limit}).",
                 file=sys.stderr,
             )
             question = "Proceed with download? [y/N] "
         else:
             print(
-                f"\n{exc.provider}: the download was stopped after {mb:,.1f} MB "
-                f"(limit is {limit_mb:,.0f} MB); its total size is not known.",
+                f"\n{exc.provider}: the download was stopped after {size} "
+                f"(limit is {limit}); its total size is not known.",
                 file=sys.stderr,
             )
             question = "Download without a size limit? [y/N] "
-        answer = input(question).strip().lower()
+        print(question, end="", file=sys.stderr, flush=True)
+        answer = sys.stdin.readline().strip().lower()
         if answer not in ("y", "yes"):
             logger.info("Download cancelled by user")
             return None
@@ -1144,8 +1148,11 @@ def main():
                         **remote_text_kwargs,
                     }
                 )
+                if output is None:
+                    return  # The user declined the download.
         else:
             # Multiple files handling
+            cancelled = False
             output = {}
             output["format"] = "multiple_files"
             output["details"] = {}
@@ -1200,6 +1207,8 @@ def main():
                         )
                         if repo_output is not None:
                             output["details"][file_path] = repo_output
+                        else:
+                            cancelled = True
                     elif os.path.isfile(file_path) and not zipfile.is_zipfile(
                         file_path
                     ):
@@ -1244,6 +1253,9 @@ def main():
                             output["details"][file_path] = dir_output
                     else:
                         logger.warning("Skipping unsupported input: %s", file_path)
+                except DownloadSizeExceeded:
+                    # A non-interactive run must not report a partial extent.
+                    raise
                 except Exception as file_error:
                     logger.warning(
                         "Error processing %s: %s", file_path, str(file_error)
@@ -1267,6 +1279,9 @@ def main():
                 except Exception as text_error:
                     logger.warning("Error processing %s: %s", label, str(text_error))
                     continue
+
+            if cancelled and not output["details"]:
+                return
 
             # Merge spatial extents if bbox is requested. Multiple positional
             # inputs and ``--text`` / ``-`` stdin inputs are all treated as
