@@ -998,9 +998,10 @@ def main():
         except ValueError as e:
             arg_parser.error(str(e))
 
-    # Validate file size limit early
+    # Validate both size limits before processing any inputs
     try:
         hf.parse_size_limit(args["max_file_size"], "File size")
+        hf.parse_size_limit(args["max_download_size"], "Download size")
     except ValueError as e:
         arg_parser.error(str(e))
 

@@ -333,6 +333,12 @@ class TestCli:
         assert result.returncode == 2
         assert "file size" in result.stderr.lower()
 
+    @pytest.mark.parametrize("kind", ["file", "download"])
+    def test_unknown_size_unit_is_an_error(self, kind):
+        result = self.run(f"--max-{kind}-size", "5MBB", TWO_FILES)
+        assert result.returncode == 2
+        assert f"Invalid {kind} size format" in result.stderr
+
     @pytest.mark.parametrize("extra", [[], [LARGE_TIF]])
     def test_reaches_from_remote(self, monkeypatch, extra, capsys):
         from geoextent import __main__ as cli

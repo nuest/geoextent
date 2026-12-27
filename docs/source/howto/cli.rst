@@ -450,6 +450,8 @@ Format               Meaning
 ``1.5TB``            1.5 terabytes (decimal)
 ===================  ==========================
 
+For both ``--max-download-size`` and ``--max-file-size``, a number without a unit means bytes. Units are case-insensitive, and an unknown unit is an error.
+
 When the total download exceeds the limit, the CLI prompts for confirmation instead of silently truncating the file list. This works for all providers whose APIs report file sizes before download:
 
 ::

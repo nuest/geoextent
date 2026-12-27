@@ -37,6 +37,7 @@ Unreleased
 
 - **Bug fixes**
 
+  - ``--max-file-size`` and ``--max-download-size`` now report an error for unknown units such as ``5MBB`` instead of silently treating the number as bytes (:issue:`162`).
   - When a repository is down (HTTP 502, 503 or 504, no connection, or a timeout), geoextent now says so and asks to try again later, instead of asking to check the identifier for typos, returning an empty result, or querying Harvard Dataverse about a dataset held elsewhere; in Python this is ``geoextent.lib.exceptions.ServiceUnavailableError``.
   - ``--metadata-first`` no longer drops a bounding box or time range found in the repository metadata when the data files do not have it.
   - HALO DB datasets are no longer checked against the CKAN API first, and geoextent gives up sooner when the HALO DB server does not answer.

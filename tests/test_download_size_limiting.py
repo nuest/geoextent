@@ -31,11 +31,17 @@ class TestDownloadSizeLimiting:
         assert parse_download_size("2GB") == 2000000000
         assert parse_download_size("1.5GB") == 1500000000
         assert parse_download_size("500 MB") == 500000000
+        assert parse_download_size("500") == 500
+        assert parse_download_size("12 bytes") == 12
+        assert parse_download_size("1,5 MiB") == 1572864
 
         # Test invalid formats
         assert parse_download_size("invalid") is None
         assert parse_download_size("") is None
-        # Note: "100XB" returns 100 (filesizelib extracts number, treats XB as unknown unit defaulting to bytes)
+
+    @pytest.mark.parametrize("value", ["5MBB", "100XB", "12 apples"])
+    def test_unknown_unit_is_not_bytes(self, value):
+        assert parse_download_size(value) is None
 
     def test_filter_files_by_size_ordered(self):
         """Test ordered file selection with cumulative size limits."""
