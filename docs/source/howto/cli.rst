@@ -457,11 +457,17 @@ When the total download exceeds the limit, the CLI prompts for confirmation inst
    Zenodo: the download is approximately 45.2 MB (limit is 20 MB).
    Proceed with download? [y/N]
 
-Answering ``y`` retries with the actual size as the new limit. In non-interactive contexts (scripts, CI pipelines), geoextent exits with an error. To avoid the prompt entirely, use ``--no-download-data`` for metadata-only extraction or set a sufficiently large ``--max-download-size``.
+The question and size information go to standard error so that redirecting standard output to a file captures only the result.
+Answering ``y`` retries with the reported size as the new limit.
+If the total size is unknown and the transfer reaches the limit, the CLI asks whether to retry without a limit.
+
+Without an interactive terminal, geoextent stops at the first download that exceeds the limit and exits with status 1.
+This also applies to multiple inputs, so no partial result is written.
+To avoid the prompt entirely, use ``--no-download-data`` for metadata-only extraction or set a sufficiently large ``--max-download-size``.
 
 .. note::
 
-   The interactive prompt relies on providers reporting file sizes in their API metadata before download. Metadata-only providers (DEIMS-SDR, NFDI4Earth, HALO DB, Wikidata, Pensoft) do not download data files, so the size limit does not apply to them.
+   Metadata-only providers (DEIMS-SDR, NFDI4Earth, HALO DB, Wikidata, Pensoft) do not download data files, so the size limit does not apply to them.
 
 ::
 
@@ -482,10 +488,11 @@ You can trigger this prompt intentionally by setting a very small limit:
 
    $ geoextent -b --max-download-size 1KB 10.5281/zenodo.820562
 
-   Zenodo: the download is approximately 2.3 MB (limit is 0 MB).
+   Zenodo: the download is approximately 2.4 MB (limit is 1 KB).
    Proceed with download? [y/N] N
 
-Answering ``N`` (or pressing Enter) cancels the download and produces no output.
+Answering ``N`` (or pressing Enter) cancels that download. With multiple inputs, geoextent continues with the remaining inputs.
+If all downloads are cancelled and there are no other results, the command exits successfully without writing a result.
 
 Skip large files
 ^^^^^^^^^^^^^^^^
