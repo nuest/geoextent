@@ -509,6 +509,41 @@ def _extract_file_worker(args_tuple):
         return (filename, None)
 
 
+# All handlers, including those running in worker threads, log to "geoextent".
+_archive_paths = {}
+_archive_lock = threading.Lock()
+
+
+def _show_archive_paths(record):
+    """Translate paths in warnings, including paths embedded in exceptions."""
+    if record.levelno >= logging.WARNING:
+        original = message = record.getMessage()
+        with _archive_lock:
+            # The inner archive's own path may be in the outer unpacked folder.
+            for folder, archive in reversed(_archive_paths.items()):
+                message = message.replace(folder, archive)
+        if message != original:
+            record.msg, record.args = message, ()
+    return True
+
+
+@contextlib.contextmanager
+def _archive_warnings(folder, archive):
+    """Map each unique extraction folder only while its files are in use."""
+    folder = os.fspath(folder)
+    with _archive_lock:
+        if not _archive_paths:
+            logger.addFilter(_show_archive_paths)
+        _archive_paths[folder] = os.fspath(archive)
+    try:
+        yield
+    finally:
+        with _archive_lock:
+            del _archive_paths[folder]
+            if not _archive_paths:
+                logger.removeFilter(_show_archive_paths)
+
+
 def _with_cleanup(extract):
     """Give ``extract`` a stack of contexts that end when it returns or raises."""
 
@@ -623,17 +658,19 @@ def from_directory(
         logger.info("Inspecting archive {}".format(path))
         if _unpack_in_place:
             # A download folder, which from_remote deletes or keeps as a whole
-            extract_folder = hf.extract_archive(path)
+            folder = hf.extract_archive(path)
         else:
-            extract_folder = _cleanup.enter_context(hf.unpacked_archive(path))
-        logger.info("Extract_folder archive {}".format(extract_folder))
-        path = extract_folder
+            folder = _cleanup.enter_context(hf.unpacked_archive(path))
+        logger.info("Extract_folder archive {}".format(folder))
+        _cleanup.enter_context(_archive_warnings(folder, path))
+    else:
+        folder = path
 
     # The caller chose to process this archive or dataset as a whole
     if is_archive or hf.is_directory_dataset(path):
         max_file_size = max_file_size_bytes = None
 
-    files = os.listdir(path)
+    files = os.listdir(folder)
     if timeout:
         random.seed(0)
         random.shuffle(files)
@@ -647,13 +684,13 @@ def from_directory(
     other_items = []  # (filename, absolute_path, item_type)
 
     for filename in _skip_large_files(
-        files, path, max_file_size_bytes, metadata_directory
+        files, folder, max_file_size_bytes, metadata_directory
     ):
         if _is_auxiliary_file(filename):
             logger.debug(f"Skipping auxiliary file: {filename}")
             continue
 
-        absolute_path = os.path.join(path, filename)
+        absolute_path = os.path.join(folder, filename)
 
         if patoolib.is_archive(absolute_path):
             other_items.append((filename, absolute_path, "archive"))

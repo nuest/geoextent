@@ -125,6 +125,37 @@ def test_archive_as_input(data, temp, layout):
     assert result["envelope"] == ENVELOPE_AB
 
 
+def test_warning_names_the_archive_member(data, temp, caplog):
+    caplog.set_level("WARNING", logger="geoextent")
+    path = data / "points.zip"
+    path.write_bytes(zip_bytes({"bad.csv": b"latitude,longitude\n52,7\n53,8\n"}))
+    with leaves_no_trace(data, temp):
+        assert extract(path)["envelope"] == ENVELOPE_A
+    assert f"{path / 'bad.csv'} has no TemporalExtent" in caplog.text
+    assert str(temp) not in caplog.text
+
+
+def test_warning_names_nested_archives(data, temp, caplog, monkeypatch):
+    caplog.set_level("WARNING", logger="geoextent")
+    monkeypatch.chdir(data)
+    inner = zip_bytes({"good.csv": CSV_A, "bad.csv": b"latitude,longitude\n52,7\n"})
+    path = Path("outer.zip")
+    path.write_bytes(zip_bytes({"sub/inner.zip": inner}))
+    with leaves_no_trace(data, temp):
+        extract(path, workers=2)
+    assert str(path / "sub" / "inner.zip" / "bad.csv") in caplog.text
+    assert str(temp) not in caplog.text
+
+
+def test_merge_warning_names_the_archive(data, temp, caplog):
+    caplog.set_level("WARNING", logger="geoextent")
+    path = data / "empty.zip"
+    path.write_bytes(zip_bytes({"notes.txt": b"No coordinates here"}))
+    extract(path)
+    assert f"The archive {path} has no identifiable bbox" in caplog.text
+    assert str(temp) not in caplog.text
+
+
 def test_read_only_folder(data, temp):
     """Root and Windows can write here nevertheless, but must not do so."""
     (data / "a.zip").write_bytes(zip_bytes({"a.csv": CSV_A}))
@@ -206,6 +237,7 @@ class TestEarlyEnd:
 
     def test_extraction_raises(self, data, temp, archive, monkeypatch):
         unpacked = []
+        filters = extent.logger.filters.copy()
 
         def fail(path, **kwargs):
             unpacked.append(Path(path).exists())
@@ -216,6 +248,7 @@ class TestEarlyEnd:
             with pytest.raises(RuntimeError, match="broken file"):
                 extract(data)
         assert unpacked == [True]
+        assert extent.logger.filters == filters
 
     @pytest.mark.parametrize("workers", [1, 2])
     def test_timeout(self, data, temp, archive, monkeypatch, workers):
