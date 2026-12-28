@@ -66,6 +66,29 @@ def test_offsets_round_trip_to_surface_form():
         assert text[s:e] == rec["text"]
 
 
+@pytest.mark.parametrize(
+    "leading, trailing", [("", "\n "), ("\t ", ""), ("\u00a0", "\u2003\n")]
+)
+def test_date_offsets_exclude_surrounding_whitespace(monkeypatch, leading, trailing):
+    from geoextent.lib import extent
+    from geoextent.lib.text_extraction.base import DateMention, ExtractionResult
+    from geoextent.lib.text_extraction.ner import NerExtractor
+
+    # Fix the span independently of how a particular spaCy model tokenises it.
+    prefix = "Sampled on "
+    raw = f"{leading}March 23, 2024{trailing}"
+    mention = DateMention(raw, "DATE", len(prefix), len(prefix) + len(raw))
+    monkeypatch.setattr(
+        NerExtractor, "extract", lambda self, text: ExtractionResult(dates=[mention])
+    )
+
+    res = extent.from_text(prefix + raw + ".", **_kwargs(bbox=False))
+    (entity,) = res["date_entities"]
+    start, end = entity["char_start"], entity["char_end"]
+    assert res["source_text"][start:end] == entity["text"] == "March 23, 2024"
+    assert res["tbox"] == ["2024-03-23", "2024-03-23"]
+
+
 def test_source_offset_unit_and_normalisation_declared():
     from geoextent.lib import extent
 

@@ -533,16 +533,28 @@ def _resolve_temporal_mentions(
 
     # Calendar date / time mentions from spaCy DATE/TIME entities.
     for d in extraction.dates:
-        text = (d.get("text") if isinstance(d, dict) else d.text).strip()
+        if isinstance(d, dict):
+            raw = d.get("text")
+            char_start = d.get("char_start")
+            char_end = d.get("char_end")
+        else:
+            raw = d.text
+            char_start = getattr(d, "char_start", None)
+            char_end = getattr(d, "char_end", None)
+        text = raw.strip()
         if not text:
             continue
+        if char_start is not None:
+            char_start += len(raw) - len(raw.lstrip())
+        if char_end is not None:
+            char_end -= len(raw) - len(raw.rstrip())
         parsed = parse_date_entity(text)
         rec = {
             "text": text,
             "kind": "date",
             "label": d.label if hasattr(d, "label") else "DATE",
-            "char_start": getattr(d, "char_start", None),
-            "char_end": getattr(d, "char_end", None),
+            "char_start": char_start,
+            "char_end": char_end,
             "gazetteer": "dateutil",
             "matched": parsed is not None,
             "candidate_count": 1 if parsed else 0,
