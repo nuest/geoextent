@@ -245,3 +245,66 @@ def test_other_gazetteers_have_no_limit(requests_sent, monkeypatch):
         service.geocode("Berlin")
         service.geocode("Paris")
     assert pauses(requests_sent) == [0, 0, 0]
+
+
+@pytest.mark.parametrize("provider", ["nominatim", "geonames", "photon"])
+def test_outage_stops_requests_but_keeps_cached_hits(
+    provider, clock, monkeypatch, caplog
+):
+    monkeypatch.setenv("GEONAMES_USERNAME", "test")
+    calls = []
+
+    def fail(*args, **kwargs):
+        calls.append(1)
+        raise gazetteer.GeocoderTimedOut("offline")
+
+    monkeypatch.setattr(RequestsAdapter, "get_json", fail)
+    hit = {"name": "Berlin"}
+    cache = {(provider, "berlin"): [hit]}
+    names = ["A", "B", "C", "D", "Berlin"]
+    result = gazetteer.forward_geocode_names(names, provider, cache=cache)
+    assert len(calls) == 3
+    assert [row[0] for row in result] == names
+    assert [row[2].status for row in result[:-1]] == [
+        "failed",
+        "failed",
+        "failed",
+        "skipped",
+    ]
+    assert result[-1][1] == hit
+    assert caplog.text.count("consecutive failures") == 1
+    assert list(cache) == [(provider, "berlin")]
+    gazetteer.forward_geocode_names(["A"], provider, cache=cache)
+    assert len(calls) == 4
+
+
+def test_real_miss_resets_failures_and_is_cached(clock, monkeypatch):
+    calls = []
+
+    def answer(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 3:
+            return []
+        raise gazetteer.GeocoderTimedOut("offline")
+
+    monkeypatch.setattr(RequestsAdapter, "get_json", answer)
+    cache = {}
+    gazetteer.forward_geocode_names(
+        ["A", "B", "C", "D", "E", "C"], "nominatim", cache=cache
+    )
+    assert len(calls) == 5
+    assert cache == {("nominatim", "c"): []}
+
+
+def test_long_retry_after_does_not_block_or_retry_early(clock, monkeypatch):
+    monkeypatch.setattr("urllib3.util.retry.time", clock)
+    answer = HTTPResponse(status=429, headers={"Retry-After": "3600"})
+    with pytest.raises(gazetteer.GeocoderServiceError):
+        gazetteer._PausingRetry(2).sleep(answer)
+    assert clock.monotonic() == 1000
+    with pytest.raises(gazetteer.GeocoderServiceError):
+        with gazetteer._NOMINATIM_LIMIT.request():
+            pytest.fail("request sent during Retry-After")
+    clock.sleep(3600)
+    with gazetteer._NOMINATIM_LIMIT.request():
+        assert clock.monotonic() == 4600

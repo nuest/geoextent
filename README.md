@@ -148,6 +148,12 @@ The result dict uses canonical keys `envelope` (4-tuple), `geometry` (GeoJSON Po
 
 See the [API documentation](https://nuest.github.io/geoextent/howto/api.html) and [examples](https://nuest.github.io/geoextent/examples.html).
 
+After three consecutive gazetteer failures, geoextent uses only cached
+results for the remaining place names in that text. Place records include
+`lookup_status` set to `failed` or `skipped` in these cases. Neither result is
+cached. If public Nominatim requests a wait longer than 60 seconds, geoextent
+stops retrying and avoids that server until the requested time has passed.
+
 ## What Can I Do With geoextent?
 
 - **Extract Spatial Extents** - Get bounding boxes or convex hulls from geospatial files

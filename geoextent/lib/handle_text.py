@@ -284,6 +284,8 @@ def _build_place_provenance(resolved, gazetteer_name, *, place_geometry: str = "
             "matched": hit is not None,
             "candidate_count": len(all_hits),
         }
+        if isinstance(all_hits, gaz.UnavailableHits):
+            record["lookup_status"] = all_hits.status
         if hit is not None:
             record["lat"] = hit["lat"]
             record["lon"] = hit["lon"]
