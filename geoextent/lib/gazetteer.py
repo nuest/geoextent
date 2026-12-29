@@ -28,6 +28,16 @@ load_dotenv()
 NOMINATIM_PUBLIC_DOMAIN = "nominatim.openstreetmap.org"
 NOMINATIM_PUBLIC_HOSTS = (NOMINATIM_PUBLIC_DOMAIN, "nominatim.osm.org")
 NOMINATIM_PAUSE_SECONDS = 1
+MAX_RETRY_AFTER = 60
+MAX_LOOKUP_FAILURES = 3
+
+
+class UnavailableHits(list):
+    """An empty hit list distinguishing a failed or skipped lookup from a miss."""
+
+    def __init__(self, status="failed"):
+        super().__init__()
+        self.status = status
 
 
 class _RequestLimit:
@@ -41,10 +51,13 @@ class _RequestLimit:
         self.pause = pause
         self._lock = threading.Lock()
         self._next_start = 0.0
+        self.unavailable_until = 0.0
 
     @contextmanager
     def request(self):
         with self._lock:
+            if time.monotonic() < self.unavailable_until:
+                raise GeocoderServiceError("Nominatim Retry-After still in effect")
             wait = self._next_start - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
@@ -67,6 +80,11 @@ class _PausingRetry(Retry):
             logger.warning(
                 "The public Nominatim server asks to wait %d seconds", retry_after
             )
+            if retry_after > MAX_RETRY_AFTER:
+                # Under the shared request lock, defer further requests without
+                # blocking this thread or retrying before the server allows it.
+                _NOMINATIM_LIMIT.unavailable_until = time.monotonic() + retry_after
+                raise GeocoderServiceError("Nominatim Retry-After exceeds wait limit")
         super().sleep(response)
         time.sleep(NOMINATIM_PAUSE_SECONDS)
 
@@ -239,7 +257,7 @@ class GeoNamesService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         except Exception as e:
             logger.error(
                 "Unexpected error in GeoNames forward geocoding via "
@@ -247,7 +265,7 @@ class GeoNamesService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         if not results:
             return []
         hits = []
@@ -366,7 +384,7 @@ class NominatimService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         except Exception as e:
             logger.error(
                 "Unexpected error in Nominatim forward geocoding via %s for %r: %s",
@@ -374,7 +392,7 @@ class NominatimService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         if not results:
             return []
         hits = []
@@ -478,7 +496,7 @@ class PhotonService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         except Exception as e:
             logger.error(
                 "Unexpected error in Photon forward geocoding via %s for " "%r: %s",
@@ -486,7 +504,7 @@ class PhotonService(GazetteerService):
                 query,
                 e,
             )
-            return []
+            return UnavailableHits()
         if not results:
             return []
         hits = []
@@ -773,16 +791,33 @@ def forward_geocode_names(
         cache = {}
 
     out: List[Tuple[str, Optional[Dict[str, Any]], List[Dict[str, Any]]]] = []
+    failures = 0
     for raw_name in names:
         name = (raw_name or "").strip()
         if not name:
             continue
         key = (service_name, name.lower())
-        if key not in cache:
+        hits = cache.get(key)
+        if hits is None and failures >= MAX_LOOKUP_FAILURES:
+            out.append((name, None, UnavailableHits("skipped")))
+            continue
+        if hits is None:
             with _LOOKUP_LOCKS.setdefault(key, threading.Lock()):
-                if key not in cache:
-                    cache[key] = service.geocode(name, limit=limit)
-        hits = cache[key]
+                hits = cache.get(key)
+                if hits is None:
+                    hits = service.geocode(name, limit=limit)
+                    if isinstance(hits, UnavailableHits):
+                        failures += 1
+                        if failures == MAX_LOOKUP_FAILURES:
+                            logger.warning(
+                                "Stopping %s lookups after %d consecutive failures; "
+                                "using cached results only for this batch",
+                                service_name,
+                                failures,
+                            )
+                    else:
+                        failures = 0
+                        cache[key] = hits
 
         if not hits:
             out.append((name, None, hits))
